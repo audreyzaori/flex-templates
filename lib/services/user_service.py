@@ -176,6 +176,12 @@ class UserService(StagingService):
 
     def register(self, data: dict) -> dict:
         """Public registration. Raises ValueError on duplicate username or email."""
+        repo = UserRepository(self._factory)
+        # Check username first so the error is deterministic regardless of which
+        # DB constraint fires first (SQLite fires email before username when both
+        # columns are simultaneously duplicated).
+        if repo.filter_by(username=data["username"]):
+            raise ValueError("Username already registered")
         try:
             return self.create(data)
         except IntegrityError as exc:
