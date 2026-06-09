@@ -4,10 +4,16 @@ from sqlalchemy import create_engine, pool
 from alembic import context
 
 from lib.database.base import Base
+import lib.models.client  # noqa: F401 — registers Client on Base.metadata
+import lib.models.permission  # noqa: F401 — registers Permission on Base.metadata
 import lib.models.user  # noqa: F401 — registers User on Base.metadata
 import lib.models.role  # noqa: F401 — registers Role on Base.metadata
+import lib.models.role_permission  # noqa: F401 — registers role_permissions on Base.metadata
 import lib.models.password_reset_token  # noqa: F401 — registers PasswordResetToken
 import lib.models.product  # noqa: F401 — registers Product on Base.metadata
+import lib.models.user_permission  # noqa: F401 — registers UserPermission on Base.metadata
+import lib.models.session  # noqa: F401 — registers UserSession on Base.metadata
+import lib.models.api_key  # noqa: F401 — registers ApiKey on Base.metadata
 
 config = context.config
 
