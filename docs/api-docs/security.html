@@ -17,9 +17,10 @@
     </header>
     <main>
 
-        <p>FlexTemplates ships with four security layers active by default: opt-out JWT auth on
-        every <code>/v1/</code> route, rate limiting on login and all protected endpoints, CORS
-        policy, and a strict-mode guard that prevents deploying with a dev JWT secret.</p>
+        <p>FlexTemplates ships with five security layers active by default: opt-out JWT auth on
+        every <code>/v1/</code> route, session lifecycle enforcement (revocation on every request),
+        rate limiting on login and all protected endpoints, CORS policy, and a strict-mode guard
+        that prevents deploying with a dev JWT secret.</p>
 
         <blockquote>
             <p>&#128274; <strong>All security env vars live in <code>.secrets/.env</code></strong>
@@ -94,6 +95,21 @@ def stripe_webhook(payload: dict):
                     <td><code>true</code> &rarr; hard-fail on startup if dev secret is still set</td>
                 </tr>
                 <tr>
+                    <td><code>JWT_EXPIRE_MINUTES</code></td>
+                    <td><code>30</code></td>
+                    <td>Access token lifetime</td>
+                </tr>
+                <tr>
+                    <td><code>JWT_REFRESH_ENABLED</code></td>
+                    <td><code>false</code></td>
+                    <td><code>true</code> &rarr; login returns a refresh token; <code>/refresh</code> endpoint active</td>
+                </tr>
+                <tr>
+                    <td><code>JWT_REFRESH_EXPIRE_MINUTES</code></td>
+                    <td><code>10080</code></td>
+                    <td>Refresh token lifetime (7 days)</td>
+                </tr>
+                <tr>
                     <td><code>CORS_ORIGINS</code></td>
                     <td><code>http://localhost:3000,<br>http://localhost:8080</code></td>
                     <td>Comma-separated list of allowed origins</td>
@@ -108,6 +124,26 @@ def stripe_webhook(payload: dict):
                     <td><code>5</code></td>
                     <td>Max login attempts/min per IP</td>
                 </tr>
+                <tr>
+                    <td><code>SESSION_ENFORCEMENT</code></td>
+                    <td><code>true</code></td>
+                    <td><code>false</code> &rarr; skip revocation check on every request (dev/migration only)</td>
+                </tr>
+                <tr>
+                    <td><code>SINGLE_SESSION_MODE</code></td>
+                    <td><code>false</code></td>
+                    <td><code>true</code> &rarr; each login revokes all prior sessions for that user</td>
+                </tr>
+                <tr>
+                    <td><code>SESSION_IDLE_TIMEOUT_MINUTES</code></td>
+                    <td><code>30</code></td>
+                    <td>How long a session can be idle before <code>/refresh</code> rejects it</td>
+                </tr>
+                <tr>
+                    <td><code>SESSION_CLEANUP_HOUR</code></td>
+                    <td><code>3</code></td>
+                    <td>Hour of day (UTC) the nightly expired-session cleanup runs</td>
+                </tr>
             </tbody>
         </table>
 
@@ -119,7 +155,8 @@ def stripe_webhook(payload: dict):
 JWT_STRICT=true
 CORS_ORIGINS=https://app.example.com
 RATE_LIMIT_PER_MINUTE=60
-RATE_LIMIT_LOGIN_PER_MINUTE=5</code></pre>
+RATE_LIMIT_LOGIN_PER_MINUTE=5
+SESSION_ENFORCEMENT=true</code></pre>
         </div>
 
         <hr>
@@ -235,6 +272,8 @@ def expensive(_, __=Depends(_strict)):
 
         <h2>Auth flow reference</h2>
 
+        <h3>Basic (access token only)</h3>
+
         <div style="position: relative;">
             <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
             <pre><code class="language-bash"># 1. Login
@@ -245,12 +284,43 @@ curl -X POST http://localhost:8080/v1/auth/login \
 # 2. Call a protected endpoint
 curl http://localhost:8080/v1/users \
   -H "Authorization: Bearer eyJ..."
-# → [{"id": "...", "username": "alice", ...}]</code></pre>
+# → [{"id": "...", "username": "alice", ...}]
+
+# 3. Logout (revokes the session immediately)
+curl -X POST http://localhost:8080/v1/auth/logout \
+  -H "Authorization: Bearer eyJ..."
+# → {"detail": "Logged out"}
+
+# 4. Same token is now rejected
+curl http://localhost:8080/v1/users \
+  -H "Authorization: Bearer eyJ..."
+# → 401 {"detail": "Session revoked or expired"}</code></pre>
         </div>
 
-        <p>The JWT payload contains <code>{"sub": "&lt;user_uuid&gt;"}</code>.
-        <code>get_current_user</code> in <code>lib/auth/dependencies.py</code> decodes it and
-        returns the <code>User</code> ORM object.</p>
+        <h3>With refresh tokens (<code>JWT_REFRESH_ENABLED=true</code>)</h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-bash"># Login returns both tokens
+curl -X POST http://localhost:8080/v1/auth/login \
+  -d "username=alice&password=secret"
+# → {"access_token": "eyJ...", "refresh_token": "eyJ...", "token_type": "bearer"}
+
+# Exchange refresh token for a new access token
+curl -X POST http://localhost:8080/v1/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{"refresh_token": "eyJ..."}'
+# → {"access_token": "eyJ_new...", "token_type": "bearer"}
+#   (new access token, same refresh token, idle timer reset)
+
+# Rejected if idle too long
+# → 401 {"detail": "Session idle timeout — please log in again"}</code></pre>
+        </div>
+
+        <p>The JWT payload contains <code>sub</code> (user UUID), <code>roles</code>,
+        <code>is_superuser</code>, and <code>jti</code> (session ID). <code>get_current_user</code>
+        in <code>lib/auth/dependencies.py</code> decodes the token, checks revocation when
+        <code>SESSION_ENFORCEMENT=true</code>, and returns a plain dict.</p>
 
         <h3>Using the current user in a handler</h3>
 
@@ -258,20 +328,162 @@ curl http://localhost:8080/v1/users \
             <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
             <pre><code class="language-python">from lib.auth.dependencies import get_current_user, require_roles
 
-# Access current user (already enforced by the sub-router, but useful for audit/ownership)
+# Access current user dict (id, roles, is_superuser, jti)
 @router.get("/me/orders")
-def my_orders(current_user=Depends(get_current_user)):
-    return repo.list(user_id=current_user.id)
+def my_orders(current_user: dict = Depends(get_current_user)):
+    return repo.list(user_id=current_user["id"])
 
 # Restrict to a specific role
 @router.post("/admin/action")
-def admin_action(current_user=Depends(require_roles(["admin"]))):
+def admin_action(current_user: dict = Depends(require_roles("admin"))):
     ...</code></pre>
         </div>
 
         <hr>
 
+        <h2>Session lifecycle enforcement</h2>
+
+        <p>Every login writes a <code>UserSession</code> row to the database keyed by the access
+        token's <code>jti</code> claim. On every authenticated request, <code>get_current_user</code>
+        calls <code>SessionRepository.is_revoked(jti)</code> and returns 401 if the row is marked
+        revoked. Logout, admin revocation, and single-session mode all set <code>is_revoked=True</code>
+        &mdash; the token is rejected on the next request, not just when it expires.</p>
+
+        <h3>How a session is born and dies</h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-bash">login                → UserSession row created  (jti = access token ID)
+  └─ refresh         → jti rotated in place, last_activity_at updated
+  └─ logout          → is_revoked = True
+  └─ token expires   → cleanup_expired() removes the row after a grace period</code></pre>
+        </div>
+
+        <p><code>UserSession</code> lives in <code>lib/models/session.py</code>. Its <code>meta</code>
+        JSON column holds refresh state:
+        <code>{"refresh_jti": "...", "refresh_expires_at": "...", "last_activity_at": "..."}</code>.</p>
+
+        <h3>Configuration</h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-bash"># .secrets/.env
+
+# Enforcement (default: on)
+SESSION_ENFORCEMENT=true
+
+# One active session per user — new login kicks all other devices
+SINGLE_SESSION_MODE=false
+
+# Reject refresh if user hasn't touched the app in N minutes
+SESSION_IDLE_TIMEOUT_MINUTES=30
+
+# Refresh tokens (off by default — turn on for mobile/SPA clients)
+JWT_REFRESH_ENABLED=true
+JWT_REFRESH_EXPIRE_MINUTES=10080   # 7 days
+
+# Nightly cleanup runs at this UTC hour (default 3 AM)
+SESSION_CLEANUP_HOUR=3</code></pre>
+        </div>
+
+        <h3>Turning enforcement off temporarily</h3>
+
+        <p>Set <code>SESSION_ENFORCEMENT=false</code> to stop the revocation check without touching
+        the database. Useful during a zero-downtime migration where old tokens lack a <code>jti</code>
+        claim. Tokens without <code>jti</code> also bypass the check automatically even when
+        enforcement is on &mdash; they expire naturally but cannot be individually revoked.</p>
+
+        <h3>Single session mode</h3>
+
+        <p>When <code>SINGLE_SESSION_MODE=true</code>, every successful login calls
+        <code>revoke_all_for_user(user_id)</code> before creating the new session. All other devices
+        are immediately locked out. Their next request gets 401 and they must log in again.</p>
+
+        <h3>Refresh tokens and idle timeout</h3>
+
+        <p>Refresh tokens let short-lived access tokens be renewed without re-entering credentials.
+        The idle gate lives on <code>POST /v1/auth/refresh</code>:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-bash">last_activity_at + SESSION_IDLE_TIMEOUT_MINUTES &lt; now  →  401 "idle timeout"</code></pre>
+        </div>
+
+        <p><code>last_activity_at</code> is updated on every successful <code>/refresh</code> call.
+        It is <strong>not</strong> updated on regular API calls &mdash; only on explicit token
+        refresh. If you need activity-based session extension, call <code>/refresh</code> from your
+        client whenever the user does something meaningful.</p>
+
+        <h3>Customising the cleanup job</h3>
+
+        <p>The nightly cleanup runs via <code>TaskScheduler</code> (APScheduler) wired into
+        <code>create_app</code>. It deletes rows matching either grace window:</p>
+
+        <table>
+            <thead>
+                <tr><th>Grace</th><th>Default</th><th>Deletes rows where</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>expired_grace_days</code></td>
+                    <td>1</td>
+                    <td><code>expires_at &lt; now &minus; 1 day</code></td>
+                </tr>
+                <tr>
+                    <td><code>revoked_grace_days</code></td>
+                    <td>7</td>
+                    <td><code>is_revoked=True AND updated_at &lt; now &minus; 7 days</code></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Override the defaults by editing the <code>_cleanup_job</code> closure in
+        <code>lib/factory/app_factory.py</code>:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python"># Aggressive cleanup: expired rows gone same day, revoked within 24 hours
+def _cleanup_job():
+    from lib.database.session import ConnectionRegistry
+    from lib.repositories.session_repository import SessionRepository
+    repo = SessionRepository(ConnectionRegistry.get())
+    repo.cleanup_expired(expired_grace_days=0, revoked_grace_days=1)</code></pre>
+        </div>
+
+        <p>The cleanup only runs when <code>database_postgres</code> is set. It does not run in
+        Flet desktop mode or test environments.</p>
+
+        <h3>Adding session data to tokens</h3>
+
+        <p>The <code>meta</code> column is yours to extend. Pass any dict to
+        <code>create_session</code>:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">repo.create_session(
+    user_id=user_id,
+    jti=access_jti,
+    expires_at=access_expires,
+    client_ip=request.client.host,
+    meta={
+        "refresh_jti": refresh_jti,
+        "refresh_expires_at": ...,
+        "last_activity_at": ...,
+        "device": request.headers.get("User-Agent"),   # your addition
+        "tenant_id": user_data["tenant_id"],           # your addition
+    },
+)</code></pre>
+        </div>
+
+        <p>Anything stored in <code>meta</code> is returned by
+        <code>SessionRepository.find_by_refresh_jti()</code> (which returns the full serialised
+        row including <code>meta</code>).</p>
+
+        <hr>
+
         <h2>Security test coverage</h2>
+
+        <p>Core test files (run on every <code>pytest</code> invocation):</p>
 
         <table>
             <thead>
@@ -295,9 +507,54 @@ def admin_action(current_user=Depends(require_roles(["admin"]))):
             </tbody>
         </table>
 
+        <p>Session-specific test files:</p>
+
+        <table>
+            <thead>
+                <tr><th>File</th><th>What it verifies</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>tests/auth/test_session_lifecycle.py</code></td>
+                    <td>Full login &rarr; refresh &rarr; logout &rarr; 401 flow</td>
+                </tr>
+                <tr>
+                    <td><code>tests/auth/test_session_enforcement.py</code></td>
+                    <td>Revoked jti &rarr; 401; enforcement=false skips check;
+                    legacy tokens (no jti) pass through</td>
+                </tr>
+                <tr>
+                    <td><code>tests/repositories/test_session_repository_extended.py</code></td>
+                    <td><code>revoke_all_for_user</code>, <code>find_by_refresh_jti</code>,
+                    <code>update_access</code>, <code>cleanup_expired</code></td>
+                </tr>
+            </tbody>
+        </table>
+
         <p><code>test_security_contract.py</code> is a living regression guard &mdash; if a
         developer adds an unprotected route, <code>test_protected_endpoints_require_bearer_token</code>
         fails immediately on the next <code>pytest</code> run.</p>
+
+        <h3>Testing your own code with enforcement</h3>
+
+        <p>The test suite sets <code>SESSION_ENFORCEMENT=false</code> by default
+        (<code>tests/conftest.py</code>) so existing tests that don&rsquo;t create session rows are
+        unaffected. Opt in explicitly per test:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">def test_my_protected_flow(http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    # go through /login, or create the row directly:
+    from lib.repositories.session_repository import SessionRepository
+    from datetime import datetime, timedelta, timezone
+    repo = SessionRepository(http_factory)
+    repo.create_session(
+        user_id=user_id,
+        jti=jti,
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+    )</code></pre>
+        </div>
 
     </main>
 
