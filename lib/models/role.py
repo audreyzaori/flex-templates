@@ -8,6 +8,7 @@ from lib.database.base import Base
 
 if TYPE_CHECKING:
     from lib.models.user import User
+    from lib.models.permission import Permission
 
 
 class Role(Base):
@@ -17,9 +18,14 @@ class Role(Base):
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
-    # Relationship (inverse side)
     users: Mapped[List["User"]] = relationship(
         "User",
         back_populates="roles",
         secondary="user_roles",
+    )
+
+    permissions: Mapped[List["Permission"]] = relationship(
+        "Permission",
+        secondary="role_permissions",
+        lazy="joined",
     )

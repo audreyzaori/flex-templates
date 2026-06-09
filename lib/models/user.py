@@ -9,9 +9,6 @@ from lib.database.base import Base
 if TYPE_CHECKING:
     from lib.models.role import Role
 
-
-# Association table for the User ↔ Role many-to-many relationship.
-# Must be defined at module level, before the User class.
 user_roles = Table(
     "user_roles",
     Base.metadata,
@@ -24,14 +21,17 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    username: Mapped[str] = mapped_column(String, unique=True, index=True)
     email: Mapped[str] = mapped_column(String, unique=True, index=True)
+    username: Mapped[str] = mapped_column(String, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     salt: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String, default="base-user")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_superuser: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("clients.id", ondelete="SET NULL"), nullable=True
+    )
 
-    # Many-to-many: a user can have multiple roles
     roles: Mapped[List["Role"]] = relationship(
         "Role",
         back_populates="users",
