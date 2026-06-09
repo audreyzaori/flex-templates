@@ -24,6 +24,38 @@ from lib.database.session import ConnectionRegistry
 from lib.security.bootstrap import run as bootstrap_run
 from lib.security.headers import SecurityHeadersMiddleware
 from lib.factory.config import FrameworkConfig
+from lib.tasks.scheduler import TaskScheduler
+
+
+def _register_cleanup_scheduler(app, config: FrameworkConfig) -> None:
+    """Register a nightly UserSession cleanup job if a database is configured.
+
+    Skipped when database_postgres is empty (Flet desktop mode, test environments).
+    Uses FastAPI startup/shutdown events to manage the scheduler lifecycle.
+    """
+    if not config.database_postgres:
+        return
+
+    scheduler = TaskScheduler()
+
+    def _cleanup_job():
+        from lib.database.session import ConnectionRegistry
+        from lib.repositories.session_repository import SessionRepository
+        try:
+            repo = SessionRepository(ConnectionRegistry.get())
+            repo.cleanup_expired()
+        except Exception:
+            pass  # non-fatal — will retry on next scheduled run
+
+    scheduler.add_job(_cleanup_job, "cron", hour=config.session_cleanup_hour, minute=0)
+
+    @app.on_event("startup")
+    def _start_cleanup_scheduler():
+        scheduler.start()
+
+    @app.on_event("shutdown")
+    def _stop_cleanup_scheduler():
+        scheduler.stop()
 
 
 def create_app(config: FrameworkConfig) -> FastAPI:
@@ -65,4 +97,8 @@ def create_app(config: FrameworkConfig) -> FastAPI:
 
     # ── Routes ────────────────────────────────────────────────────────────
     mount_routes(app, config)
+
+    # ── Scheduler ──────────────────────────────────────────────────────────
+    _register_cleanup_scheduler(app, config)
+
     return app

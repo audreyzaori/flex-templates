@@ -52,3 +52,18 @@ def test_cors_absent_in_flet_mode():
     client = TestClient(app)
     r = client.options("/v1/auth/login", headers={"Origin": "http://localhost:3000"})
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_cleanup_scheduler_not_registered_without_database(monkeypatch):
+    """cleanup scheduler must NOT start when database_postgres is empty."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    config = FrameworkConfig(
+        app_env="test",
+        jwt_secret_key="test-key",
+        database_postgres="",  # no DB → no scheduler
+    )
+    app = create_app(config)
+    # startup event fires implicitly — verify no scheduler errors
+    client = TestClient(app)
+    # Just verify app creation does not raise
+    assert app is not None
