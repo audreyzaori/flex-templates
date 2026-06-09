@@ -172,3 +172,32 @@ def test_config_app_info(monkeypatch):
     assert config.app_env == "production"
     assert config.app_title == "Production ERP"
     assert config.app_version == "1.2.3"
+
+
+def test_session_config_defaults(monkeypatch):
+    """Session enforcement fields have safe, documented defaults."""
+    # Ensure env var doesn't override defaults in this test
+    monkeypatch.delenv("SESSION_ENFORCEMENT", raising=False)
+    monkeypatch.delenv("SINGLE_SESSION_MODE", raising=False)
+    monkeypatch.delenv("SESSION_IDLE_TIMEOUT_MINUTES", raising=False)
+    monkeypatch.delenv("SESSION_CLEANUP_HOUR", raising=False)
+    from lib.factory.config import FrameworkConfig
+    config = FrameworkConfig(jwt_secret_key="test-key")
+    assert config.session_enforcement is True
+    assert config.single_session_mode is False
+    assert config.session_idle_timeout_minutes == 30
+    assert config.session_cleanup_hour == 3
+
+
+def test_session_config_env_override(monkeypatch):
+    """All four fields can be overridden via environment variables."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    monkeypatch.setenv("SINGLE_SESSION_MODE", "true")
+    monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "15")
+    monkeypatch.setenv("SESSION_CLEANUP_HOUR", "5")
+    from lib.factory.config import FrameworkConfig
+    config = FrameworkConfig(jwt_secret_key="test-key")
+    assert config.session_enforcement is False
+    assert config.single_session_mode is True
+    assert config.session_idle_timeout_minutes == 15
+    assert config.session_cleanup_hour == 5

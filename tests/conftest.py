@@ -8,6 +8,8 @@ Read this file once and you'll know how every other test sets up its world:
 """
 import os
 
+os.environ.setdefault("SESSION_ENFORCEMENT", "false")
+
 # Seed JWT_SECRET_KEY from .secrets/.env before jwt_handler is imported.
 # jwt_handler reads the key at module-import time, so this must run at
 # conftest module level, not inside a fixture. Only JWT_SECRET_KEY is injected

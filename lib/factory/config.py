@@ -58,3 +58,9 @@ class FrameworkConfig(BaseSettings):
     # ── Rate limiting ──────────────────────────────────────────────────────
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 10
+
+    # ── Session ─────────────────────────────────────────────────────────────
+    session_enforcement: bool = True
+    single_session_mode: bool = False
+    session_idle_timeout_minutes: int = 30
+    session_cleanup_hour: int = 3
