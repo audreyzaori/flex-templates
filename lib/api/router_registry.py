@@ -2,8 +2,13 @@
 mount_routes — auto-discover and mount every router in lib/api/routes/.
 
 Each route module is mounted through the v1 contract router:
-  - Modules with _PUBLIC_ROUTER = True → public sub-router (rate limited, no auth)
-  - All other modules → protected sub-router (rate limited + Bearer JWT)
+  - Modules with _PUBLIC_ROUTER = True  → public sub-router (rate limited, no auth)
+  - All other modules                   → protected sub-router (rate limited + Bearer JWT)
+
+Role inheritance:
+  - Modules with _REQUIRED_ROLES = ["admin"]   → every endpoint in that file requires "admin"
+  - Per-endpoint @roles("superuser")           → overrides the module default
+  - Per-endpoint @roles()                      → clears the module default (any auth user)
 
 Drop a new file in routes/ that defines `router = APIRouter(...)` and it is
 protected automatically — no manual registration, no forgotten auth.
@@ -13,6 +18,37 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from fastapi import FastAPI
+
+# Sentinel distinguishes "no @roles() decorator" from "@roles() with empty list"
+_UNSET = object()
+
+
+def _apply_role_dependencies(router, module) -> None:
+    """Wire role requirements onto each route in *router* before it is included.
+
+    For each APIRoute:
+      - If the endpoint has @roles(*r)  → use r  (empty list = clear, no role check)
+      - Elif module has _REQUIRED_ROLES → inherit it
+      - Else                            → no role dep added (JWT auth only)
+
+    Must be called BEFORE include_router so the route copies pick up the added deps.
+    """
+    from fastapi import Depends
+    from fastapi.routing import APIRoute
+    from lib.auth.dependencies import require_roles
+
+    module_roles = getattr(module, "_REQUIRED_ROLES", None)
+    for route in router.routes:
+        if not isinstance(route, APIRoute):
+            continue
+        endpoint_roles = getattr(route.endpoint, "__required_roles__", _UNSET)
+        if endpoint_roles is not _UNSET:
+            # Explicit @roles() decorator — use it (empty list = cleared, no dep)
+            if endpoint_roles:
+                route.dependencies.append(Depends(require_roles(*endpoint_roles)))
+        elif module_roles:
+            # Inherit module default
+            route.dependencies.append(Depends(require_roles(*module_roles)))
 
 
 def mount_routes(app: FastAPI, config=None, package: str = "lib.api.routes") -> None:
@@ -29,6 +65,7 @@ def mount_routes(app: FastAPI, config=None, package: str = "lib.api.routes") -> 
             public.include_router(sub.public_router)
         if hasattr(sub, "router"):
             target = public if getattr(sub, "_PUBLIC_ROUTER", False) else protected
+            _apply_role_dependencies(sub.router, sub)
             target.include_router(sub.router)
         if hasattr(sub, "ws_router"):
             app.include_router(sub.ws_router, prefix="/ws")
