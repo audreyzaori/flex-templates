@@ -10,8 +10,16 @@ from lib.auth.jwt_handler import JWTError, decode_token
 _oauth2_scheme = OAuth2PasswordBearer(tokenUrl=os.getenv("AUTH_LOGIN_URL", "/v1/auth/login"))
 
 
-def get_current_user(token: str = Depends(_oauth2_scheme)) -> dict:
-    """FastAPI dependency: decode Bearer JWT, return {"id": ..., "roles": [...]}."""
+def _get_config():
+    from lib.factory.config import FrameworkConfig
+    return FrameworkConfig()
+
+
+def get_current_user(
+    token: str = Depends(_oauth2_scheme),
+    config=Depends(_get_config),
+) -> dict:
+    """Decode Bearer JWT; check session revocation when session_enforcement=True."""
     try:
         payload = decode_token(token)
         user_id = payload.get("sub")
@@ -21,11 +29,31 @@ def get_current_user(token: str = Depends(_oauth2_scheme)) -> dict:
                 detail="Invalid token: missing subject",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        jti = payload.get("jti")
+        if config.session_enforcement and jti:
+            try:
+                from lib.database.session import ConnectionRegistry
+                from lib.repositories.session_repository import SessionRepository
+                repo = SessionRepository(ConnectionRegistry.get())
+                if repo.is_revoked(jti):
+                    raise HTTPException(
+                        status_code=401,
+                        detail="Session revoked or expired",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Auth service temporarily unavailable",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
         return {
             "id": user_id,
             "roles": payload.get("roles", []),
             "is_superuser": payload.get("is_superuser", False),
-            "jti": payload.get("jti"),
+            "jti": jti,
         }
     except JWTError:
         raise HTTPException(

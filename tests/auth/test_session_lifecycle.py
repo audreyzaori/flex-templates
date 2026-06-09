@@ -63,7 +63,6 @@ def test_login_with_enforcement_false_does_not_create_session(http_factory, monk
     assert count == 0
 
 
-@pytest.mark.skip(reason="requires Task 5 get_current_user enforcement")
 def test_single_session_mode_evicts_prior_session(http_factory, monkeypatch):
     """Second login with single_session_mode=True revokes the first session's token."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
