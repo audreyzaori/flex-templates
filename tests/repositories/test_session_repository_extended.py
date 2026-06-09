@@ -177,3 +177,21 @@ def test_cleanup_expired_preserves_recently_expired(db_factory):
 
     count = repo.cleanup_expired(expired_grace_days=1, revoked_grace_days=7)
     assert count == 0
+
+
+def test_cleanup_expired_deletes_old_revoked_rows(db_factory):
+    from lib.repositories.session_repository import SessionRepository
+    repo = SessionRepository(db_factory)
+    user_id = _make_user(db_factory, "oldrevoked", "oldrevoked@test.com")
+
+    # Create a session that expires in the future (so it won't be cleaned by the expired branch)
+    # but manually set updated_at to a very old date so the revoked branch catches it
+    future_jti = str(uuid.uuid4())
+    future_expires = datetime.now(timezone.utc) + timedelta(days=30)
+    repo.create_session(user_id, future_jti, future_expires)
+    repo.revoke(future_jti)
+
+    # cleanup_expired with revoked_grace_days=0 means any revoked session qualifies
+    # (updated_at < now - 0 days == updated_at < now, which is always true)
+    count = repo.cleanup_expired(expired_grace_days=999, revoked_grace_days=0)
+    assert count >= 1

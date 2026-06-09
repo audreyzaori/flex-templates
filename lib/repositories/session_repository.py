@@ -72,11 +72,16 @@ class SessionRepository(AbstractRepository[UserSession]):
     def find_by_refresh_jti(self, refresh_jti: str) -> dict | None:
         """Find active session by meta['refresh_jti']. Returns None if not found or revoked."""
         with self._factory.session() as s:
+            now = datetime.now(timezone.utc)
             sessions = (
                 s.query(UserSession)
-                .filter(UserSession.is_revoked.is_(False))
+                .filter(
+                    UserSession.is_revoked.is_(False),
+                    UserSession.expires_at > now,
+                )
                 .all()
             )
+            # Python-side filter: SQLAlchemy JSON subscript (.astext) has SQLite dialect edge cases
             for session in sessions:
                 if session.meta and session.meta.get("refresh_jti") == refresh_jti:
                     return self._serialize(session)
@@ -98,6 +103,7 @@ class SessionRepository(AbstractRepository[UserSession]):
                 .filter(UserSession.is_revoked.is_(False))
                 .all()
             )
+            # Python-side filter: SQLAlchemy JSON subscript (.astext) has SQLite dialect edge cases
             for candidate in sessions:
                 if candidate.meta and candidate.meta.get("refresh_jti") == refresh_jti:
                     session = candidate
