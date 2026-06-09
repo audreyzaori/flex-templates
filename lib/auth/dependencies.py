@@ -30,6 +30,8 @@ def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         jti = payload.get("jti")
+        # Tokens without jti (issued before session enforcement) are allowed through for
+        # backwards compatibility — they can't be revoked individually.
         if config.session_enforcement and jti:
             try:
                 from lib.database.session import ConnectionRegistry
@@ -42,6 +44,7 @@ def get_current_user(
                         headers={"WWW-Authenticate": "Bearer"},
                     )
             except HTTPException:
+                # Re-raise auth errors; the outer except must not convert them to 503.
                 raise
             except Exception:
                 raise HTTPException(

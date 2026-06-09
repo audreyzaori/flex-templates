@@ -60,6 +60,7 @@ def test_enforcement_true_revoked_jti_returns_401(http_factory, monkeypatch):
     client = TestClient(app, raise_server_exceptions=False)
     r = client.get("/protected", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 401
+    assert "revoked" in r.json()["detail"].lower()
 
 
 def test_enforcement_true_valid_jti_passes(http_factory, monkeypatch):
@@ -122,16 +123,17 @@ def test_enforcement_true_token_without_jti_passes(http_factory, monkeypatch):
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     from jose import jwt as _jwt
     from datetime import datetime, timedelta, timezone
+    from lib.factory.config import FrameworkConfig
 
-    secret = os.environ.get("JWT_SECRET_KEY", "dev-secret-change-me")
+    config = FrameworkConfig()
     payload = {
         "sub": str(uuid.uuid4()),
         "roles": [],
         "is_superuser": False,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
     }
-    # No jti in payload
-    no_jti_token = _jwt.encode(payload, secret, algorithm="HS256")
+    # No jti in payload — simulate legacy token issued before session enforcement
+    no_jti_token = _jwt.encode(payload, config.jwt_secret_key, algorithm="HS256")
 
     app = _app_with_protected_route()
     client = TestClient(app, raise_server_exceptions=False)
