@@ -21,7 +21,12 @@ def get_current_user(token: str = Depends(_oauth2_scheme)) -> dict:
                 detail="Invalid token: missing subject",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        return {"id": user_id, "roles": payload.get("roles", [])}
+        return {
+            "id": user_id,
+            "roles": payload.get("roles", []),
+            "is_superuser": payload.get("is_superuser", False),
+            "jti": payload.get("jti"),
+        }
     except JWTError:
         raise HTTPException(
             status_code=401,
@@ -42,7 +47,12 @@ def get_ws_user(token: str) -> dict:
         payload = decode_token(token)
         if not payload.get("sub"):
             raise WebSocketDisconnect(code=4001)
-        return {"id": payload["sub"], "roles": payload.get("roles", [])}
+        return {
+            "id": payload["sub"],
+            "roles": payload.get("roles", []),
+            "is_superuser": payload.get("is_superuser", False),
+            "jti": payload.get("jti"),
+        }
     except JWTError:
         raise WebSocketDisconnect(code=4001)
 

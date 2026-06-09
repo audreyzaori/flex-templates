@@ -59,6 +59,7 @@ class UserRepository(AbstractRepository[User]):
                 "email": user.email,
                 "password_hash": user.password_hash,
                 "is_active": user.is_active,
+                "is_superuser": user.is_superuser,
                 "roles": [r.name for r in getattr(user, "roles", [])],
             }
 

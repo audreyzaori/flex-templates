@@ -50,7 +50,11 @@ def login(
             detail="Invalid credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    token = create_token({"sub": result.data["id"], "roles": result.data["roles"]})
+    token = create_token({
+        "sub": result.data["id"],
+        "roles": result.data["roles"],
+        "is_superuser": result.data.get("is_superuser", False),
+    })
     return {"access_token": token, "token_type": "bearer"}
 
 

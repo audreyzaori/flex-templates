@@ -1,5 +1,6 @@
 import os
 import sys
+import uuid as _uuid
 import warnings
 from datetime import datetime, timedelta, timezone
 
@@ -41,6 +42,7 @@ def create_token(payload: dict, expire_minutes: int = _EXPIRY_MINUTES) -> str:
     """Return a signed JWT. payload must include 'sub' (user id string)."""
     data = {
         **payload,
+        "jti": payload.get("jti", str(_uuid.uuid4())),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=expire_minutes),
     }
     return jwt.encode(data, _SECRET_KEY, algorithm=_ALGORITHM)

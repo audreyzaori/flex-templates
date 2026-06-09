@@ -94,6 +94,7 @@ class UserService(StagingService):
             "username": user["username"],
             "email": user["email"],
             "roles": user["roles"],
+            "is_superuser": user.get("is_superuser", False),
         }
 
     # ===== STAGED OPERATION (StagingService style) =====
