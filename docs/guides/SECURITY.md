@@ -10,7 +10,7 @@ agent_priority: high
 
 # Security Guide
 
-FlexTemplates 2.0 ships with four security layers active by default. This guide explains what
+FlexTemplates 2.0 ships with five security layers active by default. This guide explains what
 each one does, how to configure it, and how to extend it.
 
 ---
@@ -55,9 +55,16 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 |---|---|---|
 | `JWT_SECRET_KEY` | `dev-secret-change-me` | Signs and verifies all JWTs |
 | `JWT_STRICT` | `false` | `true` → hard-fail on startup if dev secret is still set |
+| `JWT_EXPIRE_MINUTES` | `30` | Access token lifetime |
+| `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token; `/refresh` endpoint active |
+| `JWT_REFRESH_EXPIRE_MINUTES` | `10080` | Refresh token lifetime (7 days) |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Max requests/min per IP on protected routes |
 | `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Max login attempts/min per IP |
+| `SESSION_ENFORCEMENT` | `true` | `false` → skip revocation check on every request (dev/migration only) |
+| `SINGLE_SESSION_MODE` | `false` | `true` → each login revokes all prior sessions for that user |
+| `SESSION_IDLE_TIMEOUT_MINUTES` | `30` | How long a session can be idle before `/refresh` rejects it |
+| `SESSION_CLEANUP_HOUR` | `3` | Hour of day (UTC) the nightly expired-session cleanup runs |
 
 ### Minimal `.secrets/.env` for beta deployment
 
@@ -67,6 +74,7 @@ JWT_STRICT=true
 CORS_ORIGINS=https://app.example.com
 RATE_LIMIT_PER_MINUTE=60
 RATE_LIMIT_LOGIN_PER_MINUTE=5
+SESSION_ENFORCEMENT=true
 ```
 
 ---
@@ -152,6 +160,8 @@ than `window` seconds are evicted before each check.
 
 ## Auth flow reference
 
+### Basic (access token only)
+
 ```
 POST /v1/auth/login
   form: username=alice&password=secret
@@ -160,19 +170,41 @@ POST /v1/auth/login
 GET /v1/users
   header: Authorization: Bearer eyJ...
   → 200 [...]
+
+POST /v1/auth/logout
+  header: Authorization: Bearer eyJ...
+  → 200 {"detail": "Logged out"}
+
+GET /v1/users
+  header: Authorization: Bearer eyJ...  (same token)
+  → 401 {"detail": "Session revoked or expired"}
 ```
 
-The JWT payload contains `{"sub": "<user_uuid>"}`. `get_current_user` in
-`lib/auth/dependencies.py` decodes it and returns the `User` ORM object. Use
-`Depends(get_current_user)` on any handler that needs the current user beyond what the
-sub-router already enforces:
+### With refresh tokens (`JWT_REFRESH_ENABLED=true`)
+
+```
+POST /v1/auth/login
+  → 200 {"access_token": "eyJ...", "refresh_token": "eyJ...", "token_type": "bearer"}
+
+POST /v1/auth/refresh
+  body: {"refresh_token": "eyJ..."}
+  → 200 {"access_token": "eyJ_new...", "token_type": "bearer"}
+    (new access token, same refresh token, idle timer reset)
+  → 401 {"detail": "Session idle timeout — please log in again"}
+    (if idle for longer than SESSION_IDLE_TIMEOUT_MINUTES)
+```
+
+The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (session ID).
+`get_current_user` in `lib/auth/dependencies.py` decodes the token, checks revocation when
+`session_enforcement=True`, and returns a dict. Use `Depends(get_current_user)` on any handler
+that needs the current user:
 
 ```python
 from lib.auth.dependencies import get_current_user
 
 @router.delete("/{id}")
-def delete_user(id: uuid.UUID, current_user=Depends(get_current_user)):
-    # current_user is the authenticated User object
+def delete_user(id: uuid.UUID, current_user: dict = Depends(get_current_user)):
+    # current_user = {"id": "...", "roles": [...], "is_superuser": False, "jti": "..."}
     ...
 ```
 
@@ -182,15 +214,136 @@ For role-based access use `require_roles`:
 from lib.auth.dependencies import require_roles
 
 @router.post("/admin/action")
-def admin_action(current_user=Depends(require_roles(["admin"]))):
+def admin_action(current_user: dict = Depends(require_roles("admin"))):
     ...
 ```
 
 ---
 
+## Session lifecycle enforcement
+
+Every login writes a `UserSession` row to the database. On every authenticated request,
+`get_current_user` calls `SessionRepository.is_revoked(jti)` and returns 401 if the session
+has been revoked. This means logout and forced-revocation actually work — a revoked token is
+rejected before it would naturally expire.
+
+### How a session is born and dies
+
+```
+login                → UserSession row created (jti = access token ID)
+  └─ refresh         → jti rotated in place, last_activity_at updated
+  └─ logout          → is_revoked = True
+  └─ token expires   → cleanup_expired() removes the row after a grace period
+```
+
+`UserSession` lives in `lib/models/session.py`. Its `meta` JSON column holds refresh state:
+`{"refresh_jti": "...", "refresh_expires_at": "...", "last_activity_at": "..."}`.
+
+### Configuration
+
+```bash
+# .secrets/.env
+
+# Enforcement (default: on — turn off only for zero-downtime migration of old tokens)
+SESSION_ENFORCEMENT=true
+
+# One active session per user — new login kicks all other devices
+SINGLE_SESSION_MODE=false
+
+# Refresh token idle timeout — reject refresh if user hasn't touched the app in N minutes
+SESSION_IDLE_TIMEOUT_MINUTES=30
+
+# Refresh tokens (off by default — turn on for mobile/SPA clients)
+JWT_REFRESH_ENABLED=true
+JWT_REFRESH_EXPIRE_MINUTES=10080   # 7 days
+
+# Nightly cleanup (UTC hour — 3 AM default)
+SESSION_CLEANUP_HOUR=3
+```
+
+### Turning enforcement off temporarily
+
+Set `SESSION_ENFORCEMENT=false` to stop the revocation check without touching the database.
+Useful during a zero-downtime migration where old tokens lack a `jti` claim. Tokens without
+`jti` also bypass the check automatically even when enforcement is on — they can't be
+individually revoked, but they will expire naturally.
+
+### Single session mode
+
+```bash
+SINGLE_SESSION_MODE=true
+```
+
+When this is on, every successful login calls `revoke_all_for_user(user_id)` before creating
+the new session. All other devices are immediately locked out. The user's next request on any
+other device gets 401 and must log in again.
+
+### Refresh tokens and idle timeout
+
+Refresh tokens let short-lived access tokens be renewed without re-entering credentials.
+The idle gate on `/v1/auth/refresh` is the enforcement point:
+
+```
+last_activity_at + SESSION_IDLE_TIMEOUT_MINUTES < now  →  401 "idle timeout"
+```
+
+`last_activity_at` is updated on every successful `/refresh` call. It is **not** updated on
+regular API calls — only on explicit token refresh. If you need activity-based session
+extension, call `/refresh` from your client whenever the user does something meaningful.
+
+### Customising the cleanup job
+
+The nightly cleanup runs inside `create_app` via `TaskScheduler` (APScheduler). It calls
+`SessionRepository.cleanup_expired()` with two grace windows:
+
+| Grace | Default | Deletes rows where |
+|---|---|---|
+| `expired_grace_days` | 1 | `expires_at < now - 1 day` |
+| `revoked_grace_days` | 7 | `is_revoked=True AND updated_at < now - 7 days` |
+
+To tighten or loosen these, override `_register_cleanup_scheduler` in `lib/factory/app_factory.py`
+or pass different arguments when calling `repo.cleanup_expired()`:
+
+```python
+# Aggressive cleanup: expired rows gone same day, revoked within 24 hours
+def _cleanup_job():
+    from lib.database.session import ConnectionRegistry
+    from lib.repositories.session_repository import SessionRepository
+    repo = SessionRepository(ConnectionRegistry.get())
+    repo.cleanup_expired(expired_grace_days=0, revoked_grace_days=1)
+```
+
+The cleanup only runs when `database_postgres` is set. It does not run in Flet desktop mode
+or test environments.
+
+### Adding session data to tokens
+
+The `meta` column is yours to extend. `create_session` accepts any dict as `meta`:
+
+```python
+repo.create_session(
+    user_id=user_id,
+    jti=access_jti,
+    expires_at=access_expires,
+    client_ip=request.client.host,
+    meta={
+        "refresh_jti": refresh_jti,
+        "refresh_expires_at": ...,
+        "last_activity_at": ...,
+        "device": request.headers.get("User-Agent"),   # your addition
+        "tenant_id": user_data["tenant_id"],           # your addition
+    },
+)
+```
+
+Anything you store in `meta` is readable via `SessionRepository.find_by_refresh_jti` (returns
+the full serialised row including `meta`).
+
+---
+
 ## Security test coverage
 
-Three test files ship with the framework and run on every `pytest` invocation:
+Three core test files ship with the framework and run on every `pytest` invocation:
 
 | File | What it verifies |
 |---|---|
@@ -200,3 +353,40 @@ Three test files ship with the framework and run on every `pytest` invocation:
 
 `test_security_contract.py` is a living regression guard — if a developer adds an
 unprotected route, `test_protected_endpoints_require_bearer_token` fails immediately.
+
+Session-specific tests:
+
+| File | What it verifies |
+|---|---|
+| `tests/auth/test_session_lifecycle.py` | Full login → refresh → logout → 401 flow |
+| `tests/auth/test_session_enforcement.py` | Revoked jti → 401; enforcement=false skips check; legacy tokens (no jti) pass |
+| `tests/repositories/test_session_repository_extended.py` | `revoke_all_for_user`, `find_by_refresh_jti`, `update_access`, `cleanup_expired` |
+
+### Testing your own code with enforcement
+
+The test suite sets `SESSION_ENFORCEMENT=false` by default (`tests/conftest.py`) so existing
+tests that don't create session rows are unaffected. To write a test that exercises enforcement,
+opt in explicitly:
+
+```python
+def test_my_protected_flow(http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    # ... create a UserSession row or go through /login first ...
+    # ... then call your endpoint ...
+```
+
+If you call a protected endpoint with `session_enforcement=True` and the token has no
+matching `UserSession` row (e.g. a token minted directly with `create_token`), the request
+gets 401. Either go through the login endpoint or create the row directly:
+
+```python
+from lib.repositories.session_repository import SessionRepository
+from datetime import datetime, timedelta, timezone
+
+repo = SessionRepository(http_factory)
+repo.create_session(
+    user_id=user_id,
+    jti=jti,
+    expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+)
+```
