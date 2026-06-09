@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, JSON, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 from lib.database.base import Base
 from lib.models.mixins import AuditMixin
@@ -17,3 +17,4 @@ class UserSession(Base, AuditMixin):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
