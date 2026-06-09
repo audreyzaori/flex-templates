@@ -5,8 +5,10 @@ POST /v1/auth/login  accepts application/x-www-form-urlencoded (OAuth2PasswordRe
 GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer JWT).
 """
 import time
+import uuid as _uuid
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
@@ -14,6 +16,8 @@ from lib.auth.dependencies import get_current_user
 from lib.auth.jwt_handler import create_token
 from lib.contracts.base import ActionRequest
 from lib.database.session import ConnectionRegistry
+from lib.factory.config import FrameworkConfig
+from lib.repositories.session_repository import SessionRepository
 from lib.services.user_service import UserService
 
 _PUBLIC_ROUTER = True  # mount into public sub-router — login needs no Bearer
@@ -33,12 +37,18 @@ def _get_service() -> UserService:
     return UserService(ConnectionRegistry.get(), email_sender=_email_sender)
 
 
+def _get_config() -> FrameworkConfig:
+    return FrameworkConfig()
+
+
 @router.post("/login")
 def login(
     form: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(_get_service),
+    config: FrameworkConfig = Depends(_get_config),
+    request: Request = None,
 ):
-    """Authenticate with username/email + password (OAuth2 password flow). Returns Bearer JWT."""
+    """Authenticate with username/email + password. Returns Bearer JWT (+ refresh token when enabled)."""
     result = service.execute(ActionRequest(
         action="authenticate",
         data={"username": form.username, "password": form.password},
@@ -50,12 +60,53 @@ def login(
             detail="Invalid credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    user_id = result.data["id"]
+    access_jti = str(_uuid.uuid4())
+    access_expires = datetime.now(timezone.utc) + timedelta(minutes=config.jwt_expire_minutes)
+
     token = create_token({
-        "sub": result.data["id"],
+        "sub": user_id,
         "roles": result.data["roles"],
         "is_superuser": result.data.get("is_superuser", False),
-    })
-    return {"access_token": token, "token_type": "bearer"}
+        "jti": access_jti,
+    }, expire_minutes=config.jwt_expire_minutes)
+
+    refresh_token = None
+    session_meta = None
+    if config.jwt_refresh_enabled:
+        refresh_jti = str(_uuid.uuid4())
+        refresh_token = create_token({
+            "sub": user_id,
+            "roles": result.data["roles"],
+            "is_superuser": result.data.get("is_superuser", False),
+            "jti": refresh_jti,
+        }, expire_minutes=config.jwt_refresh_expire_minutes)
+        session_meta = {
+            "refresh_jti": refresh_jti,
+            "refresh_expires_at": (
+                datetime.now(timezone.utc) + timedelta(minutes=config.jwt_refresh_expire_minutes)
+            ).isoformat(),
+            "last_activity_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    if config.session_enforcement:
+        repo = SessionRepository(ConnectionRegistry.get())
+        if config.single_session_mode:
+            repo.revoke_all_for_user(_uuid.UUID(user_id))
+        client_ip = request.client.host if request and request.client else None
+        repo.create_session(
+            user_id=_uuid.UUID(user_id),
+            jti=access_jti,
+            expires_at=access_expires,
+            client_ip=client_ip,
+            meta=session_meta,
+        )
+
+    response = {"access_token": token, "token_type": "bearer"}
+    if refresh_token:
+        response["refresh_token"] = refresh_token
+    return response
 
 
 @router.get("/me")
