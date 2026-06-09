@@ -13,7 +13,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
 from lib.auth.dependencies import get_current_user
-from lib.auth.jwt_handler import create_token
+from lib.auth.jwt_handler import JWTError, create_token, decode_token
 from lib.contracts.base import ActionRequest
 from lib.database.session import ConnectionRegistry
 from lib.factory.config import FrameworkConfig
@@ -159,6 +159,79 @@ def logout(current: dict = Depends(get_current_user)):
         except Exception:
             pass  # Best-effort — token expires naturally if DB is unavailable
     return {"detail": "Logged out"}
+
+
+# ── Token refresh ─────────────────────────────────────────────────────────────
+
+class _RefreshBody(BaseModel):
+    refresh_token: str
+
+
+@router.post("/refresh")
+def refresh(
+    body: _RefreshBody,
+    config: FrameworkConfig = Depends(_get_config),
+):
+    """Exchange a valid refresh token for a new access token.
+
+    Only available when jwt_refresh_enabled=True.
+    Returns 401 if the refresh token is invalid, the session was revoked,
+    or the session has been idle longer than session_idle_timeout_minutes.
+    """
+    if not config.jwt_refresh_enabled:
+        raise HTTPException(status_code=404, detail="Refresh not enabled")
+
+    try:
+        payload = decode_token(body.refresh_token)
+    except JWTError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    refresh_jti = payload.get("jti")
+    if not refresh_jti:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    repo = SessionRepository(ConnectionRegistry.get())
+    session = repo.find_by_refresh_jti(refresh_jti)
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Session not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    meta = session.get("meta") or {}
+    last_activity_str = meta.get("last_activity_at")
+    if last_activity_str:
+        last_activity = datetime.fromisoformat(last_activity_str)
+        if last_activity.tzinfo is None:
+            last_activity = last_activity.replace(tzinfo=timezone.utc)
+        idle_cutoff = last_activity + timedelta(minutes=config.session_idle_timeout_minutes)
+        if datetime.now(timezone.utc) > idle_cutoff:
+            raise HTTPException(
+                status_code=401,
+                detail="Session idle timeout — please log in again",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    new_jti = str(_uuid.uuid4())
+    new_expires_at = datetime.now(timezone.utc) + timedelta(minutes=config.jwt_expire_minutes)
+    new_token = create_token({
+        "sub": str(session["user_id"]),
+        "roles": payload.get("roles", []),
+        "is_superuser": payload.get("is_superuser", False),
+        "jti": new_jti,
+    }, expire_minutes=config.jwt_expire_minutes)
+
+    repo.update_access(refresh_jti, new_jti, new_expires_at)
+    return {"access_token": new_token, "token_type": "bearer"}
 
 
 # ── Password reset ────────────────────────────────────────────────────────────

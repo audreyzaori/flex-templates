@@ -135,3 +135,82 @@ def test_logout_without_session_row_returns_200(http_factory, monkeypatch):
 
     r_logout = client.post("/v1/auth/logout", headers={"Authorization": f"Bearer {token}"})
     assert r_logout.status_code == 200
+
+
+# ── Task 7 tests ──────────────────────────────────────────────────────────────
+
+def test_refresh_returns_new_access_token(http_factory, monkeypatch):
+    """POST /v1/auth/refresh returns a different access token using the refresh token."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
+    from lib.services.user_service import UserService
+
+    svc = UserService(http_factory)
+    svc.create_user(username="refreshuser", email="refresh@test.com", password="pass123")
+
+    app = _auth_app(http_factory)
+    client = TestClient(app)
+
+    r_login = client.post("/v1/auth/login", data={"username": "refreshuser", "password": "pass123"})
+    assert r_login.status_code == 200
+    login_data = r_login.json()
+    old_access = login_data["access_token"]
+    refresh_token = login_data.get("refresh_token")
+    assert refresh_token is not None, "refresh_token must be present when jwt_refresh_enabled=True"
+
+    r_refresh = client.post("/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert r_refresh.status_code == 200
+    new_access = r_refresh.json()["access_token"]
+    assert new_access != old_access
+
+
+def test_refresh_idle_timeout_returns_401(http_factory, monkeypatch):
+    """Refresh is rejected if last_activity_at is older than session_idle_timeout_minutes."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
+    monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "30")
+    import uuid as _uuid
+    from datetime import datetime, timedelta, timezone
+    from lib.models.user import User
+    from lib.repositories.session_repository import SessionRepository
+    from lib.auth.jwt_handler import create_token
+    from lib.security.password import hash_password
+
+    ph, salt = hash_password("pw")
+    with http_factory.session() as s:
+        user = User(username="idleuser", email="idle@test.com", password_hash=ph, salt=salt)
+        s.add(user)
+        s.flush()
+        user_id = user.id
+
+    rjti = str(_uuid.uuid4())
+    access_jti = str(_uuid.uuid4())
+    # last_activity_at = 31 minutes ago → exceeds 30-min idle timeout
+    stale_time = (datetime.now(timezone.utc) - timedelta(minutes=31)).isoformat()
+    expires = datetime.now(timezone.utc) + timedelta(minutes=60)
+    repo = SessionRepository(http_factory)
+    repo.create_session(user_id, access_jti, expires,
+                        meta={"refresh_jti": rjti, "last_activity_at": stale_time})
+
+    refresh_token = create_token({
+        "sub": str(user_id),
+        "roles": [],
+        "is_superuser": False,
+        "jti": rjti,
+    }, expire_minutes=10080)
+
+    app = _auth_app(http_factory)
+    client = TestClient(app)
+    r = client.post("/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert r.status_code == 401
+    assert "idle" in r.json()["detail"].lower()
+
+
+def test_refresh_invalid_token_returns_401(http_factory, monkeypatch):
+    """POST /v1/auth/refresh with a malformed token returns 401."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
+    app = _auth_app(http_factory)
+    client = TestClient(app)
+    r = client.post("/v1/auth/refresh", json={"refresh_token": "not.a.jwt"})
+    assert r.status_code == 401
