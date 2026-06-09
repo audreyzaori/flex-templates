@@ -85,3 +85,53 @@ def test_single_session_mode_evicts_prior_session(http_factory, monkeypatch):
     # First token must now be revoked
     r_me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token1}"})
     assert r_me.status_code == 401, "First token must be rejected after single_session_mode eviction"
+
+
+# ── Task 6 tests ──────────────────────────────────────────────────────────────
+
+def test_logout_revokes_session(http_factory, monkeypatch):
+    """After logout, the same access token returns 401."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    from lib.services.user_service import UserService
+
+    svc = UserService(http_factory)
+    svc.create_user(username="logoutuser", email="logout@test.com", password="pass123")
+
+    app = _auth_app(http_factory)
+    client = TestClient(app)
+
+    # Login to get a token
+    r_login = client.post("/v1/auth/login", data={"username": "logoutuser", "password": "pass123"})
+    assert r_login.status_code == 200
+    token = r_login.json()["access_token"]
+
+    # Verify token works
+    r_me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert r_me.status_code == 200
+
+    # Logout
+    r_logout = client.post("/v1/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert r_logout.status_code == 200
+    assert r_logout.json()["detail"] == "Logged out"
+
+    # Token must now be rejected
+    r_after = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert r_after.status_code == 401
+
+
+def test_logout_without_session_row_returns_200(http_factory, monkeypatch):
+    """Logout with session_enforcement=False (no session row) still returns 200."""
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    from lib.services.user_service import UserService
+
+    svc = UserService(http_factory)
+    svc.create_user(username="noenf_logout", email="noenf_logout@test.com", password="pass123")
+
+    app = _auth_app(http_factory)
+    client = TestClient(app)
+
+    r_login = client.post("/v1/auth/login", data={"username": "noenf_logout", "password": "pass123"})
+    token = r_login.json()["access_token"]
+
+    r_logout = client.post("/v1/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert r_logout.status_code == 200

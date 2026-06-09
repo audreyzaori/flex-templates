@@ -148,6 +148,19 @@ def register(body: _RegisterBody, service: UserService = Depends(_get_service)):
     }
 
 
+@router.post("/logout")
+def logout(current: dict = Depends(get_current_user)):
+    """Revoke the current session. Returns 200 even if no session row exists."""
+    jti = current.get("jti")
+    if jti:
+        try:
+            repo = SessionRepository(ConnectionRegistry.get())
+            repo.revoke(jti)
+        except Exception:
+            pass  # Best-effort — token expires naturally if DB is unavailable
+    return {"detail": "Logged out"}
+
+
 # ── Password reset ────────────────────────────────────────────────────────────
 
 class _ForgotPasswordBody(BaseModel):
