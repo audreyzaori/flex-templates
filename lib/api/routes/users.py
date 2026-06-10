@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib.auth.dependencies import require_roles
+from lib.auth.roles import roles
 from lib.contracts.base import ActionRequest, PaginatedResult
 from lib.database.session import ConnectionRegistry
 from lib.services.user_service import UserService
@@ -51,7 +51,8 @@ def get_service() -> UserService:
 # ===== IMMEDIATE OPERATIONS =====
 
 @router.post("", tags=["immediate"])
-def create_user(data: dict, service: UserService = Depends(get_service), _=Depends(require_roles("admin"))):
+@roles("admin")
+def create_user(data: dict, service: UserService = Depends(get_service)):
     """Create a user immediately (no roles attached). Requires admin role."""
     result = service.execute(ActionRequest(action="create", data=data))
     if not result.success:
@@ -85,7 +86,8 @@ def get_user(user_id: str, service: UserService = Depends(get_service)):
 
 
 @router.delete("/{user_id}", tags=["immediate"])
-def delete_user(user_id: str, service: UserService = Depends(get_service), _=Depends(require_roles("admin"))):
+@roles("admin")
+def delete_user(user_id: str, service: UserService = Depends(get_service)):
     """Delete a user by id. Requires admin role."""
     result = service.execute(ActionRequest(action="delete", data={"id": user_id}))
     if not result.success:
