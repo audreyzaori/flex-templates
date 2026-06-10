@@ -13,11 +13,16 @@ A Flet view (`lib/views/setup.py`) that intercepts the app on first launch and g
 
 ## Trigger Condition
 
-On startup, `main.py` checks whether `.secrets/.env` contains `SETUP_COMPLETE=true`. If not, the initial route is `/setup` instead of `/`. The check is a lightweight file read — no DB required, runs before any connection is registered.
+`run.py` is the application entry point. Before importing `main.py` (which pulls in the full app stack), it reads `.secrets/.env` directly — a zero-import check — and sets `APP_INITIAL_ROUTE=/setup` in the environment if setup is not complete. `main.py` reads this env var inside `flet_main` to decide the first route.
 
-```python
-setup_service = SetupService(...)
-initial_route = "/setup" if not setup_service.is_complete() else "/"
+```
+python run.py
+    │
+    ├── .secrets/.env has SETUP_COMPLETE=true?
+    │       YES → import main; main()            # normal app
+    │       NO  → os.environ["APP_INITIAL_ROUTE"] = "/setup"
+    │             import main; main()            # same app, routed to /setup
+    └──
 ```
 
 Deleting `.secrets/.env` resets setup. No other trigger exists — the view is not in the sidebar.
@@ -31,9 +36,10 @@ Deleting `.secrets/.env` resets setup. No other trigger exists — the view is n
 **Files:**
 | File | Change |
 |---|---|
+| `run.py` | **New** — entry point; checks setup state before starting the full app |
 | `lib/services/setup_service.py` | **New** — SetupService |
 | `lib/views/setup.py` | **New** — SetupView |
-| `main.py` | **Modify** — wire service, set initial route, move admin seeding to `_on_vault_unlocked` |
+| `main.py` | **Modify** — wire service, read initial route from env, move admin seeding to `_on_vault_unlocked` |
 
 ---
 
@@ -170,6 +176,30 @@ This mirrors `SecurityView._build_show_keys()` exactly.
 
 ---
 
+## `run.py`
+
+```python
+"""Application entry point — routes to /setup on first launch."""
+import os
+from pathlib import Path
+
+
+def _setup_complete() -> bool:
+    env = Path(".secrets/.env")
+    return env.exists() and "SETUP_COMPLETE=true" in env.read_text(encoding="utf-8")
+
+
+if __name__ == "__main__":
+    if not _setup_complete():
+        os.environ.setdefault("APP_INITIAL_ROUTE", "/setup")
+    from main import main
+    main()
+```
+
+No `SetupService` import here — just a direct file read so the check costs zero import overhead.
+
+---
+
 ## `main.py` Changes
 
 ### 1. Wire SetupService
@@ -184,9 +214,14 @@ setup_service = SetupService(
 
 Add `"setup_service": setup_service` to the props factory.
 
-### 2. Initial route
+### 2. Read initial route from environment
 
 ```python
+import os
+
+# Resolved once at startup — set by run.py when setup is incomplete.
+_initial_route = os.environ.get("APP_INITIAL_ROUTE", "/")
+
 def flet_main(page: ft.Page):
     page.title = config.app_title
     page.theme_mode = ft.ThemeMode.DARK
@@ -195,12 +230,10 @@ def flet_main(page: ft.Page):
     page.on_route_change = lambda e: router.route_change(page)
     page.on_view_pop = lambda e: router.view_pop(page)
 
-    # First-time setup intercept
-    if not setup_service.is_complete():
-        page.go("/setup")
-        return
-
-    router.route_change(page)
+    if _initial_route != "/":
+        page.go(_initial_route)
+    else:
+        router.route_change(page)
 ```
 
 ### 3. Move admin seeding to `_on_vault_unlocked`
