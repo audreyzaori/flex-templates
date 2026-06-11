@@ -128,6 +128,7 @@ def test_save_auth_writes_jwt_settings(tmp_path):
     assert "JWT_EXPIRE_MINUTES=60" in env
     assert "JWT_REFRESH_ENABLED=true" in env
     assert "SESSION_IDLE_TIMEOUT_MINUTES=15" in env
+    assert "SESSION_ENFORCEMENT=true" in env
     assert "_SETUP_AUTH=done" in env
 
 
