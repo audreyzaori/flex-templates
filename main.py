@@ -1,3 +1,4 @@
+import os
 from urllib.parse import urlparse
 
 import flet as ft
@@ -27,6 +28,7 @@ from lib.tasks.scheduler import TaskScheduler
 from lib.adapters.backend_adapter import ServiceBackendAdapter
 from lib.services.user_service import UserService
 from lib.services.product_service import ProductService
+from lib.services.setup_service import SetupService
 from lib.database.base import Base
 from lib.email.console_sender import ConsoleSender
 from lib.email.smtp_sender import SmtpSender
@@ -39,6 +41,8 @@ _CACHE_BUILDERS = {
         host=host, port=port or 6379, password=password or ""
     ),
 }
+
+_initial_route = os.environ.get("APP_INITIAL_ROUTE", "/")
 
 
 def _register_caches_from_vault(vault) -> None:
@@ -99,6 +103,11 @@ def main():
         master_key=config.vault_master_key,
         confirm_key=config.vault_confirm_key,
         env_path=config.vault_env_path,
+    )
+    setup_service = SetupService(
+        env_path=".secrets/.env",
+        vault_service=vault_service,
+        events=event_bus,
     )
 
     # Parameterized routes (path params).  Convention routing handles the rest.
@@ -170,6 +179,8 @@ def main():
             pf = ConnectionRegistry.get(config.primary_database)
             _ctx["backend"] = _make_backend(pf)
             _ctx["product_service"] = ProductService(pf)
+            from lib.security.bootstrap import seed_admin
+            seed_admin(config, pf)
         except RuntimeError:
             pass
 
@@ -207,8 +218,9 @@ def main():
         "vault":  vault,
         "events": events,
         # ── Full service API (used by framework internals) ─────────────────
-        "nav_service":   nav_service,
-        "vault_service": vault_service,
+        "nav_service":    nav_service,
+        "vault_service":  vault_service,
+        "setup_service":  setup_service,
         # ── Data access (repositories & services) ───────────────────────────
         "user_repo":         user_repo,
         "redis":             CacheRegistry._adapters.get("redis"),
@@ -233,10 +245,13 @@ def main():
         if _startup_error:
             error_adapter.show_error(f"DB unavailable: {_startup_error}")
 
-        # Flet quirk: page.go(page.route) is a no-op when the route hasn't
-        # changed (e.g. initial '/' is already '/'), so on_route_change never
-        # fires and the screen stays blank. Render the first view directly.
-        router.route_change(page)
+        if _initial_route != "/":
+            page.go(_initial_route)
+        else:
+            # Flet quirk: page.go(page.route) is a no-op when the route hasn't
+            # changed (e.g. initial '/' is already '/'), so on_route_change never
+            # fires and the screen stays blank. Render the first view directly.
+            router.route_change(page)
 
     try:
         if config.api_only:
