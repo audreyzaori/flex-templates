@@ -264,10 +264,218 @@ class SetupView(BaseView):
         )
         return self._content_ref
 
-    # ── Step forms stub (to be filled in Task 8) ─────────────────────────────
+    # ── Step form dispatch ────────────────────────────────────────────────────
 
     def _build_step_form(self, step: str) -> ft.Control:
-        return ft.Text(f"[{step} form — coming in Task 8]", color="grey", size=11)
+        match step:
+            case "app_identity":  return self._form_app_identity()
+            case "vault":         return self._form_vault()
+            case "database":      return self._form_database()
+            case "admin":         return self._form_admin()
+            case "auth":          return self._form_auth()
+            case "network":       return self._form_network()
+            case "rate_limits":   return self._form_rate_limits()
+            case _:               return ft.Text("Unknown step")
+
+    def _save_and_close(self, action: str, data: dict):
+        result = self._setup_service.execute(ActionRequest(action=action, data=data))
+        if result.success:
+            self._open_step = None
+            self._error = ""
+        else:
+            self._error = result.error or "Save failed"
+        self._refresh()
+
+    def _form_app_identity(self) -> ft.Control:
+        title_field   = ft.TextField(label="App Name",    value="My App",      width=260)
+        version_field = ft.TextField(label="Version",     value="1.0.0",       width=120)
+        env_dropdown  = ft.Dropdown(
+            label="Environment", width=160,
+            value="development",
+            options=[
+                ft.dropdown.Option("development"),
+                ft.dropdown.Option("production"),
+            ],
+        )
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Text("JWT_SECRET_KEY will be auto-generated if not already set.", size=11, color="grey"),
+            ft.Row([title_field, version_field, env_dropdown], spacing=10),
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_app_identity", {
+                        "app_title":   title_field.value,
+                        "app_version": version_field.value,
+                        "app_env":     env_dropdown.value,
+                    }),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("app_identity")),
+            ], spacing=8),
+        ], spacing=10)
+
+    def _form_vault(self) -> ft.Control:
+        result = self._setup_service.execute(ActionRequest(action="bootstrap_vault", data={}))
+        if not result.success:
+            return ft.Column([
+                ft.Text(f"Vault bootstrap failed: {result.error}", color=ft.Colors.RED_400),
+                ft.ElevatedButton(
+                    content=ft.Text("Retry"),
+                    on_click=lambda _e: self._refresh(),
+                ),
+            ])
+        self._vault_keys = {
+            "master_key":  result.data["master_key"],
+            "confirm_key": result.data["confirm_key"],
+        }
+        return ft.Column([
+            ft.Text(
+                "Vault initialised. Save these keys somewhere safe — you'll need the Master Key to unlock the vault.",
+                size=12, color="grey",
+            ),
+            ft.Divider(),
+            ft.Row([
+                ft.Column([
+                    ft.Text("Master Key", weight="bold", size=11),
+                    ft.TextField(
+                        value=self._vault_keys["master_key"],
+                        read_only=True, text_size=10,
+                        bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
+                    ),
+                ], expand=True),
+                CopyButton(self.page, self._vault_keys["master_key"]),
+            ]),
+            ft.Row([
+                ft.Column([
+                    ft.Text("Confirmation Key", weight="bold", size=11),
+                    ft.TextField(
+                        value=self._vault_keys["confirm_key"],
+                        read_only=True, text_size=10,
+                        bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
+                    ),
+                ], expand=True),
+                CopyButton(self.page, self._vault_keys["confirm_key"]),
+            ]),
+            ft.Text(
+                "The Confirmation Key is only needed when saving changes to the vault later.",
+                size=11, color=ft.Colors.ORANGE_300,
+            ),
+            ft.ElevatedButton(
+                content=ft.Text("I've saved them — Mark Done"),
+                on_click=lambda _e: self._open_step_done(),
+            ),
+        ], spacing=10)
+
+    def _open_step_done(self):
+        self._open_step = None
+        self._refresh()
+
+    def _form_database(self) -> ft.Control:
+        url_field = ft.TextField(
+            label="DATABASE_POSTGRES",
+            hint_text="postgresql://user:password@localhost:5432/myapp",
+            width=500, text_size=12,
+        )
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Text("Stored encrypted in the vault — never written to disk in plaintext.", size=11, color="grey"),
+            url_field,
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_database",
+                                                              {"database_postgres": url_field.value}),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("database")),
+            ], spacing=8),
+        ], spacing=10)
+
+    def _form_admin(self) -> ft.Control:
+        email_field    = ft.TextField(label="Admin Email",    width=280)
+        password_field = ft.TextField(label="Admin Password", password=True,
+                                      can_reveal_password=True, width=280)
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Text("Creates the first superuser account on first vault unlock.", size=11, color="grey"),
+            ft.Row([email_field, password_field], spacing=10),
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_admin", {
+                        "admin_email":    email_field.value,
+                        "admin_password": password_field.value,
+                    }),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("admin")),
+            ], spacing=8),
+        ], spacing=10)
+
+    def _form_auth(self) -> ft.Control:
+        expire_field   = ft.TextField(label="JWT Expire (minutes)", value="30",  width=180)
+        refresh_toggle = ft.Checkbox(label="Enable refresh tokens",  value=False)
+        idle_field     = ft.TextField(label="Idle timeout (minutes)", value="30", width=180)
+        enforce_toggle = ft.Checkbox(label="Session enforcement",     value=True)
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Row([expire_field, idle_field], spacing=10),
+            ft.Row([refresh_toggle, enforce_toggle], spacing=20),
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_auth", {
+                        "jwt_expire_minutes":           int(expire_field.value or 30),
+                        "jwt_refresh_enabled":          refresh_toggle.value,
+                        "session_idle_timeout_minutes": int(idle_field.value or 30),
+                        "session_enforcement":          enforce_toggle.value,
+                    }),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("auth")),
+            ], spacing=8),
+        ], spacing=10)
+
+    def _form_network(self) -> ft.Control:
+        host_field = ft.TextField(label="Host",         value="127.0.0.1", width=160)
+        port_field = ft.TextField(label="Port",         value="8080",      width=100)
+        cors_field = ft.TextField(label="CORS Origins", value="http://localhost:3000", width=320)
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Row([host_field, port_field, cors_field], spacing=10),
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_network", {
+                        "host":         host_field.value,
+                        "port":         int(port_field.value or 8080),
+                        "cors_origins": cors_field.value,
+                    }),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("network")),
+            ], spacing=8),
+        ], spacing=10)
+
+    def _form_rate_limits(self) -> ft.Control:
+        rps_field   = ft.TextField(label="Requests / minute",      value="60",  width=200)
+        login_field = ft.TextField(label="Login attempts / minute", value="10", width=200)
+        err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
+        return ft.Column([
+            ft.Row([rps_field, login_field], spacing=10),
+            err,
+            ft.Row([
+                ft.ElevatedButton(
+                    content=ft.Text("Save & Continue"),
+                    on_click=lambda _e: self._save_and_close("save_rate_limits", {
+                        "rate_limit_per_minute":       int(rps_field.value or 60),
+                        "rate_limit_login_per_minute": int(login_field.value or 10),
+                    }),
+                ),
+                ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("rate_limits")),
+            ], spacing=8),
+        ], spacing=10)
 
 
 def view(page: ft.Page, props: dict) -> ft.View:
