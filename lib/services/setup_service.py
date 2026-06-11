@@ -79,3 +79,66 @@ class SetupService(SimpleService):
             "required_done": required_done,
             "steps":         steps,
         }
+
+    def save_app_identity(self, data: dict) -> dict:
+        updates = {
+            "APP_TITLE":   data.get("app_title", "My App"),
+            "APP_VERSION": data.get("app_version", "1.0.0"),
+            "APP_ENV":     data.get("app_env", "development"),
+            "_SETUP_APP_IDENTITY": "done",
+        }
+        if not self._read_env().get("JWT_SECRET_KEY"):
+            updates["JWT_SECRET_KEY"] = _secrets_mod.token_hex(32)
+        self._write_env(updates)
+        return {"step": "app_identity", "status": "done"}
+
+    def save_admin(self, data: dict) -> dict:
+        email    = data.get("admin_email", "")
+        password = data.get("admin_password", "")
+        if not email or not password:
+            raise ValueError("admin_email and admin_password are required")
+        self._write_env({
+            "ADMIN_EMAIL":    email,
+            "ADMIN_PASSWORD": password,
+            "_SETUP_ADMIN":   "done",
+        })
+        return {"step": "admin", "status": "done"}
+
+    def save_auth(self, data: dict) -> dict:
+        self._write_env({
+            "JWT_EXPIRE_MINUTES":          str(data.get("jwt_expire_minutes", 30)),
+            "JWT_REFRESH_ENABLED":         str(data.get("jwt_refresh_enabled", False)).lower(),
+            "SESSION_IDLE_TIMEOUT_MINUTES": str(data.get("session_idle_timeout_minutes", 30)),
+            "SESSION_ENFORCEMENT":          str(data.get("session_enforcement", True)).lower(),
+            "_SETUP_AUTH": "done",
+        })
+        return {"step": "auth", "status": "done"}
+
+    def save_network(self, data: dict) -> dict:
+        self._write_env({
+            "HOST":         data.get("host", "127.0.0.1"),
+            "PORT":         str(data.get("port", 8080)),
+            "CORS_ORIGINS": data.get("cors_origins", "http://localhost:3000"),
+            "_SETUP_NETWORK": "done",
+        })
+        return {"step": "network", "status": "done"}
+
+    def save_rate_limits(self, data: dict) -> dict:
+        self._write_env({
+            "RATE_LIMIT_PER_MINUTE":       str(data.get("rate_limit_per_minute", 60)),
+            "RATE_LIMIT_LOGIN_PER_MINUTE": str(data.get("rate_limit_login_per_minute", 10)),
+            "_SETUP_RATE_LIMITS": "done",
+        })
+        return {"step": "rate_limits", "status": "done"}
+
+    def skip_auth(self, data: dict) -> dict:
+        self._write_env({"_SETUP_AUTH": "skipped"})
+        return {"step": "auth", "status": "skipped"}
+
+    def skip_network(self, data: dict) -> dict:
+        self._write_env({"_SETUP_NETWORK": "skipped"})
+        return {"step": "network", "status": "skipped"}
+
+    def skip_rate_limits(self, data: dict) -> dict:
+        self._write_env({"_SETUP_RATE_LIMITS": "skipped"})
+        return {"step": "rate_limits", "status": "skipped"}
