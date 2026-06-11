@@ -294,3 +294,65 @@ def test_save_database_rejects_empty_url(tmp_path):
     svc = _make_service(tmp_path, vault_service=vault)
     result = svc.execute(ActionRequest(action="save_database", data={"database_postgres": ""}))
     assert result.success is False
+
+
+def _all_required_done_env():
+    return (
+        "_SETUP_APP_IDENTITY=done\n"
+        "_SETUP_VAULT=done\n"
+        "_SETUP_DATABASE=done\n"
+        "_SETUP_ADMIN=done\n"
+    )
+
+
+def test_complete_writes_marker_and_locks_vault(tmp_path):
+    env = tmp_path / ".secrets" / ".env"
+    env.parent.mkdir(parents=True)
+    env.write_text(_all_required_done_env(), encoding="utf-8")
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="complete", data={}))
+    assert result.success is True
+    assert result.data["complete"] is True
+    assert "SETUP_COMPLETE=true" in env.read_text(encoding="utf-8")
+    lock_calls = [c for c in vault.execute.call_args_list
+                  if c.args[0].action == "lock"]
+    assert len(lock_calls) == 1
+
+
+def test_complete_emits_event(tmp_path):
+    env = tmp_path / ".secrets" / ".env"
+    env.parent.mkdir(parents=True)
+    env.write_text(_all_required_done_env(), encoding="utf-8")
+    vault = _make_vault_mock()
+    events = MagicMock()
+    from lib.services.setup_service import SetupService
+    svc = SetupService(
+        env_path=str(tmp_path / ".secrets" / ".env"),
+        vault_service=vault,
+        events=events,
+    )
+    svc.execute(ActionRequest(action="complete", data={}))
+    events.emit.assert_called_once_with("setup.complete", {})
+
+
+def test_complete_fails_when_required_steps_missing(tmp_path):
+    env = tmp_path / ".secrets" / ".env"
+    env.parent.mkdir(parents=True)
+    env.write_text("_SETUP_APP_IDENTITY=done\n", encoding="utf-8")
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="complete", data={}))
+    assert result.success is False
+    assert "required" in result.error.lower()
+
+
+def test_complete_updates_is_complete(tmp_path):
+    env = tmp_path / ".secrets" / ".env"
+    env.parent.mkdir(parents=True)
+    env.write_text(_all_required_done_env(), encoding="utf-8")
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    assert svc.is_complete() is False
+    svc.execute(ActionRequest(action="complete", data={}))
+    assert svc.is_complete() is True

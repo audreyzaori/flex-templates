@@ -178,3 +178,15 @@ class SetupService(SimpleService):
             raise RuntimeError(save_r.error)
         self._write_env({"_SETUP_DATABASE": "done"})
         return {"step": "database", "status": "done"}
+
+    def complete(self, data: dict) -> dict:
+        s = self.status({})
+        if not s["required_done"]:
+            raise RuntimeError(
+                "All 4 required steps (app_identity, vault, database, admin) must be done"
+            )
+        self._write_env({"SETUP_COMPLETE": "true"})
+        if self._events:
+            self._events.emit("setup.complete", {})
+        self._vault_service.execute(ActionRequest(action="lock"))
+        return {"complete": True}
