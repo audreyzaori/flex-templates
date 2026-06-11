@@ -177,3 +177,120 @@ def test_write_env_does_not_truncate_existing_keys(tmp_path):
         "admin_email": "a@b.com", "admin_password": "pw",
     }))
     assert "EXISTING_KEY=keep_me" in env.read_text(encoding="utf-8")
+
+
+def _make_vault_mock(bootstrap_data=None):
+    """Return a MagicMock vault_service whose bootstrap returns known keys."""
+    vault = MagicMock()
+    bootstrap_result = ActionResult(
+        success=True,
+        data=bootstrap_data or {"master_key": "mkey-abc", "confirm_key": "ckey-xyz"},
+    )
+    unlock_result = ActionResult(success=True, data={"unlocked": True})
+    status_result = ActionResult(success=True, data={"unlocked": True})
+    set_result    = ActionResult(success=True, data={})
+    save_result   = ActionResult(success=True, data={"saved": True})
+    lock_result   = ActionResult(success=True, data={"locked": True})
+
+    def _dispatch(request):
+        match request.action:
+            case "bootstrap": return bootstrap_result
+            case "unlock":    return unlock_result
+            case "status":    return status_result
+            case "set":       return set_result
+            case "save":      return save_result
+            case "lock":      return lock_result
+            case _:           return ActionResult(success=False, error="unknown")
+
+    vault.execute.side_effect = _dispatch
+    return vault
+
+
+def test_bootstrap_vault_returns_keys(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="bootstrap_vault", data={}))
+    assert result.success is True
+    assert result.data["master_key"] == "mkey-abc"
+    assert result.data["confirm_key"] == "ckey-xyz"
+    assert result.data["status"] == "done"
+
+
+def test_bootstrap_vault_writes_done_marker(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    svc.execute(ActionRequest(action="bootstrap_vault", data={}))
+    env = (tmp_path / ".secrets" / ".env").read_text(encoding="utf-8")
+    assert "_SETUP_VAULT=done" in env
+
+
+def test_bootstrap_vault_auto_unlocks_vault(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    svc.execute(ActionRequest(action="bootstrap_vault", data={}))
+    unlock_calls = [c for c in vault.execute.call_args_list
+                    if c.args[0].action == "unlock"]
+    assert len(unlock_calls) == 1
+    assert unlock_calls[0].args[0].data["key"] == "mkey-abc"
+
+
+def test_bootstrap_vault_propagates_error(tmp_path):
+    vault = MagicMock()
+    vault.execute.return_value = ActionResult(success=False, error="disk full")
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="bootstrap_vault", data={}))
+    assert result.success is False
+    assert "disk full" in result.error
+
+
+def test_save_database_writes_to_vault(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="save_database", data={
+        "database_postgres": "postgresql://user:pw@localhost:5432/mydb",
+    }))
+    assert result.success is True
+    set_calls = [c for c in vault.execute.call_args_list
+                 if c.args[0].action == "set"]
+    assert len(set_calls) == 1
+    assert set_calls[0].args[0].data["key"] == "DATABASE_POSTGRES"
+    assert set_calls[0].args[0].data["value"] == "postgresql://user:pw@localhost:5432/mydb"
+
+
+def test_save_database_saves_vault(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    svc.execute(ActionRequest(action="save_database", data={
+        "database_postgres": "postgresql://user:pw@localhost:5432/mydb",
+    }))
+    save_calls = [c for c in vault.execute.call_args_list
+                  if c.args[0].action == "save"]
+    assert len(save_calls) == 1
+
+
+def test_save_database_writes_done_marker(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    svc.execute(ActionRequest(action="save_database", data={
+        "database_postgres": "postgresql://user:pw@localhost:5432/mydb",
+    }))
+    env = (tmp_path / ".secrets" / ".env").read_text(encoding="utf-8")
+    assert "_SETUP_DATABASE=done" in env
+
+
+def test_save_database_rejects_when_vault_locked(tmp_path):
+    vault = MagicMock()
+    vault.execute.return_value = ActionResult(success=True, data={"unlocked": False})
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="save_database", data={
+        "database_postgres": "postgresql://user:pw@localhost:5432/mydb",
+    }))
+    assert result.success is False
+    assert "locked" in result.error.lower()
+
+
+def test_save_database_rejects_empty_url(tmp_path):
+    vault = _make_vault_mock()
+    svc = _make_service(tmp_path, vault_service=vault)
+    result = svc.execute(ActionRequest(action="save_database", data={"database_postgres": ""}))
+    assert result.success is False

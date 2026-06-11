@@ -142,3 +142,39 @@ class SetupService(SimpleService):
     def skip_rate_limits(self, data: dict) -> dict:
         self._write_env({"_SETUP_RATE_LIMITS": "skipped"})
         return {"step": "rate_limits", "status": "skipped"}
+
+    def bootstrap_vault(self, data: dict) -> dict:
+        result = self._vault_service.execute(ActionRequest(action="bootstrap"))
+        if not result.success:
+            raise RuntimeError(result.error)
+        master_key = result.data["master_key"]
+        unlock = self._vault_service.execute(
+            ActionRequest(action="unlock", data={"key": master_key})
+        )
+        if not unlock.success:
+            raise RuntimeError(f"Auto-unlock after bootstrap failed: {unlock.error}")
+        self._write_env({"_SETUP_VAULT": "done"})
+        return {
+            "step":        "vault",
+            "status":      "done",
+            "master_key":  master_key,
+            "confirm_key": result.data["confirm_key"],
+        }
+
+    def save_database(self, data: dict) -> dict:
+        status = self._vault_service.execute(ActionRequest(action="status"))
+        if not status.success or not status.data.get("unlocked"):
+            raise RuntimeError("Vault must be unlocked before saving the database URL")
+        url = data.get("database_postgres", "")
+        if not url:
+            raise ValueError("database_postgres is required")
+        set_r = self._vault_service.execute(
+            ActionRequest(action="set", data={"key": "DATABASE_POSTGRES", "value": url})
+        )
+        if not set_r.success:
+            raise RuntimeError(set_r.error)
+        save_r = self._vault_service.execute(ActionRequest(action="save", data={}))
+        if not save_r.success:
+            raise RuntimeError(save_r.error)
+        self._write_env({"_SETUP_DATABASE": "done"})
+        return {"step": "database", "status": "done"}
