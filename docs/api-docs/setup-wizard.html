@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>First-Time Setup Wizard — FlexTemplates Docs</title>
+    <link rel="stylesheet" href="css/docs.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>First-Time Setup Wizard</h1>
+        <p class="breadcrumb">Builder Guides &rsaquo; Setup Wizard</p>
+    </header>
+    <main>
+
+        <p>FlexTemplates includes a built-in setup wizard that intercepts the app on first launch,
+        walks you through configuring it, and marks itself complete so it never runs again. All
+        configuration is written to <code>.secrets/.env</code> and the encrypted vault.</p>
+
+        <blockquote>
+            <p>&#128640; <strong>Always start the app with <code>python run.py</code></strong>,
+            not <code>main.py</code>. <code>run.py</code> performs the setup check; <code>main.py</code>
+            does not.</p>
+        </blockquote>
+
+        <hr>
+
+        <h2>Entry point</h2>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-bash">python run.py</code></pre>
+        </div>
+
+        <p><code>run.py</code> reads <code>.secrets/.env</code> directly (zero library imports) and
+        routes to <code>/setup</code> when setup is incomplete. <code>main.py</code> has no
+        setup-check logic — running it directly skips the wizard entirely.</p>
+
+        <hr>
+
+        <h2>The 7 steps</h2>
+
+        <table>
+            <thead>
+                <tr><th>Step</th><th>Required</th><th>What it configures</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>App Identity</td><td>Yes</td>
+                    <td><code>APP_TITLE</code>, <code>APP_VERSION</code>, <code>APP_ENV</code>,
+                    auto-generates <code>JWT_SECRET_KEY</code></td>
+                </tr>
+                <tr>
+                    <td>Vault</td><td>Yes</td>
+                    <td>Generates master + confirm keys, creates <code>.secrets/vault.json</code></td>
+                </tr>
+                <tr>
+                    <td>Database</td><td>Yes</td>
+                    <td>Stores <code>DATABASE_POSTGRES</code> URL encrypted in the vault</td>
+                </tr>
+                <tr>
+                    <td>Admin</td><td>Yes</td>
+                    <td><code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code> in <code>.secrets/.env</code></td>
+                </tr>
+                <tr>
+                    <td>Auth</td><td>No</td>
+                    <td><code>JWT_EXPIRE_MINUTES</code>, <code>JWT_REFRESH_ENABLED</code>,
+                    <code>SESSION_ENFORCEMENT</code></td>
+                </tr>
+                <tr>
+                    <td>Network</td><td>No</td>
+                    <td><code>HOST</code>, <code>PORT</code>, <code>CORS_ORIGINS</code></td>
+                </tr>
+                <tr>
+                    <td>Rate Limits</td><td>No</td>
+                    <td><code>RATE_LIMIT_PER_MINUTE</code>, <code>RATE_LIMIT_LOGIN_PER_MINUTE</code></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>All four required steps must be completed before the wizard can mark itself done.
+        Optional steps can be skipped — they stay at framework defaults.</p>
+
+        <h2>Step states</h2>
+
+        <table>
+            <thead>
+                <tr><th>State</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>pending</code></td><td>Not started</td></tr>
+                <tr><td><code>locked</code></td>
+                    <td>Prerequisite not met &mdash; Database is locked until Vault is done</td></tr>
+                <tr><td><code>done</code></td><td>Completed</td></tr>
+                <tr><td><code>skipped</code></td><td>Explicitly skipped (optional steps only)</td></tr>
+            </tbody>
+        </table>
+
+        <p>States are stored as <code>_SETUP_&lt;STEP&gt;=done|skipped</code> in
+        <code>.secrets/.env</code>. The underscore prefix tells pydantic-settings to ignore these
+        markers &mdash; they are tracking flags, not config fields.</p>
+
+        <hr>
+
+        <h2>Why DATABASE_POSTGRES goes to the vault</h2>
+
+        <p>Postgres connection URLs contain credentials. <code>.secrets/.env</code> is a plaintext
+        file and is intentionally not encrypted. The vault encrypts at rest &mdash; without the
+        master key, <code>vault.json</code> is cryptographically useless.</p>
+
+        <p>The wizard enforces this ordering: the Database step shows as <code>locked</code> until
+        Vault is <code>done</code>. After vault bootstrap, the wizard auto-unlocks the vault using
+        the just-generated key (the one safe moment to do so), lets you enter the URL, stores it,
+        then relocks the vault when setup completes.</p>
+
+        <hr>
+
+        <h2>SetupService actions</h2>
+
+        <p><code>SetupService</code> follows the <code>SimpleService</code> contract. It is
+        available in <code>props["setup_service"]</code> from any view.</p>
+
+        <h3><code>status</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="status", data={}))
+# result.data = {
+#     "complete": False,
+#     "required_done": False,
+#     "steps": {
+#         "app_identity": "pending",
+#         "vault": "done",
+#         "database": "pending",   # "locked" if vault not done yet
+#         "admin": "pending",
+#         "auth": "pending",
+#         "network": "pending",
+#         "rate_limits": "pending",
+#     }
+# }</code></pre>
+        </div>
+
+        <h3><code>save_app_identity</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="save_app_identity", data={
+    "app_title": "MyApp",
+    "app_version": "1.0.0",
+    "app_env": "production",   # "development" | "production"
+}))</code></pre>
+        </div>
+
+        <p>Writes <code>APP_TITLE</code>, <code>APP_VERSION</code>, <code>APP_ENV</code> to
+        <code>.secrets/.env</code>. Auto-generates <code>JWT_SECRET_KEY</code> if one is not
+        already present. Marks <code>_SETUP_APP_IDENTITY=done</code>.</p>
+
+        <h3><code>bootstrap_vault</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="bootstrap_vault", data={}))
+# result.data = {
+#     "master_key": "flexvault-mk-...",
+#     "confirm_key": "flexvault-ck-...",
+#     "status": "done",
+# }</code></pre>
+        </div>
+
+        <p>Generates fresh master + confirm keys and initialises the vault. The keys are shown
+        once &mdash; the user must save them somewhere safe. The vault is auto-unlocked immediately
+        after bootstrap so the Database step can proceed without re-entering the key. Marks
+        <code>_SETUP_VAULT=done</code>.</p>
+
+        <h3><code>save_database</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="save_database", data={
+    "database_postgres": "postgresql://user:pw@localhost:5432/mydb",
+}))</code></pre>
+        </div>
+
+        <p>Requires the vault to be unlocked (returns <code>success=False</code> with
+        <code>"locked"</code> in the error if not). Stores <code>DATABASE_POSTGRES</code> in
+        the vault, saves the vault to disk, marks <code>_SETUP_DATABASE=done</code>.</p>
+
+        <h3><code>save_admin</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="save_admin", data={
+    "admin_email": "admin@example.com",
+    "admin_password": "strongpassword",
+}))</code></pre>
+        </div>
+
+        <p>Writes <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> to
+        <code>.secrets/.env</code>. Marks <code>_SETUP_ADMIN=done</code>.</p>
+
+        <h3><code>save_auth</code> / <code>skip_auth</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python"># Configure
+result = setup_service.execute(ActionRequest(action="save_auth", data={
+    "jwt_expire_minutes": 60,
+    "jwt_refresh_enabled": True,
+    "session_idle_timeout_minutes": 30,
+    "session_enforcement": True,
+}))
+
+# Or skip (keeps framework defaults)
+result = setup_service.execute(ActionRequest(action="skip_auth", data={}))</code></pre>
+        </div>
+
+        <h3><code>save_network</code> / <code>skip_network</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="save_network", data={
+    "host": "0.0.0.0",
+    "port": 8080,
+    "cors_origins": "https://myapp.com",
+}))</code></pre>
+        </div>
+
+        <h3><code>save_rate_limits</code> / <code>skip_rate_limits</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="save_rate_limits", data={
+    "rate_limit_per_minute": 120,
+    "rate_limit_login_per_minute": 5,
+}))</code></pre>
+        </div>
+
+        <h3><code>complete</code></h3>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">result = setup_service.execute(ActionRequest(action="complete", data={}))
+# result.data = {"complete": True}
+# result.success = False if any required step is still pending</code></pre>
+        </div>
+
+        <p>Validates all 4 required steps are <code>done</code>. Writes
+        <code>SETUP_COMPLETE=true</code> to <code>.secrets/.env</code>. Emits a
+        <code>setup.complete</code> event. Locks the vault.</p>
+
+        <hr>
+
+        <h2>What happens after completion</h2>
+
+        <ol>
+            <li><code>complete</code> writes <code>SETUP_COMPLETE=true</code> and emits
+            <code>setup.complete</code></li>
+            <li>The UI redirects to <code>/security</code> so the user can unlock the vault
+            with their master key</li>
+            <li>On next launch <code>run.py</code> sees <code>SETUP_COMPLETE=true</code> and
+            routes to <code>/</code> (normal startup)</li>
+            <li><code>main.py</code> registers databases from env vars — but
+            <code>DATABASE_POSTGRES</code> is in the vault, not env. It registers inside
+            <code>_on_vault_unlocked</code> after the user unlocks SecurityView</li>
+            <li>Admin seeding (<code>seed_admin</code>) runs inside <code>_on_vault_unlocked</code>
+            after the primary DB registers, so it always has a live connection</li>
+        </ol>
+
+        <h3>Completion marker</h3>
+
+        <p><code>run.py</code> uses a minimal check with zero library imports:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">def _setup_complete() -> bool:
+    env = Path(".secrets/.env")
+    return env.exists() and "SETUP_COMPLETE=true" in env.read_text(encoding="utf-8")</code></pre>
+        </div>
+
+        <p>To reset the wizard in development, delete the <code>SETUP_COMPLETE=true</code> line
+        from <code>.secrets/.env</code> (or delete the file entirely and restart).</p>
+
+        <hr>
+
+        <h2>Testing SetupService</h2>
+
+        <p><code>SetupService</code> is testable without any FastAPI or Flet context.</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">from lib.services.setup_service import SetupService
+
+def test_save_admin(tmp_path):
+    svc = SetupService(env_path=str(tmp_path / ".secrets/.env"))
+    result = svc.execute(ActionRequest(action="save_admin", data={
+        "admin_email": "admin@example.com",
+        "admin_password": "secret",
+    }))
+    assert result.success
+    env = (tmp_path / ".secrets" / ".env").read_text()
+    assert "ADMIN_EMAIL=admin@example.com" in env</code></pre>
+        </div>
+
+        <p>For vault actions, pass a mock <code>vault_service</code>:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">from unittest.mock import MagicMock
+from lib.contracts.base import ActionResult
+
+vault_mock = MagicMock()
+vault_mock.execute.return_value = ActionResult(
+    success=True,
+    data={"master_key": "mk-abc", "confirm_key": "ck-xyz"},
+)
+svc = SetupService(
+    env_path=str(tmp_path / ".secrets/.env"),
+    vault_service=vault_mock,
+)
+result = svc.execute(ActionRequest(action="bootstrap_vault", data={}))
+assert result.data["master_key"] == "mk-abc"</code></pre>
+        </div>
+
+        <p>See <code>tests/services/test_setup_service.py</code> for the full 28-test suite.</p>
+
+    </main>
+
+    <nav class="page-nav">
+        <div class="nav-group">
+            <button class="btn-secondary" onclick="window.location.href='index.html'">&larr; Back to Hub</button>
+        </div>
+        <span class="progress">Builder Guides &middot; Setup Wizard</span>
+        <div class="nav-group">
+            <button class="btn-primary" onclick="window.location.href='security.html'">Security Guide &rarr;</button>
+        </div>
+    </nav>
+
+    <script src="js/script.js"></script>
+</body>
+</html>

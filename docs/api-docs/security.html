@@ -318,33 +318,120 @@ curl -X POST http://localhost:8080/v1/auth/refresh \
         </div>
 
         <p>The JWT payload contains <code>sub</code> (user UUID), <code>roles</code>,
-        <code>is_superuser</code>, and <code>jti</code> (session ID). <code>get_current_user</code>
-        in <code>lib/auth/dependencies.py</code> decodes the token, checks revocation when
-        <code>SESSION_ENFORCEMENT=true</code>, and returns a plain dict.</p>
+        <code>is_superuser</code>, and <code>jti</code> (session ID). <code>get_caller</code>
+        in <code>lib/auth/caller.py</code> decodes the token, checks revocation when
+        <code>SESSION_ENFORCEMENT=true</code>, and returns a typed <code>Caller</code> object.</p>
 
-        <h3>Using the current user in a handler</h3>
+        <hr>
+
+        <h2>The Caller object</h2>
+
+        <p><code>Caller</code> is the typed auth object returned by <code>get_caller</code>. It
+        replaces the old <code>get_current_user</code> dict dependency and the removed
+        <code>require_roles</code> factory.</p>
 
         <div style="position: relative;">
             <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
-            <pre><code class="language-python">from lib.auth.dependencies import get_current_user, require_roles
+            <pre><code class="language-python">from lib.auth.caller import Caller, get_caller, get_optional_caller</code></pre>
+        </div>
 
-# Access current user dict (id, roles, is_superuser, jti)
-@router.get("/me/orders")
-def my_orders(current_user: dict = Depends(get_current_user)):
-    return repo.list(user_id=current_user["id"])
+        <h3>Properties</h3>
 
-# Restrict to a specific role
-@router.post("/admin/action")
-def admin_action(current_user: dict = Depends(require_roles("admin"))):
+        <table>
+            <thead>
+                <tr><th>Property</th><th>Type</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>.id</code></td><td><code>str</code></td>
+                    <td>User UUID from the JWT <code>sub</code> claim</td></tr>
+                <tr><td><code>.roles</code></td><td><code>list[str]</code></td>
+                    <td>Role names</td></tr>
+                <tr><td><code>.is_superuser</code></td><td><code>bool</code></td>
+                    <td><code>True</code> &rarr; bypasses all role checks automatically</td></tr>
+                <tr><td><code>.is_guest</code></td><td><code>bool</code></td>
+                    <td><code>True</code> for <code>GuestCaller</code> (unauthenticated requests)</td></tr>
+                <tr><td><code>.jti</code></td><td><code>str | None</code></td>
+                    <td>Session ID from the JWT</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Role checks &mdash; <code>.require()</code></h3>
+
+        <p>Raises HTTP 403 if the caller lacks all listed roles. Superusers always pass.</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">@router.post("/admin/users")
+def create_user(caller: Caller = Depends(get_caller)):
+    caller.require("admin")          # 403 if missing; superuser skips the check
+    ...
+
+# Pass multiple roles — caller needs at least one
+caller.require("admin", "superadmin")</code></pre>
+        </div>
+
+        <h3>Ownership guard &mdash; <code>.guard()</code></h3>
+
+        <p>Raises HTTP 403 unless the caller owns the resource, is a superuser, or holds a
+        bypass role.</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">@router.delete("/posts/{post_id}")
+def delete_post(post_id: str, post=Depends(get_post), caller: Caller = Depends(get_caller)):
+    # Basic: caller must own the resource or be superuser
+    caller.guard(post["owner_id"])
+
+    # With bypass role: moderators can delete any post
+    caller.guard(post["owner_id"], bypass_roles=["moderator"])</code></pre>
+        </div>
+
+        <h3>Public / demo routes &mdash; <code>get_optional_caller</code></h3>
+
+        <p>Returns an authenticated <code>Caller</code> when a token is present;
+        returns <code>GuestCaller</code> when not.</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">@router.get("/products")
+def list_products(caller: Caller = Depends(get_optional_caller)):
+    if caller.is_guest:
+        return repo.list_public()
+    return repo.list_all()</code></pre>
+        </div>
+
+        <h3>GuestCaller sentinel</h3>
+
+        <p><code>GuestCaller.id</code> is always the string <code>"guest"</code> and
+        <code>is_guest</code> is <code>True</code>. Services can check this to block
+        unauthenticated access from within business logic:</p>
+
+        <div style="position: relative;">
+            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
+            <pre><code class="language-python">def list_orders(self, caller):
+    if caller.is_guest:
+        raise PermissionError("Login required")
     ...</code></pre>
         </div>
+
+        <p><code>GuestCaller.require()</code> and <code>.guard()</code> always raise 403 &mdash;
+        guests can never pass an auth check.</p>
+
+        <h3>Backward compat: <code>get_current_user</code></h3>
+
+        <p><code>get_current_user</code> in <code>lib/auth/dependencies.py</code> remains as a
+        thin alias. It calls <code>get_caller</code> internally and returns the same dict it
+        always has: <code>{"id": "...", "roles": [...], "is_superuser": False, "jti": "..."}</code>.
+        Existing code using <code>Depends(get_current_user)</code> keeps working. New endpoints
+        should use <code>get_caller</code> directly. <code>require_roles</code> is removed &mdash;
+        use <code>caller.require()</code> instead.</p>
 
         <hr>
 
         <h2>Session lifecycle enforcement</h2>
 
         <p>Every login writes a <code>UserSession</code> row to the database keyed by the access
-        token's <code>jti</code> claim. On every authenticated request, <code>get_current_user</code>
+        token's <code>jti</code> claim. On every authenticated request, <code>get_caller</code>
         calls <code>SessionRepository.is_revoked(jti)</code> and returns 401 if the row is marked
         revoked. Logout, admin revocation, and single-session mode all set <code>is_revoked=True</code>
         &mdash; the token is rejected on the next request, not just when it expires.</p>

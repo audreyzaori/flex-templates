@@ -35,8 +35,11 @@ python -c "from lib.services.user_service import UserService; print('✓ Ready t
 
 ### Start the app
 ```bash
-python main.py
+python run.py
 ```
+
+On first launch this routes to `/setup` and runs the setup wizard. Once complete, it routes
+to `/` on every subsequent launch. Do not run `main.py` directly — it has no setup-check logic.
 
 You'll see:
 ```

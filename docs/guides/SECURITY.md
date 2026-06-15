@@ -195,35 +195,108 @@ POST /v1/auth/refresh
 ```
 
 The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (session ID).
-`get_current_user` in `lib/auth/dependencies.py` decodes the token, checks revocation when
-`session_enforcement=True`, and returns a dict. Use `Depends(get_current_user)` on any handler
-that needs the current user:
+`get_caller` in `lib/auth/caller.py` decodes the token, checks revocation when
+`session_enforcement=True`, and returns a typed `Caller` object.
+
+---
+
+## The Caller object
+
+`Caller` is the typed auth object returned by `get_caller`. It replaces the old
+`get_current_user` dict dependency and the removed `require_roles` factory.
 
 ```python
-from lib.auth.dependencies import get_current_user
+from lib.auth.caller import Caller, get_caller, get_optional_caller
+```
 
-@router.delete("/{id}")
-def delete_user(id: uuid.UUID, current_user: dict = Depends(get_current_user)):
-    # current_user = {"id": "...", "roles": [...], "is_superuser": False, "jti": "..."}
+### Properties
+
+| Property | Type | Description |
+|---|---|---|
+| `.id` | `str` | User UUID from the JWT `sub` claim |
+| `.roles` | `list[str]` | Role names |
+| `.is_superuser` | `bool` | True → bypasses all role checks automatically |
+| `.is_guest` | `bool` | True for `GuestCaller` (unauthenticated requests) |
+| `.jti` | `str \| None` | Session ID from the JWT |
+
+### Role checks — `.require()`
+
+Raises HTTP 403 if the caller lacks all listed roles. Superusers always pass.
+
+```python
+@router.post("/admin/users")
+def create_user(caller: Caller = Depends(get_caller)):
+    caller.require("admin")          # 403 if missing; superuser skips the check
     ...
 ```
 
-For role-based access use `require_roles`:
+Pass multiple roles — caller needs at least one:
 
 ```python
-from lib.auth.dependencies import require_roles
+caller.require("admin", "superadmin")
+```
 
-@router.post("/admin/action")
-def admin_action(current_user: dict = Depends(require_roles("admin"))):
+### Ownership guard — `.guard()`
+
+Raises HTTP 403 unless the caller owns the resource, is a superuser, or holds a bypass role.
+
+```python
+@router.delete("/posts/{post_id}")
+def delete_post(post_id: str, post=Depends(get_post), caller: Caller = Depends(get_caller)):
+    caller.guard(post["owner_id"])   # 403 unless caller.id == owner_id or is_superuser
     ...
 ```
+
+Add `bypass_roles` for roles that should have cross-user access (e.g. moderators):
+
+```python
+caller.guard(post["owner_id"], bypass_roles=["moderator"])
+```
+
+### Public / demo routes — `get_optional_caller`
+
+Returns an authenticated `Caller` when a token is present; returns `GuestCaller` when not.
+
+```python
+@router.get("/products")
+def list_products(caller: Caller = Depends(get_optional_caller)):
+    if caller.is_guest:
+        return repo.list_public()
+    return repo.list_all()
+```
+
+### GuestCaller sentinel
+
+`GuestCaller.id` is always the string `"guest"` and `is_guest` is `True`. Services can check
+this to block unauthenticated access from within business logic:
+
+```python
+def list_orders(self, caller):
+    if caller.is_guest:
+        raise PermissionError("Login required")
+    ...
+```
+
+`GuestCaller.require()` and `.guard()` always raise 403 — guests can never pass an auth check.
+
+### Backward compat: `get_current_user`
+
+`get_current_user` in `lib/auth/dependencies.py` remains as a thin alias. It delegates to
+`get_caller` and returns the same dict it always did:
+
+```python
+{"id": "...", "roles": [...], "is_superuser": False, "jti": "..."}
+```
+
+Existing code using `Depends(get_current_user)` keeps working. New endpoints should use
+`get_caller` directly. `require_roles` is removed — use `caller.require()` instead.
 
 ---
 
 ## Session lifecycle enforcement
 
 Every login writes a `UserSession` row to the database. On every authenticated request,
-`get_current_user` calls `SessionRepository.is_revoked(jti)` and returns 401 if the session
+`get_caller` calls `SessionRepository.is_revoked(jti)` and returns 401 if the session
 has been revoked. This means logout and forced-revocation actually work — a revoked token is
 rejected before it would naturally expire.
 
