@@ -15,6 +15,19 @@ def _app_with(dependency):
     return app
 
 
+def _caller_app_with_roles(*roles):
+    from lib.auth.caller import Caller, get_caller
+
+    app = FastAPI()
+
+    @app.get("/protected")
+    def protected(caller: Caller = Depends(get_caller)):
+        caller.require(*roles)
+        return {"user_id": caller.id, "roles": caller.roles}
+
+    return app
+
+
 def test_get_current_user_valid_token():
     from lib.auth.dependencies import get_current_user
     app = _app_with(get_current_user)
@@ -39,25 +52,22 @@ def test_get_current_user_bad_token_returns_401():
     assert resp.status_code == 401
 
 
-def test_require_roles_passes_matching_role():
-    from lib.auth.dependencies import require_roles
-    app = _app_with(require_roles("admin"))
+def test_caller_require_passes_matching_role():
+    app = _caller_app_with_roles("admin")
     token = create_token({"sub": "uid-2", "roles": ["admin", "viewer"]})
     resp = TestClient(app).get("/protected", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
 
 
-def test_require_roles_rejects_wrong_role():
-    from lib.auth.dependencies import require_roles
-    app = _app_with(require_roles("superadmin"))
+def test_caller_require_rejects_wrong_role():
+    app = _caller_app_with_roles("superadmin")
     token = create_token({"sub": "uid-3", "roles": ["admin"]})
     resp = TestClient(app).get("/protected", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 403
 
 
-def test_require_roles_accepts_any_of_multiple():
-    from lib.auth.dependencies import require_roles
-    app = _app_with(require_roles("superadmin", "admin"))
+def test_caller_require_accepts_any_of_multiple():
+    app = _caller_app_with_roles("superadmin", "admin")
     token = create_token({"sub": "uid-4", "roles": ["admin"]})
     resp = TestClient(app).get("/protected", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200

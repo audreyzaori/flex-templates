@@ -35,7 +35,12 @@ def _apply_role_dependencies(router, module) -> None:
     """
     from fastapi import Depends
     from fastapi.routing import APIRoute
-    from lib.auth.dependencies import require_roles
+    from lib.auth.caller import Caller, get_caller
+
+    def _role_check(*roles: str):
+        def _check(caller: Caller = Depends(get_caller)) -> None:
+            caller.require(*roles)
+        return _check
 
     module_roles = getattr(module, "_REQUIRED_ROLES", None)
     for route in router.routes:
@@ -45,10 +50,10 @@ def _apply_role_dependencies(router, module) -> None:
         if endpoint_roles is not _UNSET:
             # Explicit @roles() decorator — use it (empty list = cleared, no dep)
             if endpoint_roles:
-                route.dependencies.append(Depends(require_roles(*endpoint_roles)))
+                route.dependencies.append(Depends(_role_check(*endpoint_roles)))
         elif module_roles:
             # Inherit module default
-            route.dependencies.append(Depends(require_roles(*module_roles)))
+            route.dependencies.append(Depends(_role_check(*module_roles)))
 
 
 def mount_routes(app: FastAPI, config=None, package: str = "lib.api.routes") -> None:

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
-from lib.auth.dependencies import get_current_user
+from lib.auth.caller import Caller, get_caller
 from lib.auth.jwt_handler import JWTError, create_token, decode_token
 from lib.contracts.base import ActionRequest
 from lib.database.session import ConnectionRegistry
@@ -111,11 +111,11 @@ def login(
 
 @router.get("/me")
 def me(
-    current: dict = Depends(get_current_user),
+    caller: Caller = Depends(get_caller),
     service: UserService = Depends(_get_service),
 ):
     """Return the authenticated user's full profile (id, username, email, roles)."""
-    result = service.execute(ActionRequest(action="get", data={"id": current["id"]}))
+    result = service.execute(ActionRequest(action="get", data={"id": caller.id}))
     if not result.success:
         raise HTTPException(status_code=404, detail="User not found")
     return result.data
@@ -149,13 +149,12 @@ def register(body: _RegisterBody, service: UserService = Depends(_get_service)):
 
 
 @router.post("/logout")
-def logout(current: dict = Depends(get_current_user)):
+def logout(caller: Caller = Depends(get_caller)):
     """Revoke the current session. Returns 200 even if no session row exists."""
-    jti = current.get("jti")
-    if jti:
+    if caller.jti:
         try:
             repo = SessionRepository(ConnectionRegistry.get())
-            repo.revoke(jti)
+            repo.revoke(caller.jti)
         except Exception:
             pass  # Best-effort — token expires naturally if DB is unavailable
     return {"detail": "Logged out"}
