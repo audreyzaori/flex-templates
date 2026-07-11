@@ -168,12 +168,77 @@ take single package strings; their defaults now point at flexkit.*."
 - Create: `src/flexkit/py.typed`
 - Modify: `src/flexkit/__init__.py`
 - Delete: `pyrightconfig.json.template`
+- Test: `tests/test_public_api.py` (new)
 
 **Interfaces:**
 - Consumes: `flexkit.contracts.base.{ActionRequest, ActionResult, Event}`, `flexkit.core.interfaces.{IService, SimpleService, StagingService}`, `flexkit.core.events.EventBus`, `flexkit.database.session.{SessionFactory, ConnectionRegistry}`, `flexkit.database.uow.UnitOfWork`, `flexkit.repositories.base.AbstractRepository`, `flexkit.config.settings.AppConfig` — all confirmed to exist at these exact paths with these exact class names after Task 2's move.
 - Produces: `flexkit.__version__` (string) and the curated re-export surface other tasks and consumers import from `flexkit` directly.
 
-- [ ] **Step 1: Write the curated public API**
+- [ ] **Step 1: Write the failing public-API test**
+
+Create `tests/test_public_api.py`:
+```python
+"""flexkit/__init__.py — the curated public re-export surface stays importable.
+
+This is the one file in the migration with no other test touching it:
+tests exercise flexkit.core.interfaces.SimpleService etc. directly via
+submodule imports, so a typo in the top-level __init__.py re-export list
+would otherwise pass the whole suite and only break for an actual consumer.
+"""
+import flexkit
+
+
+def test_all_declared_exports_are_present():
+    for name in flexkit.__all__:
+        assert hasattr(flexkit, name), f"flexkit.{name} is in __all__ but missing"
+
+
+def test_version_is_the_expected_string():
+    assert flexkit.__version__ == "3.0.0"
+
+
+def test_contracts_are_exported():
+    from flexkit.contracts.base import ActionRequest, ActionResult, Event
+    assert flexkit.ActionRequest is ActionRequest
+    assert flexkit.ActionResult is ActionResult
+    assert flexkit.Event is Event
+
+
+def test_core_service_types_are_exported():
+    from flexkit.core.interfaces import IService, SimpleService, StagingService
+    assert flexkit.IService is IService
+    assert flexkit.SimpleService is SimpleService
+    assert flexkit.StagingService is StagingService
+
+
+def test_event_bus_is_exported():
+    from flexkit.core.events import EventBus
+    assert flexkit.EventBus is EventBus
+
+
+def test_database_and_repository_types_are_exported():
+    from flexkit.database.session import ConnectionRegistry, SessionFactory
+    from flexkit.database.uow import UnitOfWork
+    from flexkit.repositories.base import AbstractRepository
+    assert flexkit.ConnectionRegistry is ConnectionRegistry
+    assert flexkit.SessionFactory is SessionFactory
+    assert flexkit.UnitOfWork is UnitOfWork
+    assert flexkit.AbstractRepository is AbstractRepository
+
+
+def test_app_config_is_exported():
+    from flexkit.config.settings import AppConfig
+    assert flexkit.AppConfig is AppConfig
+```
+
+- [ ] **Step 2: Run it to verify it fails**
+
+```bash
+pytest tests/test_public_api.py -v
+```
+Expected: every test FAILS with `AttributeError: module 'flexkit' has no attribute 'ActionRequest'` (or similar) — `src/flexkit/__init__.py` doesn't export any of this yet.
+
+- [ ] **Step 3: Write the curated public API**
 
 Replace the contents of `src/flexkit/__init__.py` (currently empty or near-empty — this repo removed its `lib/__init__.py` for the namespace-package model; this task reintroduces a real one) with:
 
@@ -206,11 +271,18 @@ __all__ = [
 ]
 ```
 
-- [ ] **Step 2: Add the py.typed marker**
+- [ ] **Step 4: Run it to verify it passes**
+
+```bash
+pytest tests/test_public_api.py -v
+```
+Expected: 7 passed.
+
+- [ ] **Step 5: Add the py.typed marker**
 
 Create an empty file `src/flexkit/py.typed` (zero bytes — its presence is the entire signal to type checkers).
 
-- [ ] **Step 3: Rewrite pyproject.toml**
+- [ ] **Step 6: Rewrite pyproject.toml**
 
 Replace the full contents of `pyproject.toml` with:
 
@@ -292,14 +364,14 @@ select = ["E", "F", "I"]
 
 Note what changed from the pre-migration file: `version = "2.1.0"` → `dynamic = ["version"]` (single-sourced from `flexkit.__version__`); `readme` fixed to point at the file that actually exists; `redis`/`pandas`/`apscheduler` moved from `dependencies` into named extras; `ruff`/`build` added to `dev`; entry points repointed to `flexkit.config.cli`; `[tool.setuptools.packages.find]` switched from namespace scanning (`namespaces = true`) to src-layout package discovery; added `package-data` for `py.typed` and `dynamic` version config; added a `[tool.ruff]` section (there was none before); dropped `pythonpath = ["."]` from pytest config (no longer needed — the package is a real editable install, not a `sys.path` hack).
 
-- [ ] **Step 4: Remove the now-obsolete pyright template**
+- [ ] **Step 7: Remove the now-obsolete pyright template**
 
 ```bash
 rm pyrightconfig.json.template
 ```
 It existed solely to help Pylance resolve `lib.*` across the two-root namespace merge. A regular installed package resolves automatically in any standard venv — there is nothing left for it to configure. (The documentation agent's to-do list already flags this file for a decision; this task makes that decision by removing it.)
 
-- [ ] **Step 5: Clean stale build metadata and reinstall**
+- [ ] **Step 8: Clean stale build metadata and reinstall**
 
 ```bash
 rm -rf flex_templates.egg-info build
@@ -309,14 +381,14 @@ python -c "import flexkit; print(flexkit.__version__)"
 ```
 Expected: prints `3.0.0`.
 
-- [ ] **Step 6: Run the full test suite**
+- [ ] **Step 9: Run the full test suite**
 
 ```bash
 pytest tests/ -q
 ```
-Expected: all tests pass — this task changes packaging metadata and the public re-export surface, not any internal behavior.
+Expected: all tests pass, including the 7 new `tests/test_public_api.py` tests from Step 1 — this task changes packaging metadata and the public re-export surface, not any internal behavior.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 10: Commit**
 
 ```bash
 git add -A
@@ -1030,8 +1102,10 @@ git commit -m "ci: add tag-triggered release workflow (build + GitHub Release)"
 - Modify: `.github/workflows/test.yml` (add a job)
 
 **Interfaces:**
-- Consumes: the `build` step verified in Task 7, the editable-install workflow from Task 3.
-- Produces: CI proof that `pip install dist/*.whl` into a bare venv actually imports `flexkit` — the first real end-to-end evidence the migration produced a working, distributable package, not just an editable-install-only one.
+- Consumes: the `build` step verified in Task 7, the editable-install workflow from Task 3, the `flex-encrypt`/`flex-decrypt` entry points repointed to `flexkit.config.cli:flex_encrypt`/`flex_decrypt` in Task 3.
+- Produces: CI proof that `pip install dist/*.whl` into a bare venv actually imports `flexkit` and that its console-script entry points resolve — the first real end-to-end evidence the migration produced a working, distributable package, not just an editable-install-only one.
+
+Note: `test_cli_vault.py` (existing) calls `flex_encrypt`/`flex_decrypt` as plain Python functions imported directly from the module — that path never touches `[project.scripts]`, so it wouldn't catch a typo in the entry-point target string Task 3 rewrote. This task's Step 1 closes that gap by resolving the entry points the same way a shell invocation of `flex-encrypt` would, from a wheel installed with no source tree in sight.
 
 - [ ] **Step 1: Add the smoke-test job to test.yml**
 
@@ -1058,6 +1132,19 @@ Append a second job to `.github/workflows/test.yml` (after the existing `test:` 
 
       - name: Import flexkit from the clean venv and print its version
         run: /tmp/smoke-venv/bin/python -c "import flexkit; print(flexkit.__version__)"
+
+      - name: Verify flex-encrypt/flex-decrypt console scripts resolve
+        run: |
+          /tmp/smoke-venv/bin/python -c "
+          from importlib.metadata import entry_points
+          eps = {ep.name: ep for ep in entry_points(group='console_scripts')}
+          missing = [n for n in ('flex-encrypt', 'flex-decrypt') if n not in eps]
+          assert not missing, f'missing console scripts: {missing}'
+          for name in ('flex-encrypt', 'flex-decrypt'):
+              fn = eps[name].load()
+              assert callable(fn), f'{name} did not resolve to a callable'
+          print('console scripts resolve: flex-encrypt, flex-decrypt')
+          "
 ```
 
 - [ ] **Step 2: Verify locally (Linux/macOS/WSL — this job only runs on ubuntu-latest in CI, so local verification should use a matching venv flow)**
@@ -1067,8 +1154,18 @@ python -m build
 python -m venv /tmp/smoke-venv
 /tmp/smoke-venv/bin/pip install dist/*.whl
 /tmp/smoke-venv/bin/python -c "import flexkit; print(flexkit.__version__)"
+/tmp/smoke-venv/bin/python -c "
+from importlib.metadata import entry_points
+eps = {ep.name: ep for ep in entry_points(group='console_scripts')}
+missing = [n for n in ('flex-encrypt', 'flex-decrypt') if n not in eps]
+assert not missing, f'missing console scripts: {missing}'
+for name in ('flex-encrypt', 'flex-decrypt'):
+    fn = eps[name].load()
+    assert callable(fn), f'{name} did not resolve to a callable'
+print('console scripts resolve: flex-encrypt, flex-decrypt')
+"
 ```
-Expected: prints `3.0.0` with no import errors — confirming the wheel is self-contained and installable outside the source tree (no reliance on the repo's editable install or `src/` being on `sys.path` some other way).
+Expected: `3.0.0` printed with no import errors, then `console scripts resolve: flex-encrypt, flex-decrypt` — confirming both the wheel is self-contained (no reliance on the repo's editable install or `src/` on `sys.path`) and that Task 3's `[project.scripts]` rewrite actually resolves from an installed wheel, not just from source.
 
 - [ ] **Step 3: Clean up**
 
@@ -1081,7 +1178,12 @@ rm -rf /tmp/smoke-venv
 
 ```bash
 git add .github/workflows/test.yml
-git commit -m "ci: add packaging smoke test — build wheel, install into clean venv, import"
+git commit -m "ci: add packaging smoke test — build wheel, install into clean venv, import
+
+Also verifies flex-encrypt/flex-decrypt console scripts resolve from
+the installed wheel, closing the one gap the existing test suite
+can't see: test_cli_vault.py imports the functions directly and never
+exercises the [project.scripts] entry-point wiring Task 3 rewrote."
 ```
 
 ---
