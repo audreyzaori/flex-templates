@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 
-from lib.contracts.base import ActionRequest, ActionResult, Event
+from flexkit.contracts.base import ActionRequest, ActionResult, Event
 
 
 def test_action_request_only_needs_an_action():

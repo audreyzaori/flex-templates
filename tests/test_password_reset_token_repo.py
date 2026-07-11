@@ -3,9 +3,9 @@ from datetime import datetime, timezone, timedelta
 
 import pytest
 
-from lib.models.password_reset_token import PasswordResetToken
-from lib.repositories.password_reset_token_repository import PasswordResetTokenRepository
-from lib.repositories.user_repository import UserRepository
+from flexkit.models.password_reset_token import PasswordResetToken
+from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
+from flexkit.repositories.user_repository import UserRepository
 
 
 @pytest.fixture

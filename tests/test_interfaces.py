@@ -14,8 +14,8 @@ Read these tests as the authoritative spec for what SimpleService does.
 """
 import pytest
 
-from lib.contracts.base import ActionRequest, ActionResult, Event
-from lib.core.interfaces import IService, SimpleService
+from flexkit.contracts.base import ActionRequest, ActionResult, Event
+from flexkit.core.interfaces import IService, SimpleService
 
 
 class _Demo(SimpleService):

@@ -2,10 +2,10 @@
 Repository CRUD tests. Uses in-memory SQLite from conftest fixtures.
 """
 import pytest
-from lib.database.query import safe_query
-from lib.models.user import User
-from lib.repositories.user_repository import UserRepository
-from lib.repositories.role_repository import RoleRepository
+from flexkit.database.query import safe_query
+from flexkit.models.user import User
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.repositories.role_repository import RoleRepository
 
 
 def test_create_user(user_repo):

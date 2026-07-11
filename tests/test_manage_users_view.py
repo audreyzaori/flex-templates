@@ -2,7 +2,7 @@
 import flet as ft
 import pytest
 
-from lib.views.manage.users import ManageUsersView
+from flexkit.views.manage.users import ManageUsersView
 from tests.conftest import FakePage
 
 

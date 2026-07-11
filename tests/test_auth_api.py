@@ -5,9 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
-from lib.contracts.base import ActionRequest
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
+from flexkit.contracts.base import ActionRequest
 from tests.conftest import _v1_app
 
 
@@ -29,19 +29,19 @@ def _shared_memory_factory() -> SessionFactory:
 @pytest.fixture
 def auth_client(monkeypatch):
     """Auth-only TestClient backed by an in-memory DB with StaticPool."""
-    import lib.models  # noqa: F401 — registers all ORM models in Base.metadata
+    import flexkit.models  # noqa: F401 — registers all ORM models in Base.metadata
     factory = _shared_memory_factory()
     factory.create_tables(Base)
 
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
 
-    from lib.api.routes.auth import router as auth_router
+    from flexkit.api.routes.auth import router as auth_router
     app = _v1_app(auth_router)
     return TestClient(app), factory
 
 
 def _create_user(factory, username, email, password):
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
     service = UserService(factory)
     service.execute(ActionRequest(action="create", data={
         "username": username, "email": email, "password": password,
@@ -64,7 +64,7 @@ def test_login_token_is_decodable(auth_client):
     _create_user(factory, "decodeuser", "decodeuser@test.com", "pass456")
     response = client.post("/v1/auth/login", data={"username": "decodeuser", "password": "pass456"})
     token = response.json()["access_token"]
-    from lib.auth.jwt_handler import decode_token
+    from flexkit.auth.jwt_handler import decode_token
     payload = decode_token(token)
     assert "sub" in payload
     assert "roles" in payload

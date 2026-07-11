@@ -16,13 +16,13 @@ import pytest
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from lib.database.session import SessionFactory
-from lib.repositories.base import AbstractRepository
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.base import AbstractRepository
 
 
 # ── A minimal model defined just for these tests ──────────────────────────
 # Using its own DeclarativeBase keeps it isolated from the application's
-# lib.database.base.Base — no risk of leaking the table into other tests.
+# flexkit.database.base.Base — no risk of leaking the table into other tests.
 class _Base(DeclarativeBase):
     pass
 
@@ -163,7 +163,7 @@ def test_paginate_with_filter(repo):
 # ── filter_by() ───────────────────────────────────────────────────────────────
 
 def test_filter_by_exact_match(db_factory):
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     repo.create({"username": "fb_alice", "email": "fb_alice@test.com",
                  "password_hash": "", "salt": ""})
@@ -175,7 +175,7 @@ def test_filter_by_exact_match(db_factory):
 
 
 def test_filter_by_like(db_factory):
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     repo.create({"username": "fb_carol", "email": "fb_carol@test.com",
                  "password_hash": "", "salt": ""})
@@ -187,7 +187,7 @@ def test_filter_by_like(db_factory):
 
 
 def test_filter_by_in(db_factory):
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     repo.create({"username": "fb_eve", "email": "fb_eve@test.com",
                  "password_hash": "", "salt": ""})
@@ -198,7 +198,7 @@ def test_filter_by_in(db_factory):
 
 
 def test_filter_by_ne(db_factory):
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     repo.create({"username": "fb_grace", "email": "fb_grace@test.com",
                  "password_hash": "", "salt": "", "status": "active"})
@@ -211,7 +211,7 @@ def test_filter_by_ne(db_factory):
 
 
 def test_filter_by_unknown_operator_raises(db_factory):
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     import pytest
     repo = UserRepository(db_factory)
     with pytest.raises(ValueError, match="Unknown filter operator"):

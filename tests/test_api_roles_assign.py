@@ -5,12 +5,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.api.routes import roles as roles_routes
-from lib.api.routes import users as users_routes
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
-from lib.services.user_service import UserService
-from lib.services.role_service import RoleService
+from flexkit.api.routes import roles as roles_routes
+from flexkit.api.routes import users as users_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
+from flexkit.services.user_service import UserService
+from flexkit.services.role_service import RoleService
 from tests.conftest import _v1_app
 
 

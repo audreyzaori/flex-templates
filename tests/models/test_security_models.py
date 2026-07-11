@@ -1,12 +1,12 @@
 import uuid
 import pytest
 from sqlalchemy import inspect as sa_inspect
-from lib.models.client import Client
-from lib.models.permission import Permission
-from lib.models.user_permission import UserPermission
-from lib.models.session import UserSession
-from lib.models.api_key import ApiKey
-from lib.models.user import User
+from flexkit.models.client import Client
+from flexkit.models.permission import Permission
+from flexkit.models.user_permission import UserPermission
+from flexkit.models.session import UserSession
+from flexkit.models.api_key import ApiKey
+from flexkit.models.user import User
 
 
 def test_client_columns():
@@ -20,10 +20,10 @@ def test_permission_columns():
 
 
 def test_user_permission_unique_constraint(db_factory):
-    from lib.models.user import User
-    from lib.models.permission import Permission
-    from lib.models.user_permission import UserPermission
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.permission import Permission
+    from flexkit.models.user_permission import UserPermission
+    from flexkit.security.password import hash_password
     import uuid
 
     with db_factory.session() as s:
@@ -62,6 +62,6 @@ def test_user_has_is_superuser():
 
 
 def test_role_has_permissions_relationship():
-    from lib.models.role import Role
+    from flexkit.models.role import Role
     rels = {r.key for r in sa_inspect(Role).mapper.relationships}
     assert "permissions" in rels

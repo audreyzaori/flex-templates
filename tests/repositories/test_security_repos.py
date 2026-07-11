@@ -1,13 +1,13 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 import pytest
-from lib.repositories.client_repository import ClientRepository
-from lib.repositories.permission_repository import PermissionRepository
-from lib.repositories.session_repository import SessionRepository
-from lib.repositories.api_key_repository import ApiKeyRepository
-from lib.models.user import User
-from lib.models.role import Role
-from lib.security.password import hash_password
+from flexkit.repositories.client_repository import ClientRepository
+from flexkit.repositories.permission_repository import PermissionRepository
+from flexkit.repositories.session_repository import SessionRepository
+from flexkit.repositories.api_key_repository import ApiKeyRepository
+from flexkit.models.user import User
+from flexkit.models.role import Role
+from flexkit.security.password import hash_password
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def test_permission_get_effective_empty(permission_repo, db_user):
 
 def test_permission_grant_and_revoke(permission_repo, db_factory, db_user):
     with db_factory.session() as s:
-        from lib.models.permission import Permission
+        from flexkit.models.permission import Permission
         p = Permission(name="read:test", resource="test", action="read")
         s.add(p)
 

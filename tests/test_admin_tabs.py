@@ -1,7 +1,7 @@
 """AdminTabs: pill-style sub-navigation between admin views."""
 import flet as ft
 
-from lib.ui.components.admin_tabs import AdminTabs, ADMIN_TABS
+from flexkit.ui.components.admin_tabs import AdminTabs, ADMIN_TABS
 
 
 def test_admin_tabs_constants_define_databases_and_caches():

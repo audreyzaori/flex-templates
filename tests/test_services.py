@@ -1,6 +1,6 @@
-from lib.services.role_service import RoleService
-from lib.services.user_service import UserService
-from lib.contracts.base import ActionRequest
+from flexkit.services.role_service import RoleService
+from flexkit.services.user_service import UserService
+from flexkit.contracts.base import ActionRequest
 
 
 def test_role_service_create(db_factory):
@@ -71,7 +71,7 @@ def test_service_ignores_prehashed_input(db_factory):
     An authenticated caller who POSTs password_hash directly must not be able to
     create an account they can authenticate with a known credential.
     """
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     svc = UserService(db_factory)
     svc.execute(ActionRequest(action="create", data={
         "username": "badactor",
@@ -149,24 +149,24 @@ def test_user_service_stage_can_cancel(db_factory):
 
 
 def test_create_with_plain_password_hashes_it(db_factory):
-    from lib.services.user_service import UserService
-    from lib.contracts.base import ActionRequest
-    from lib.security.password import verify_password
+    from flexkit.services.user_service import UserService
+    from flexkit.contracts.base import ActionRequest
+    from flexkit.security.password import verify_password
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="create", data={
         "username": "authuser1", "email": "authuser1@test.com", "password": "hunter2",
     }))
     assert result.success
-    from lib.repositories.user_repository import UserRepository
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     users = repo.list(username="authuser1")
     assert users and verify_password("hunter2", users[0].password_hash)
 
 
 def test_authenticate_success(db_factory):
-    from lib.services.user_service import UserService
-    from lib.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
+    from flexkit.contracts.base import ActionRequest
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -181,8 +181,8 @@ def test_authenticate_success(db_factory):
 
 
 def test_authenticate_wrong_password(db_factory):
-    from lib.services.user_service import UserService
-    from lib.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
+    from flexkit.contracts.base import ActionRequest
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -196,8 +196,8 @@ def test_authenticate_wrong_password(db_factory):
 
 
 def test_authenticate_unknown_user(db_factory):
-    from lib.services.user_service import UserService
-    from lib.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
+    from flexkit.contracts.base import ActionRequest
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="authenticate", data={
@@ -207,8 +207,8 @@ def test_authenticate_unknown_user(db_factory):
 
 
 def test_authenticate_by_email(db_factory):
-    from lib.services.user_service import UserService
-    from lib.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
+    from flexkit.contracts.base import ActionRequest
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -223,7 +223,7 @@ def test_authenticate_by_email(db_factory):
 
 def test_authenticate_user_wrapper_raises_on_bad_creds(db_factory):
     import pytest
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     with pytest.raises(ValueError, match="Invalid credentials"):

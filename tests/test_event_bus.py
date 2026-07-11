@@ -1,5 +1,5 @@
 """EventBus: simple publish/subscribe. Don't break the wires."""
-from lib.contracts.base import Event
+from flexkit.contracts.base import Event
 
 
 def test_subscriber_receives_published_event(event_bus):

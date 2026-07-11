@@ -13,16 +13,16 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from lib.database.session import ConnectionRegistry
-from lib.database.base import Base
-from lib.services.user_service import UserService
+from flexkit.database.session import ConnectionRegistry
+from flexkit.database.base import Base
+from flexkit.services.user_service import UserService
 from tests.conftest import _v1_app, _http_mem_factory
 
 
 @pytest.fixture
 def api_client(monkeypatch):
     """In-memory DB registered as 'postgres', products routers mounted."""
-    from lib.api.routes import products as products_routes
+    from flexkit.api.routes import products as products_routes
 
     factory = _http_mem_factory()
     factory.create_tables(Base)
@@ -60,8 +60,8 @@ def http_product_factory(monkeypatch):
 @pytest.fixture
 def product_client(http_product_factory):
     """In-memory DB registered as 'postgres', products routers mounted with auth."""
-    from lib.api.routes import products as products_routes
-    from lib.api.routes import auth as auth_routes
+    from flexkit.api.routes import products as products_routes
+    from flexkit.api.routes import auth as auth_routes
 
     # Mount products and auth routers for token generation
     app = _v1_app(

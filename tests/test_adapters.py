@@ -5,9 +5,9 @@ import pytest
 import json
 import csv
 from pathlib import Path
-from lib.adapters.redis_adapter import RedisAdapter
-from lib.adapters.file_adapter import FileAdapter
-from lib.contracts.base import ActionRequest
+from flexkit.adapters.redis_adapter import RedisAdapter
+from flexkit.adapters.file_adapter import FileAdapter
+from flexkit.contracts.base import ActionRequest
 
 
 @pytest.fixture

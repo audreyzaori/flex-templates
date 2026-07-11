@@ -4,10 +4,10 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
-from lib.api.routes import caches as caches_routes
+from flexkit.api.routes import caches as caches_routes
 from tests.conftest import _v1_app
-from lib.contracts.base import ActionResult
-from lib.services.cache_registry import CacheRegistry
+from flexkit.contracts.base import ActionResult
+from flexkit.services.cache_registry import CacheRegistry
 
 
 @pytest.fixture(autouse=True)

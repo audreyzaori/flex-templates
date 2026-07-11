@@ -2,7 +2,7 @@
 from unittest.mock import MagicMock
 import pytest
 
-from lib.services.cache_registry import CacheRegistry
+from flexkit.services.cache_registry import CacheRegistry
 
 
 @pytest.fixture(autouse=True)

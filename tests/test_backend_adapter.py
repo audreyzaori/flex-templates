@@ -2,9 +2,9 @@
 import uuid
 import pytest
 
-from lib.adapters.backend_adapter import ServiceBackendAdapter
-from lib.services.user_service import UserService
-from lib.tasks.scheduler import TaskScheduler
+from flexkit.adapters.backend_adapter import ServiceBackendAdapter
+from flexkit.services.user_service import UserService
+from flexkit.tasks.scheduler import TaskScheduler
 
 
 @pytest.fixture

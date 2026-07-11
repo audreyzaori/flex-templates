@@ -34,21 +34,25 @@ dev = [
 ]
 
 [project.scripts]
-flex-encrypt = "lib.config.cli:flex_encrypt"
-flex-decrypt = "lib.config.cli:flex_decrypt"
+flex-encrypt = "flexkit.config.cli:flex_encrypt"
+flex-decrypt = "flexkit.config.cli:flex_decrypt"
 
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+
 [tool.setuptools.packages.find]
+where = ["src"]
 namespaces = true
-include = ["lib*"]
+include = ["flexkit*"]
 exclude = ["original*", "tests*", "docs*"]
 
 # pytest config (replaces pytest.ini)
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src"]
 testpaths = ["tests"]
 filterwarnings = [
     "ignore::DeprecationWarning",

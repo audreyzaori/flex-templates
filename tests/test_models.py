@@ -1,6 +1,6 @@
 """ORM model tests — Role model and User-Role many-to-many relationship."""
-from lib.models.role import Role
-from lib.models.user import User
+from flexkit.models.role import Role
+from flexkit.models.user import User
 
 
 def test_role_model_creation():

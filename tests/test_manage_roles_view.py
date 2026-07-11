@@ -2,7 +2,7 @@
 import flet as ft
 import pytest
 
-from lib.views.manage.roles import ManageRolesView
+from flexkit.views.manage.roles import ManageRolesView
 from tests.conftest import FakePage
 
 

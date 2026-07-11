@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi import HTTPException
 
-from lib.api.rate_limiter import RateLimiter
+from flexkit.api.rate_limiter import RateLimiter
 
 
 def _req(host: str = "127.0.0.1") -> MagicMock:

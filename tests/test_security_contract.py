@@ -2,7 +2,7 @@
 Security contract tests — structural + behavioral audit of the /v1/ API.
 
 A new unprotected route will fail test_protected_endpoints_require_bearer_token.
-Run after any change to lib/api/routes/ to verify the contract holds.
+Run after any change to flexkit/api/routes/ to verify the contract holds.
 """
 import uuid
 
@@ -14,10 +14,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
-from lib.config.settings import AppConfig
-from lib.api.router_registry import mount_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
+from flexkit.config.settings import AppConfig
+from flexkit.api.router_registry import mount_routes
 
 
 def _mem_factory():
@@ -36,7 +36,7 @@ def _mem_factory():
 @pytest.fixture
 def secured_app(monkeypatch):
     """Full v1 stack, in-memory DB, high rate limits so tests are never throttled."""
-    import lib.models  # noqa: F401 — registers all ORM models in Base.metadata
+    import flexkit.models  # noqa: F401 — registers all ORM models in Base.metadata
     factory = _mem_factory()
     factory.create_tables(Base)
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
@@ -114,8 +114,8 @@ def test_user_repo_serialization_never_exposes_password_fields(db_factory):
     that returns repo.paginate() or repo.filter_by() directly — they must not expose
     hashed passwords even if the service-layer field filter is absent.
     """
-    from lib.repositories.user_repository import UserRepository
-    from lib.security.password import hash_password
+    from flexkit.repositories.user_repository import UserRepository
+    from flexkit.security.password import hash_password
 
     repo = UserRepository(db_factory)
     h, s = hash_password("supersecret")

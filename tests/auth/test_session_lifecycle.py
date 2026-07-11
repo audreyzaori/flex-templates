@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 
 def _auth_app(http_factory):
     """Minimal app with all v1 routes mounted."""
-    import lib.models  # noqa: F401 — register ORM metadata
-    from lib.config.settings import AppConfig
-    from lib.api.router_registry import mount_routes
+    import flexkit.models  # noqa: F401 — register ORM metadata
+    from flexkit.config.settings import AppConfig
+    from flexkit.api.router_registry import mount_routes
     app = FastAPI()
     config = AppConfig(rate_limit_per_minute=10000, rate_limit_login_per_minute=10000)
     mount_routes(app, config)
@@ -26,8 +26,8 @@ def _auth_app(http_factory):
 def test_login_creates_session_row(http_factory, monkeypatch):
     """With session_enforcement=True, a successful login writes a UserSession row."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
-    from lib.models.session import UserSession
-    from lib.services.user_service import UserService
+    from flexkit.models.session import UserSession
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="lifecycleuser", email="lifecycle@test.com", password="pass123")
@@ -47,8 +47,8 @@ def test_login_creates_session_row(http_factory, monkeypatch):
 def test_login_with_enforcement_false_does_not_create_session(http_factory, monkeypatch):
     """With session_enforcement=False (default in tests), login creates no UserSession row."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
-    from lib.models.session import UserSession
-    from lib.services.user_service import UserService
+    from flexkit.models.session import UserSession
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="noenf", email="noenf@test.com", password="pass123")
@@ -67,7 +67,7 @@ def test_single_session_mode_evicts_prior_session(http_factory, monkeypatch):
     """Second login with single_session_mode=True revokes the first session's token."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     monkeypatch.setenv("SINGLE_SESSION_MODE", "true")
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="singleuser", email="single@test.com", password="pass123")
@@ -92,7 +92,7 @@ def test_single_session_mode_evicts_prior_session(http_factory, monkeypatch):
 def test_logout_revokes_session(http_factory, monkeypatch):
     """After logout, the same access token returns 401."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="logoutuser", email="logout@test.com", password="pass123")
@@ -122,7 +122,7 @@ def test_logout_revokes_session(http_factory, monkeypatch):
 def test_logout_without_session_row_returns_200(http_factory, monkeypatch):
     """Logout with session_enforcement=False (no session row) still returns 200."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="noenf_logout", email="noenf_logout@test.com", password="pass123")
@@ -143,7 +143,7 @@ def test_refresh_returns_new_access_token(http_factory, monkeypatch):
     """POST /v1/auth/refresh returns a different access token using the refresh token."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
     svc.create_user(username="refreshuser", email="refresh@test.com", password="pass123")
@@ -171,10 +171,10 @@ def test_refresh_idle_timeout_returns_401(http_factory, monkeypatch):
     monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "30")
     import uuid as _uuid
     from datetime import datetime, timedelta, timezone
-    from lib.models.user import User
-    from lib.repositories.session_repository import SessionRepository
-    from lib.auth.jwt_handler import create_token
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.auth.jwt_handler import create_token
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password("pw")
     with http_factory.session() as s:

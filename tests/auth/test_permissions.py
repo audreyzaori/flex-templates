@@ -2,9 +2,9 @@ import uuid
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from lib.auth.permissions import requires
-from lib.auth.jwt_handler import create_token
-from lib.database.session import ConnectionRegistry
+from flexkit.auth.permissions import requires
+from flexkit.auth.jwt_handler import create_token
+from flexkit.database.session import ConnectionRegistry
 
 
 def _make_token(user_id: str, is_superuser: bool = False, roles: list = None):
@@ -46,10 +46,10 @@ def test_requires_blocks_without_permission(http_factory):
 
 def test_requires_allows_with_permission(http_factory):
     # Use http_factory (registered as "postgres") for all DB operations
-    from lib.models.user import User
-    from lib.models.permission import Permission
-    from lib.repositories.permission_repository import PermissionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.permission import Permission
+    from flexkit.repositories.permission_repository import PermissionRepository
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password("pw")
     with http_factory.session() as s:

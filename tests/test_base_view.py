@@ -3,7 +3,7 @@ import flet as ft
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from lib.ui.layouts.base_view import BaseView
+from flexkit.ui.layouts.base_view import BaseView
 from tests.conftest import FakePage
 
 
@@ -146,7 +146,7 @@ def test_content_can_be_a_list_and_gets_wrapped(nav_service):
 # ── ViewContext ────────────────────────────────────────────────────────────
 
 def test_base_view_exposes_ctx(nav_service):
-    from lib.contracts.view_context import ViewContext
+    from flexkit.contracts.view_context import ViewContext
     v = make_view(HelloView, nav_service=nav_service)
     assert hasattr(v, "ctx")
     assert isinstance(v.ctx, ViewContext)
@@ -166,7 +166,7 @@ def test_ctx_backend_matches_props_when_provided(nav_service):
     page = FakePage("/")
     sentinel = object()
     props = {"nav_service": nav_service, "backend": sentinel}
-    from lib.ui.layouts.base_view import BaseView
+    from flexkit.ui.layouts.base_view import BaseView
 
     class _V(BaseView):
         def build_content(self):

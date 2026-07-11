@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
-from lib.ui.api_client import ApiClient
+from flexkit.ui.api_client import ApiClient
 
 
 class FakePage:

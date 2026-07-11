@@ -5,33 +5,33 @@ import flet as ft
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from lib.config.settings import AppConfig
-from lib.core.events import EventBus, Events
-from lib.services.navigation_service import NavigationService
-from lib.services.nav import Nav
-from lib.services.cache_registry import CacheRegistry
-from lib.services.cache_tester import CacheTester
-from lib.services.connection_tester import ConnectionTester
-from lib.security.vault_service import VaultService
-from lib.security.vault_store import VaultStore
-from lib.security.vault import Vault
-from lib.ui.adapter import FletNavigationAdapter
-from lib.ui.router import FletRouter
-from lib.ui.error_adapter import FletErrorAdapter
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.adapters.redis_adapter import RedisAdapter
-from lib.repositories.user_repository import UserRepository
-from lib.api.server import BackendServer
-from lib.api.router_registry import mount_routes
-from lib.middleware.logging import setup_logging, log_requests
-from lib.tasks.scheduler import TaskScheduler
-from lib.adapters.backend_adapter import ServiceBackendAdapter
-from lib.services.user_service import UserService
-from lib.services.product_service import ProductService
-from lib.services.setup_service import SetupService
-from lib.database.base import Base
-from lib.email.console_sender import ConsoleSender
-from lib.email.smtp_sender import SmtpSender
+from flexkit.config.settings import AppConfig
+from flexkit.core.events import EventBus, Events
+from flexkit.services.navigation_service import NavigationService
+from flexkit.services.nav import Nav
+from flexkit.services.cache_registry import CacheRegistry
+from flexkit.services.cache_tester import CacheTester
+from flexkit.services.connection_tester import ConnectionTester
+from flexkit.security.vault_service import VaultService
+from flexkit.security.vault_store import VaultStore
+from flexkit.security.vault import Vault
+from flexkit.ui.adapter import FletNavigationAdapter
+from flexkit.ui.router import FletRouter
+from flexkit.ui.error_adapter import FletErrorAdapter
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.adapters.redis_adapter import RedisAdapter
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.api.server import BackendServer
+from flexkit.api.router_registry import mount_routes
+from flexkit.middleware.logging import setup_logging, log_requests
+from flexkit.tasks.scheduler import TaskScheduler
+from flexkit.adapters.backend_adapter import ServiceBackendAdapter
+from flexkit.services.user_service import UserService
+from flexkit.services.product_service import ProductService
+from flexkit.services.setup_service import SetupService
+from flexkit.database.base import Base
+from flexkit.email.console_sender import ConsoleSender
+from flexkit.email.smtp_sender import SmtpSender
 
 
 # Vault key prefix → adapter builder. Adding a new cache type means adding one
@@ -86,7 +86,7 @@ def main():
     nav_service = NavigationService(event_bus)
     nav_adapter = FletNavigationAdapter(nav_service)
     error_adapter = FletErrorAdapter()
-    router = FletRouter(nav_service, views_package="lib.views")
+    router = FletRouter(nav_service, views_package="flexkit.views")
 
     # Stateless probe singletons — look up their target by name in the registry.
     connection_tester = ConnectionTester()
@@ -111,12 +111,12 @@ def main():
     )
 
     # Parameterized routes (path params).  Convention routing handles the rest.
-    router.register("/products/{id}", "lib.views.product_detail")
-    router.register("/admin/databases", "lib.views.admin.databases")
-    router.register("/admin/caches",   "lib.views.admin.caches")
-    router.register("/manage/users",    "lib.views.manage.users")
-    router.register("/manage/roles",    "lib.views.manage.roles")
-    router.register("/admin/scheduler", "lib.views.admin.scheduler")
+    router.register("/products/{id}", "flexkit.views.product_detail")
+    router.register("/admin/databases", "flexkit.views.admin.databases")
+    router.register("/admin/caches",   "flexkit.views.admin.caches")
+    router.register("/manage/users",    "flexkit.views.manage.users")
+    router.register("/manage/roles",    "flexkit.views.manage.roles")
+    router.register("/admin/scheduler", "flexkit.views.admin.scheduler")
 
     vault = Vault(vault_service)
 
@@ -179,7 +179,7 @@ def main():
             pf = ConnectionRegistry.get(config.primary_database)
             _ctx["backend"] = _make_backend(pf)
             _ctx["product_service"] = ProductService(pf)
-            from lib.security.bootstrap import seed_admin
+            from flexkit.security.bootstrap import seed_admin
             seed_admin(config, pf)
         except RuntimeError:
             pass
@@ -187,7 +187,7 @@ def main():
     event_bus.subscribe("vault.unlocked", _on_vault_unlocked)
 
     # ── HTTP API server (Phase 4) ──────────────────────────────────────────
-    # Auto-discovers route modules from lib/api/routes/ and serves them on
+    # Auto-discovers route modules from flexkit/api/routes/ and serves them on
     # config.api_host:config.api_port in a daemon thread. Same Python process,
     # same ConnectionRegistry — Flet UI and HTTP API share state.
     api_app = FastAPI(title=config.app_title)
@@ -201,12 +201,12 @@ def main():
         allow_headers=["*"],
     )
     mount_routes(api_app, config)
-    from lib.api.routes import scheduler as scheduler_routes
+    from flexkit.api.routes import scheduler as scheduler_routes
     scheduler_routes.set_scheduler(scheduler)
-    from lib.api.routes.auth import set_email_sender as _set_auth_email_sender
+    from flexkit.api.routes.auth import set_email_sender as _set_auth_email_sender
     _set_auth_email_sender(email_sender)
-    from lib.api.websocket.manager import ConnectionManager
-    from lib.api.routes import ws as ws_route
+    from flexkit.api.websocket.manager import ConnectionManager
+    from flexkit.api.routes import ws as ws_route
     _ws_manager = ConnectionManager()
     ws_route.set_manager(_ws_manager)
     server = BackendServer(api_app, host=config.api_host, port=config.api_port)

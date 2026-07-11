@@ -4,7 +4,7 @@ import pytest
 import uuid
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-from lib.auth.jwt_handler import create_token
+from flexkit.auth.jwt_handler import create_token
 
 
 # ── ConnectionManager unit tests (mock WebSocket, no HTTP server needed) ─────
@@ -32,7 +32,7 @@ class _DeadWs:
 
 @pytest.fixture
 def manager():
-    from lib.api.websocket.manager import ConnectionManager
+    from flexkit.api.websocket.manager import ConnectionManager
     return ConnectionManager()
 
 
@@ -93,8 +93,8 @@ def test_manager_broadcast_prunes_empty_room_from_rooms(manager):
 def ws_app():
     """Minimal FastAPI app with only the ws_router mounted — fast, isolated."""
     from fastapi import FastAPI
-    from lib.api.websocket.manager import ConnectionManager
-    import lib.api.routes.ws as ws_module
+    from flexkit.api.websocket.manager import ConnectionManager
+    import flexkit.api.routes.ws as ws_module
 
     manager = ConnectionManager()
     ws_module.set_manager(manager)
@@ -196,7 +196,7 @@ def test_ws_clients_in_different_rooms_isolated(ws_app):
 
 
 def test_ws_rejects_when_manager_uninitialized(ws_app):
-    import lib.api.routes.ws as ws_module
+    import flexkit.api.routes.ws as ws_module
     original = ws_module._manager
     try:
         ws_module._manager = None

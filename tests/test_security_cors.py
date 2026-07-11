@@ -7,10 +7,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
-from lib.config.settings import AppConfig
-from lib.api.router_registry import mount_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
+from flexkit.config.settings import AppConfig
+from flexkit.api.router_registry import mount_routes
 
 _ALLOWED = "http://localhost:3000"
 _BLOCKED = "https://evil.com"
@@ -32,7 +32,7 @@ def _mem_factory():
 @pytest.fixture
 def cors_client(monkeypatch):
     """App with CORS configured to allow _ALLOWED only."""
-    import lib.models  # noqa: F401
+    import flexkit.models  # noqa: F401
     factory = _mem_factory()
     factory.create_tables(Base)
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})

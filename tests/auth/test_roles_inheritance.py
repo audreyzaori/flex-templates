@@ -20,10 +20,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from lib.api.router_registry import _apply_role_dependencies
-from lib.api.v1 import make_v1_router
-from lib.auth.jwt_handler import create_token
-from lib.config.settings import AppConfig
+from flexkit.api.router_registry import _apply_role_dependencies
+from flexkit.api.v1 import make_v1_router
+from flexkit.auth.jwt_handler import create_token
+from flexkit.config.settings import AppConfig
 
 
 # ── Token helpers ─────────────────────────────────────────────────────────────

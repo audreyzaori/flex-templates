@@ -8,7 +8,7 @@ dedicated tests — read these for the authoritative behaviour spec.
 """
 import pytest
 
-from lib.database.session import (
+from flexkit.database.session import (
     ConnectionRegistry,
     SessionFactory,
     _CONNECT_TIMEOUT_SECONDS,
@@ -68,7 +68,7 @@ def test_default_name_is_postgres():
 
 def test_session_commits_on_clean_exit(db_factory):
     """Successful exit from the context manager triggers commit."""
-    from lib.models.user import User
+    from flexkit.models.user import User
 
     with db_factory.session() as s:
         s.add(User(username="u1", email="u1@x", password_hash="h", salt="s"))
@@ -79,7 +79,7 @@ def test_session_commits_on_clean_exit(db_factory):
 
 def test_session_rolls_back_on_exception(db_factory):
     """Exception inside the context manager triggers rollback and re-raises."""
-    from lib.models.user import User
+    from flexkit.models.user import User
 
     with pytest.raises(RuntimeError, match="boom"):
         with db_factory.session() as s:

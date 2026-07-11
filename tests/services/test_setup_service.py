@@ -1,12 +1,12 @@
 import pytest
 from pathlib import Path
 from unittest.mock import MagicMock
-from lib.contracts.base import ActionRequest, ActionResult
+from flexkit.contracts.base import ActionRequest, ActionResult
 
 
 def _make_service(tmp_path, vault_service=None):
     """Build a SetupService backed by a tmp dir."""
-    from lib.services.setup_service import SetupService
+    from flexkit.services.setup_service import SetupService
     env_path = str(tmp_path / ".secrets" / ".env")
     if vault_service is None:
         vault_service = MagicMock()
@@ -326,7 +326,7 @@ def test_complete_emits_event(tmp_path):
     env.write_text(_all_required_done_env(), encoding="utf-8")
     vault = _make_vault_mock()
     events = MagicMock()
-    from lib.services.setup_service import SetupService
+    from flexkit.services.setup_service import SetupService
     svc = SetupService(
         env_path=str(tmp_path / ".secrets" / ".env"),
         vault_service=vault,

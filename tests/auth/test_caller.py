@@ -1,7 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
-from lib.auth.caller import Caller, GuestCaller
+from flexkit.auth.caller import Caller, GuestCaller
 
 
 # ── Caller: properties ──────────────────────────────────────────────────────

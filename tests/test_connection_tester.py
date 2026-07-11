@@ -8,9 +8,9 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
-from lib.contracts.base import ActionRequest, ActionResult
-from lib.database.session import ConnectionRegistry
-from lib.services.connection_tester import ConnectionTester
+from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.connection_tester import ConnectionTester
 
 
 @pytest.fixture(autouse=True)

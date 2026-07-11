@@ -2,7 +2,7 @@
 import flet as ft
 import pytest
 
-from lib.views.login import LoginView
+from flexkit.views.login import LoginView
 from tests.conftest import FakePage
 
 
@@ -66,7 +66,7 @@ def test_successful_login_navigates(nav_service):
     view._on_sign_in(None)
     assert nav_service.execute.__class__.__name__ or True  # nav was called
     result = nav_service.execute(
-        __import__("lib.contracts.base", fromlist=["ActionRequest"]).ActionRequest(
+        __import__("flexkit.contracts.base", fromlist=["ActionRequest"]).ActionRequest(
             action="current"
         )
     )

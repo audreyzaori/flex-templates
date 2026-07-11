@@ -70,7 +70,7 @@ def test_query_strings_land_in_props_query(router):
     import types
     mod = types.ModuleType("fake_home")
     mod.view = fake_view
-    router._cache["lib.views.home"] = mod  # override the home view
+    router._cache["flexkit.views.home"] = mod  # override the home view
 
     render(router, "/?tab=stock&sort=name")
 
@@ -79,13 +79,13 @@ def test_query_strings_land_in_props_query(router):
 
 def test_modules_are_cached_after_first_load(router):
     render(router, "/")
-    assert "lib.views.home" in router._cache
+    assert "flexkit.views.home" in router._cache
 
 
 def test_invalidate_cache_clears_specific_module(router):
     render(router, "/")
-    router.invalidate_cache("lib.views.home")
-    assert "lib.views.home" not in router._cache
+    router.invalidate_cache("flexkit.views.home")
+    assert "flexkit.views.home" not in router._cache
 
 
 def test_invalidate_cache_with_no_arg_clears_everything(router):

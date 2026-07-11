@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, call
 import httpx
 import pytest
 
-from lib.adapters.http_session import _HttpSession
+from flexkit.adapters.http_session import _HttpSession
 
 
 def _mock_session() -> _HttpSession:

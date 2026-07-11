@@ -12,8 +12,8 @@ import pytest
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _make_user(factory, username, email):
-    from lib.models.user import User
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.security.password import hash_password
     ph, salt = hash_password("pw")
     with factory.session() as s:
         user = User(username=username, email=email, password_hash=ph, salt=salt)
@@ -31,7 +31,7 @@ def _make_session(repo, user_id, *, jti=None, meta=None, minutes_ahead=30):
 # ── create_session with meta ──────────────────────────────────────────────────
 
 def test_create_session_stores_meta(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "csmeta", "csmeta@test.com")
     rjti = str(uuid.uuid4())
@@ -42,7 +42,7 @@ def test_create_session_stores_meta(db_factory):
 # ── revoke_all_for_user ───────────────────────────────────────────────────────
 
 def test_revoke_all_for_user_returns_count(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "revokeall", "revokeall@test.com")
     _make_session(repo, user_id)
@@ -53,7 +53,7 @@ def test_revoke_all_for_user_returns_count(db_factory):
 
 
 def test_revoke_all_skips_already_revoked(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "skiprevoked", "skiprevoked@test.com")
     _, jti1 = _make_session(repo, user_id)
@@ -64,7 +64,7 @@ def test_revoke_all_skips_already_revoked(db_factory):
 
 
 def test_revoke_all_does_not_touch_other_users(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     uid1 = _make_user(db_factory, "userA", "userA@test.com")
     uid2 = _make_user(db_factory, "userB", "userB@test.com")
@@ -77,7 +77,7 @@ def test_revoke_all_does_not_touch_other_users(db_factory):
 # ── find_by_refresh_jti ───────────────────────────────────────────────────────
 
 def test_find_by_refresh_jti_finds_active(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "rfind", "rfind@test.com")
     rjti = str(uuid.uuid4())
@@ -91,7 +91,7 @@ def test_find_by_refresh_jti_finds_active(db_factory):
 
 
 def test_find_by_refresh_jti_returns_none_for_revoked(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "rnotfound", "rnotfound@test.com")
     rjti = str(uuid.uuid4())
@@ -104,7 +104,7 @@ def test_find_by_refresh_jti_returns_none_for_revoked(db_factory):
 
 
 def test_find_by_refresh_jti_returns_none_for_unknown(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     assert repo.find_by_refresh_jti("nonexistent-refresh-jti") is None
 
@@ -112,7 +112,7 @@ def test_find_by_refresh_jti_returns_none_for_unknown(db_factory):
 # ── update_access ─────────────────────────────────────────────────────────────
 
 def test_update_access_rotates_jti_and_updates_last_activity(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "updacc", "updacc@test.com")
     rjti = str(uuid.uuid4())
@@ -135,7 +135,7 @@ def test_update_access_rotates_jti_and_updates_last_activity(db_factory):
 
 
 def test_update_access_returns_false_for_unknown_refresh_jti(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     result = repo.update_access("nonexistent", str(uuid.uuid4()),
                                 datetime.now(timezone.utc) + timedelta(minutes=30))
@@ -145,7 +145,7 @@ def test_update_access_returns_false_for_unknown_refresh_jti(db_factory):
 # ── cleanup_expired ───────────────────────────────────────────────────────────
 
 def test_cleanup_expired_deletes_old_expired_rows(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "cleanup", "cleanup@test.com")
 
@@ -166,7 +166,7 @@ def test_cleanup_expired_deletes_old_expired_rows(db_factory):
 
 
 def test_cleanup_expired_preserves_recently_expired(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "recentexp", "recentexp@test.com")
 
@@ -180,7 +180,7 @@ def test_cleanup_expired_preserves_recently_expired(db_factory):
 
 
 def test_cleanup_expired_deletes_old_revoked_rows(db_factory):
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
     user_id = _make_user(db_factory, "oldrevoked", "oldrevoked@test.com")
 

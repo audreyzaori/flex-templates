@@ -1,10 +1,10 @@
 """VaultService tests — encryption, decryption, actions."""
 import os
 import pytest
-from lib.contracts.base import ActionRequest
-from lib.security.vault_service import VaultService
-from lib.security.vault_store import VaultStore
-from lib.security.crypto import generate_key
+from flexkit.contracts.base import ActionRequest
+from flexkit.security.vault_service import VaultService
+from flexkit.security.vault_store import VaultStore
+from flexkit.security.crypto import generate_key
 
 
 @pytest.fixture

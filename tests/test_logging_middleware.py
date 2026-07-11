@@ -4,7 +4,7 @@ from io import StringIO
 
 
 def _capture_logger(name: str) -> tuple[logging.Logger, StringIO]:
-    from lib.middleware.logging import JsonFormatter
+    from flexkit.middleware.logging import JsonFormatter
     stream = StringIO()
     handler = logging.StreamHandler(stream)
     handler.setFormatter(JsonFormatter())
@@ -37,7 +37,7 @@ def test_json_formatter_includes_extra_fields():
 
 
 def test_setup_logging_does_not_raise():
-    from lib.middleware.logging import setup_logging
+    from flexkit.middleware.logging import setup_logging
     setup_logging("WARNING")  # should not raise
 
 
@@ -45,7 +45,7 @@ def test_log_requests_middleware_calls_next():
     """Integration: middleware must call the next handler and return its response."""
     import asyncio
     from unittest.mock import AsyncMock, MagicMock
-    from lib.middleware.logging import log_requests
+    from flexkit.middleware.logging import log_requests
 
     fake_request = MagicMock()
     fake_request.method = "GET"

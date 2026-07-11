@@ -1,6 +1,6 @@
 import pytest
-from lib.repositories.user_repository import UserRepository
-from lib.services.user_service import UserService
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.services.user_service import UserService
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def test_find_for_auth_includes_is_active(repo):
 
 def test_is_active_false_blocks_authenticate(db_factory, repo):
     """authenticate() raises ValueError when is_active=False (even with correct password)."""
-    from lib.security.password import hash_password
+    from flexkit.security.password import hash_password
     pw_hash, salt = hash_password("correctpass")
     user = repo.create({
         "username": "bob",
@@ -49,7 +49,7 @@ def test_is_active_false_blocks_authenticate(db_factory, repo):
 
 def test_is_active_true_allows_authenticate(db_factory, repo):
     """authenticate() returns user dict when is_active=True (default)."""
-    from lib.security.password import hash_password
+    from flexkit.security.password import hash_password
     pw_hash, salt = hash_password("secret")
     repo.create({
         "username": "carol",

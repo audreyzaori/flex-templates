@@ -2,9 +2,9 @@
 from unittest.mock import MagicMock
 import pytest
 
-from lib.contracts.base import ActionRequest, ActionResult
-from lib.services.cache_registry import CacheRegistry
-from lib.services.cache_tester import CacheTester
+from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.services.cache_registry import CacheRegistry
+from flexkit.services.cache_tester import CacheTester
 
 
 @pytest.fixture(autouse=True)

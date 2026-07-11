@@ -1,7 +1,7 @@
 import uuid
 import pytest
 from decimal import Decimal
-from lib.services.product_service import ProductService
+from flexkit.services.product_service import ProductService
 
 
 @pytest.fixture

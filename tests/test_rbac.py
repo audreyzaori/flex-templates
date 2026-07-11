@@ -2,7 +2,7 @@
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from lib.auth.jwt_handler import create_token
+from flexkit.auth.jwt_handler import create_token
 
 
 def _app_with(dependency):
@@ -16,7 +16,7 @@ def _app_with(dependency):
 
 
 def _caller_app_with_roles(*roles):
-    from lib.auth.caller import Caller, get_caller
+    from flexkit.auth.caller import Caller, get_caller
 
     app = FastAPI()
 
@@ -29,7 +29,7 @@ def _caller_app_with_roles(*roles):
 
 
 def test_get_current_user_valid_token():
-    from lib.auth.dependencies import get_current_user
+    from flexkit.auth.dependencies import get_current_user
     app = _app_with(get_current_user)
     token = create_token({"sub": "uid-1", "roles": ["admin"]})
     resp = TestClient(app).get("/protected", headers={"Authorization": f"Bearer {token}"})
@@ -39,14 +39,14 @@ def test_get_current_user_valid_token():
 
 
 def test_get_current_user_no_token_returns_401():
-    from lib.auth.dependencies import get_current_user
+    from flexkit.auth.dependencies import get_current_user
     app = _app_with(get_current_user)
     resp = TestClient(app).get("/protected")
     assert resp.status_code == 401  # OAuth2PasswordBearer returns 401 (not 403)
 
 
 def test_get_current_user_bad_token_returns_401():
-    from lib.auth.dependencies import get_current_user
+    from flexkit.auth.dependencies import get_current_user
     app = _app_with(get_current_user)
     resp = TestClient(app).get("/protected", headers={"Authorization": "Bearer garbage"})
     assert resp.status_code == 401
@@ -74,8 +74,8 @@ def test_caller_require_accepts_any_of_multiple():
 
 
 def test_get_current_user_token_missing_sub_returns_401():
-    from lib.auth.jwt_handler import create_token
-    from lib.auth.dependencies import get_current_user
+    from flexkit.auth.jwt_handler import create_token
+    from flexkit.auth.dependencies import get_current_user
     app = _app_with(get_current_user)
     # A valid signed token that has no 'sub' claim
     token = create_token({"roles": ["admin"]})  # no 'sub'

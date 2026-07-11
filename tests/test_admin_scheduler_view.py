@@ -2,7 +2,7 @@
 import flet as ft
 import pytest
 
-from lib.views.admin.scheduler import AdminSchedulerView
+from flexkit.views.admin.scheduler import AdminSchedulerView
 from tests.conftest import FakePage
 
 

@@ -5,9 +5,9 @@ import pytest
 
 def test_user_session_meta_stores_and_retrieves(db_factory):
     """meta column persists a dict and round-trips through SQLAlchemy."""
-    from lib.models.user import User
-    from lib.models.session import UserSession
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.session import UserSession
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password("pw")
     with db_factory.session() as s:
@@ -29,9 +29,9 @@ def test_user_session_meta_stores_and_retrieves(db_factory):
 
 def test_user_session_meta_nullable(db_factory):
     """meta column is nullable — existing sessions without meta work fine."""
-    from lib.models.user import User
-    from lib.models.session import UserSession
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.session import UserSession
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password("pw")
     with db_factory.session() as s:

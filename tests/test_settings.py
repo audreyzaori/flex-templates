@@ -5,7 +5,7 @@ Ensures DATABASE_* env vars are correctly loaded into the databases dict.
 """
 import os
 import pytest
-from lib.config.settings import AppConfig
+from flexkit.config.settings import AppConfig
 
 
 @pytest.fixture
@@ -86,14 +86,14 @@ def test_appconfig_databases_field_is_dict(clean_env):
 
 
 def test_api_only_defaults_to_false():
-    from lib.config.settings import AppConfig
+    from flexkit.config.settings import AppConfig
     config = AppConfig()
     assert config.api_only is False
 
 
 def test_api_only_reads_from_env(monkeypatch):
     monkeypatch.setenv("API_ONLY", "true")
-    from lib.config.settings import AppConfig
+    from flexkit.config.settings import AppConfig
     config = AppConfig()
     assert config.api_only is True
 

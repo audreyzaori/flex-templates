@@ -2,13 +2,13 @@
 import uuid
 import pytest
 
-from lib.adapters.auth_adapter import ServiceAuthAdapter
-from lib.adapters.users_adapter import ServiceUserAdapter
-from lib.adapters.roles_adapter import ServiceRoleAdapter
-from lib.adapters.scheduler_adapter import ServiceSchedulerAdapter
-from lib.adapters.backend_adapter import ServiceBackendAdapter
-from lib.services.user_service import UserService
-from lib.tasks.scheduler import TaskScheduler
+from flexkit.adapters.auth_adapter import ServiceAuthAdapter
+from flexkit.adapters.users_adapter import ServiceUserAdapter
+from flexkit.adapters.roles_adapter import ServiceRoleAdapter
+from flexkit.adapters.scheduler_adapter import ServiceSchedulerAdapter
+from flexkit.adapters.backend_adapter import ServiceBackendAdapter
+from flexkit.services.user_service import UserService
+from flexkit.tasks.scheduler import TaskScheduler
 
 
 @pytest.fixture

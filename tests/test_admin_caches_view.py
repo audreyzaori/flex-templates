@@ -3,10 +3,10 @@ from unittest.mock import MagicMock
 import flet as ft
 import pytest
 
-from lib.contracts.base import ActionResult
-from lib.services.cache_registry import CacheRegistry
-from lib.services.cache_tester import CacheTester
-from lib.views.admin.caches import AdminCachesView
+from flexkit.contracts.base import ActionResult
+from flexkit.services.cache_registry import CacheRegistry
+from flexkit.services.cache_tester import CacheTester
+from flexkit.views.admin.caches import AdminCachesView
 from tests.conftest import FakePage
 
 

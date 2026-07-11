@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from lib.security.headers import SecurityHeadersMiddleware
+from flexkit.security.headers import SecurityHeadersMiddleware
 
 
 def _app_with_headers():

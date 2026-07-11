@@ -3,11 +3,11 @@ from datetime import datetime, timezone, timedelta
 
 import pytest
 
-from lib.models.password_reset_token import PasswordResetToken
-from lib.repositories.user_repository import UserRepository
-from lib.repositories.password_reset_token_repository import PasswordResetTokenRepository
-from lib.services.user_service import UserService
-from lib.contracts.base import ActionRequest
+from flexkit.models.password_reset_token import PasswordResetToken
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
+from flexkit.services.user_service import UserService
+from flexkit.contracts.base import ActionRequest
 
 
 class _CaptureSender:
@@ -75,7 +75,7 @@ def test_register_duplicate_email_fails(svc):
 
 
 def test_request_reset_returns_message(svc, repo):
-    from lib.security.password import hash_password
+    from flexkit.security.password import hash_password
     pw_hash, salt = hash_password("secret")
     repo.create({"username": "alice", "email": "alice@example.com",
                  "password_hash": pw_hash, "salt": salt})
@@ -95,7 +95,7 @@ def test_request_reset_unknown_email_returns_generic(svc):
 
 
 def test_reset_password_changes_password(capture_svc, repo, db_factory):
-    from lib.security.password import hash_password, verify_password
+    from flexkit.security.password import hash_password, verify_password
     svc, sender = capture_svc
     pw_hash, salt = hash_password("oldpass")
     repo.create({"username": "alice", "email": "alice@example.com",
@@ -121,7 +121,7 @@ def test_reset_password_invalid_token_fails(svc):
 
 
 def test_reset_password_used_token_fails(capture_svc, repo, db_factory):
-    from lib.security.password import hash_password
+    from flexkit.security.password import hash_password
     svc, sender = capture_svc
     pw_hash, salt = hash_password("pass")
     repo.create({"username": "alice", "email": "alice@example.com",

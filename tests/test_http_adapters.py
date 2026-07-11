@@ -1,6 +1,6 @@
 """Integration tests for Http*Adapters against a real FastAPI test app."""
 import pytest
-from lib.auth.jwt_handler import create_token
+from flexkit.auth.jwt_handler import create_token
 
 
 def _inject_admin(http_backend) -> None:
@@ -63,7 +63,7 @@ def test_http_users_list_returns_paginate_shape(http_backend, test_user):
 
 def test_http_users_list_page2_offset(http_backend, http_factory):
     """Page 2 with page_size=1 returns the second user."""
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
     svc = UserService(http_factory)
     svc.create_user("user_a", "a@x.com", "pass")
     svc.create_user("user_b", "b@x.com", "pass")
@@ -82,7 +82,7 @@ def test_http_users_create_returns_dict_with_id(http_backend):
 
 
 def test_http_users_delete_returns_true(http_backend, http_factory):
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
     _inject_admin(http_backend)
     user = UserService(http_factory).create_user("todelete", "del@x.com", "pass")
     result = http_backend.users.delete(user["id"])
@@ -143,7 +143,7 @@ def test_http_scheduler_list_empty(http_backend):
 
 def test_http_backend_adapter_end_to_end(http_backend, test_user, http_factory):
     """All four domains work in sequence through HttpBackendAdapter."""
-    from lib.adapters.backend_adapter import IBackendAdapter
+    from flexkit.adapters.backend_adapter import IBackendAdapter
     assert isinstance(http_backend, IBackendAdapter)
 
     # auth

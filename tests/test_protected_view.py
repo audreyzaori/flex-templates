@@ -2,7 +2,7 @@
 import flet as ft
 import pytest
 
-from lib.ui.layouts.protected_view import ProtectedView
+from flexkit.ui.layouts.protected_view import ProtectedView
 from tests.conftest import FakePage
 
 

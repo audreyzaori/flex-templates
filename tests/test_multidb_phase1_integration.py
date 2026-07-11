@@ -16,11 +16,11 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.config.settings import AppConfig
-from lib.database.session import SessionFactory, ConnectionRegistry
-from lib.services.schema_inspector import SchemaInspector
-from lib.services.connection_tester import ConnectionTester
-from lib.contracts.base import ActionRequest
+from flexkit.config.settings import AppConfig
+from flexkit.database.session import SessionFactory, ConnectionRegistry
+from flexkit.services.schema_inspector import SchemaInspector
+from flexkit.services.connection_tester import ConnectionTester
+from flexkit.contracts.base import ActionRequest
 
 
 @pytest.fixture(autouse=True)

@@ -1,10 +1,10 @@
 """Unit of Work transaction tests."""
 import pytest
-from lib.database.uow import UnitOfWork
-from lib.models.user import User
-from lib.repositories.user_repository import UserRepository
-from lib.core.interfaces import StagingService
-from lib.contracts.base import ActionRequest
+from flexkit.database.uow import UnitOfWork
+from flexkit.models.user import User
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.core.interfaces import StagingService
+from flexkit.contracts.base import ActionRequest
 
 
 def test_stage_shows_new_objects(db_factory):

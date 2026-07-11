@@ -9,7 +9,7 @@ Verifies that FrameworkConfig correctly:
 """
 import os
 import pytest
-from lib.factory.config import FrameworkConfig
+from flexkit.factory.config import FrameworkConfig
 
 
 def test_config_defaults(monkeypatch):
@@ -181,7 +181,7 @@ def test_session_config_defaults(monkeypatch):
     monkeypatch.delenv("SINGLE_SESSION_MODE", raising=False)
     monkeypatch.delenv("SESSION_IDLE_TIMEOUT_MINUTES", raising=False)
     monkeypatch.delenv("SESSION_CLEANUP_HOUR", raising=False)
-    from lib.factory.config import FrameworkConfig
+    from flexkit.factory.config import FrameworkConfig
     config = FrameworkConfig(jwt_secret_key="test-key")
     assert config.session_enforcement is True
     assert config.single_session_mode is False
@@ -195,7 +195,7 @@ def test_session_config_env_override(monkeypatch):
     monkeypatch.setenv("SINGLE_SESSION_MODE", "true")
     monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "15")
     monkeypatch.setenv("SESSION_CLEANUP_HOUR", "5")
-    from lib.factory.config import FrameworkConfig
+    from flexkit.factory.config import FrameworkConfig
     config = FrameworkConfig(jwt_secret_key="test-key")
     assert config.session_enforcement is False
     assert config.single_session_mode is True

@@ -1,7 +1,7 @@
 from decimal import Decimal
 import pytest
-from lib.models.product import Product
-from lib.repositories.product_repository import ProductRepository
+from flexkit.models.product import Product
+from flexkit.repositories.product_repository import ProductRepository
 
 
 def test_product_model_has_expected_fields():

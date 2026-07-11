@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
-from lib.factory.config import FrameworkConfig
-from lib.factory.app_factory import create_app
+from flexkit.factory.config import FrameworkConfig
+from flexkit.factory.app_factory import create_app
 
 
 def _test_config(frontend="html"):

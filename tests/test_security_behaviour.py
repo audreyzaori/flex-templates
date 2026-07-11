@@ -8,11 +8,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
-from lib.config.settings import AppConfig
-from lib.api.router_registry import mount_routes
-from lib.services.user_service import UserService
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
+from flexkit.config.settings import AppConfig
+from flexkit.api.router_registry import mount_routes
+from flexkit.services.user_service import UserService
 
 
 def _mem_factory():
@@ -31,7 +31,7 @@ def _mem_factory():
 @pytest.fixture
 def secured_client(monkeypatch):
     """Full v1 stack with a test user. Low rate limits so 429 tests trigger fast."""
-    import lib.models  # noqa: F401
+    import flexkit.models  # noqa: F401
     factory = _mem_factory()
     factory.create_tables(Base)
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})

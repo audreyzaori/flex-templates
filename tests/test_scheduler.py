@@ -3,7 +3,7 @@ import time
 
 
 def test_scheduler_runs_job_at_interval():
-    from lib.tasks.scheduler import TaskScheduler
+    from flexkit.tasks.scheduler import TaskScheduler
     results = []
     scheduler = TaskScheduler()
     scheduler.add_job(lambda: results.append(1), "interval", seconds=0.05)
@@ -14,7 +14,7 @@ def test_scheduler_runs_job_at_interval():
 
 
 def test_scheduler_start_is_idempotent():
-    from lib.tasks.scheduler import TaskScheduler
+    from flexkit.tasks.scheduler import TaskScheduler
     scheduler = TaskScheduler()
     scheduler.start()
     scheduler.start()  # second call must not raise or double-start
@@ -22,7 +22,7 @@ def test_scheduler_start_is_idempotent():
 
 
 def test_scheduler_stop_is_idempotent():
-    from lib.tasks.scheduler import TaskScheduler
+    from flexkit.tasks.scheduler import TaskScheduler
     scheduler = TaskScheduler()
     scheduler.start()
     scheduler.stop()
@@ -30,7 +30,7 @@ def test_scheduler_stop_is_idempotent():
 
 
 def test_scheduler_add_job_before_start():
-    from lib.tasks.scheduler import TaskScheduler
+    from flexkit.tasks.scheduler import TaskScheduler
     scheduler = TaskScheduler()
     job = scheduler.add_job(lambda: None, "interval", seconds=60)
     assert job is not None

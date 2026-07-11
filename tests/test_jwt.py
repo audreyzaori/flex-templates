@@ -3,7 +3,7 @@ from jose import JWTError
 
 
 def test_create_and_decode_roundtrip():
-    from lib.auth.jwt_handler import create_token, decode_token
+    from flexkit.auth.jwt_handler import create_token, decode_token
     token = create_token({"sub": "user-123", "roles": ["admin"]})
     payload = decode_token(token)
     assert payload["sub"] == "user-123"
@@ -11,14 +11,14 @@ def test_create_and_decode_roundtrip():
 
 
 def test_decode_invalid_token_raises():
-    from lib.auth.jwt_handler import decode_token
+    from flexkit.auth.jwt_handler import decode_token
     with pytest.raises(JWTError):
         decode_token("not.a.valid.token")
 
 
 def test_two_tokens_for_same_payload_differ():
     """exp timestamps differ if called a second apart — just verify structure."""
-    from lib.auth.jwt_handler import create_token, decode_token
+    from flexkit.auth.jwt_handler import create_token, decode_token
     t1 = create_token({"sub": "u1"})
     t2 = create_token({"sub": "u1"})
     # Both decode correctly even though they may differ in exp
@@ -28,7 +28,7 @@ def test_two_tokens_for_same_payload_differ():
 
 def test_check_jwt_secret_dev_key_non_strict_warns():
     """Dev secret in non-strict mode emits a warning, does not exit."""
-    from lib.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
+    from flexkit.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
     import warnings
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -39,7 +39,7 @@ def test_check_jwt_secret_dev_key_non_strict_warns():
 
 def test_check_jwt_secret_real_key_no_warning():
     """A real (non-dev) key in non-strict mode emits no warning."""
-    from lib.auth.jwt_handler import _check_jwt_secret
+    from flexkit.auth.jwt_handler import _check_jwt_secret
     import warnings
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -49,7 +49,7 @@ def test_check_jwt_secret_real_key_no_warning():
 
 def test_check_jwt_secret_dev_key_strict_exits():
     """Dev secret in strict mode calls sys.exit(1)."""
-    from lib.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
+    from flexkit.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
     import pytest
     with pytest.raises(SystemExit) as exc_info:
         _check_jwt_secret(_DEV_SECRET, strict=True)
@@ -58,7 +58,7 @@ def test_check_jwt_secret_dev_key_strict_exits():
 
 def test_expired_token_raises_jwt_error():
     """A token with a negative expiry (minted in the past) is rejected as expired."""
-    from lib.auth.jwt_handler import create_token, decode_token
+    from flexkit.auth.jwt_handler import create_token, decode_token
     token = create_token({"sub": "user-123"}, expire_minutes=-1)
     with pytest.raises(JWTError):
         decode_token(token)

@@ -9,10 +9,10 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from lib.api.routes import auth as auth_routes
-from lib.repositories.password_reset_token_repository import PasswordResetTokenRepository
-from lib.repositories.user_repository import UserRepository
-from lib.security.password import hash_password
+from flexkit.api.routes import auth as auth_routes
+from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.security.password import hash_password
 from tests.conftest import _v1_app
 
 
@@ -42,7 +42,7 @@ def auth_client(http_factory):
 @pytest.fixture
 def auth_client_capture(http_factory):
     """auth_client variant with a CaptureSender injected — gives tests access to the reset token."""
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
     sender = _CaptureSender()
 
     def _get_service_with_capture():

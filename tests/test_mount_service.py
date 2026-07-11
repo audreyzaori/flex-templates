@@ -7,9 +7,9 @@ that maps to ActionRequest.data, returning the ActionResult as JSON.
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from lib.api.mount_service import mount_service
-from lib.contracts.base import ActionResult
-from lib.core.interfaces import SimpleService
+from flexkit.api.mount_service import mount_service
+from flexkit.contracts.base import ActionResult
+from flexkit.core.interfaces import SimpleService
 
 
 class _DemoService(SimpleService):

@@ -4,8 +4,8 @@ import uuid
 from pathlib import Path
 import pytest
 
-from lib.factory.config import FrameworkConfig
-from lib.security import bootstrap
+from flexkit.factory.config import FrameworkConfig
+from flexkit.security import bootstrap
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_warn_placeholders_logs(tmp_secrets, caplog):
     import logging
     tmp_secrets.parent.mkdir(parents=True)
     tmp_secrets.write_text("DATABASE_POSTGRES=postgresql://user:CHANGE_ME@localhost/db\n")
-    with caplog.at_level(logging.WARNING, logger="lib.security.bootstrap"):
+    with caplog.at_level(logging.WARNING, logger="flexkit.security.bootstrap"):
         bootstrap.warn_placeholders()
     assert "CHANGE_ME" in caplog.text or "placeholder" in caplog.text
 
@@ -60,7 +60,7 @@ def test_seed_admin_creates_superuser(db_factory, tmp_secrets):
     tmp_secrets.write_text("ADMIN_PASSWORD=secret123\n")
     config = _dev_config(admin_email="admin@test.com", admin_password="secret123")
     bootstrap.seed_admin(config, db_factory)
-    from lib.models.user import User
+    from flexkit.models.user import User
     with db_factory.session() as s:
         u = s.query(User).filter(User.email == "admin@test.com").first()
         assert u is not None
@@ -86,7 +86,7 @@ def test_seed_dev_superuser_skipped_in_prod(db_factory):
         dev_superuser_password="devpass",
     )
     bootstrap.seed_dev_superuser(config, db_factory)
-    from lib.models.user import User
+    from flexkit.models.user import User
     with db_factory.session() as s:
         u = s.query(User).filter(User.email == "dev@test.com").first()
         assert u is None

@@ -18,7 +18,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from lib.security.headers import SecurityHeadersMiddleware
+from flexkit.security.headers import SecurityHeadersMiddleware
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -29,9 +29,9 @@ def _secure_app_minimal(http_factory):
     Mirrors the pattern from test_security_behaviour.py to avoid
     create_app()/ConnectionRegistry double-registration conflicts.
     """
-    import lib.models  # noqa: F401 — register ORM metadata
-    from lib.config.settings import AppConfig
-    from lib.api.router_registry import mount_routes
+    import flexkit.models  # noqa: F401 — register ORM metadata
+    from flexkit.config.settings import AppConfig
+    from flexkit.api.router_registry import mount_routes
 
     app = FastAPI()
     app.add_middleware(SecurityHeadersMiddleware)
@@ -72,12 +72,12 @@ def test_security_headers_on_401_unauthenticated(http_factory):
 
 def test_security_headers_on_403_forbidden(http_factory):
     """SecurityHeadersMiddleware must add security headers to 403 responses."""
-    from lib.auth.jwt_handler import create_token
+    from flexkit.auth.jwt_handler import create_token
 
     app = FastAPI()
     app.add_middleware(SecurityHeadersMiddleware)
 
-    from lib.auth.permissions import requires
+    from flexkit.auth.permissions import requires
 
     @app.get("/restricted", dependencies=[requires("admin:restricted")])
     def restricted():
@@ -102,13 +102,13 @@ def test_security_headers_on_403_forbidden(http_factory):
 def test_deny_override_blocks_role_permission(http_factory):
     """A UserPermission(granted=False) override must remove a permission the user
     would otherwise inherit from their role."""
-    from lib.models.user import User
-    from lib.models.role import Role
-    from lib.models.permission import Permission
-    from lib.models.role_permission import role_permissions
-    from lib.models.user import user_roles
-    from lib.repositories.permission_repository import PermissionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.role import Role
+    from flexkit.models.permission import Permission
+    from flexkit.models.role_permission import role_permissions
+    from flexkit.models.user import user_roles
+    from flexkit.repositories.permission_repository import PermissionRepository
+    from flexkit.security.password import hash_password
 
     repo = PermissionRepository(http_factory)
 
@@ -149,7 +149,7 @@ def test_deny_override_blocks_role_permission(http_factory):
 def test_requires_no_token_returns_401(http_factory):
     """When no Authorization header is sent, requires() must return 401 (from
     get_current_user), not 403 (from the permission check)."""
-    from lib.auth.permissions import requires
+    from flexkit.auth.permissions import requires
 
     app = FastAPI()
 
@@ -170,8 +170,8 @@ def test_requires_no_token_returns_401(http_factory):
 def test_seed_admin_idempotent(db_factory, tmp_path, monkeypatch):
     """Calling seed_admin twice with the same email must NOT create two admin users
     and must NOT raise."""
-    from lib.factory.config import FrameworkConfig
-    from lib.security import bootstrap
+    from flexkit.factory.config import FrameworkConfig
+    from flexkit.security import bootstrap
 
     # Point _SECRETS_PATH at a temp location so _clear_admin_password has a file to write
     secrets_file = tmp_path / ".secrets" / ".env"
@@ -190,7 +190,7 @@ def test_seed_admin_idempotent(db_factory, tmp_path, monkeypatch):
     bootstrap.seed_admin(config, db_factory)
     bootstrap.seed_admin(config, db_factory)  # second call must not raise
 
-    from lib.models.user import User
+    from flexkit.models.user import User
     with db_factory.session() as s:
         count = s.query(User).filter(User.email == "admin@test.com").count()
     assert count == 1, f"Expected exactly 1 admin user, got {count}"
@@ -202,10 +202,10 @@ def test_inactive_api_key_not_verified(db_factory):
     """verify_key must return None for an inactive API key even when the raw key
     is cryptographically correct."""
     import bcrypt
-    from lib.models.api_key import ApiKey
-    from lib.models.user import User
-    from lib.repositories.api_key_repository import ApiKeyRepository
-    from lib.security.password import hash_password
+    from flexkit.models.api_key import ApiKey
+    from flexkit.models.user import User
+    from flexkit.repositories.api_key_repository import ApiKeyRepository
+    from flexkit.security.password import hash_password
 
     repo = ApiKeyRepository(db_factory)
     raw_key = "sk-inactive-test-key"
@@ -238,12 +238,12 @@ def test_inactive_api_key_not_verified(db_factory):
 
 def test_new_user_is_not_superuser(db_factory):
     """Users created via UserService.create_user must default to is_superuser=False."""
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
 
     svc = UserService(db_factory)
     svc.create_user(username="regular", email="regular@test.com", password="pass123")
 
-    from lib.models.user import User
+    from flexkit.models.user import User
     with db_factory.session() as s:
         u = s.query(User).filter_by(username="regular").first()
         assert u is not None
@@ -257,10 +257,10 @@ def test_new_user_is_not_superuser(db_factory):
 def test_grant_override_without_role_grants_permission(http_factory):
     """A UserPermission(granted=True) override must grant the permission even when
     the user belongs to no roles at all."""
-    from lib.models.user import User
-    from lib.models.permission import Permission
-    from lib.repositories.permission_repository import PermissionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.models.permission import Permission
+    from flexkit.repositories.permission_repository import PermissionRepository
+    from flexkit.security.password import hash_password
 
     repo = PermissionRepository(http_factory)
 
@@ -290,9 +290,9 @@ def test_grant_override_without_role_grants_permission(http_factory):
 
 def test_session_revoke_persists(db_factory):
     """After revoke(), is_revoked() must return True — verifying the write persists."""
-    from lib.models.user import User
-    from lib.repositories.session_repository import SessionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
 
     repo = SessionRepository(db_factory)
 

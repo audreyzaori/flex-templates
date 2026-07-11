@@ -3,9 +3,9 @@ from unittest.mock import MagicMock
 import flet as ft
 import pytest
 
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.services.connection_tester import ConnectionTester
-from lib.views.admin.databases import AdminDatabasesView
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.services.connection_tester import ConnectionTester
+from flexkit.views.admin.databases import AdminDatabasesView
 from tests.conftest import FakePage
 
 

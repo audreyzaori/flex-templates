@@ -1,4 +1,4 @@
-from lib.security.password import hash_password, verify_password
+from flexkit.security.password import hash_password, verify_password
 
 
 def test_hash_password_returns_nonempty_strings():

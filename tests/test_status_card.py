@@ -1,7 +1,7 @@
 """StatusCard component: shared live-status row for admin views."""
 import flet as ft
 
-from lib.ui.components.status_card import StatusCard
+from flexkit.ui.components.status_card import StatusCard
 
 
 def test_renders_with_alive_state():

@@ -6,8 +6,8 @@ Tests the new pagination shape: items, total, page, page_size, pages.
 import pytest
 from fastapi.testclient import TestClient
 
-from lib.api.routes import users as users_routes
-from lib.repositories.user_repository import UserRepository
+from flexkit.api.routes import users as users_routes
+from flexkit.repositories.user_repository import UserRepository
 from tests.conftest import _v1_app
 
 

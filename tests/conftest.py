@@ -25,13 +25,13 @@ except Exception:
 
 import pytest
 
-from lib.core.events import EventBus
-from lib.services.navigation_service import NavigationService
-from lib.ui.router import FletRouter
-from lib.database.session import SessionFactory, ConnectionRegistry
-from lib.database.base import Base
-import lib.models  # noqa: F401 — ensures all ORM models are registered in Base.metadata
-from lib.repositories.user_repository import UserRepository
+from flexkit.core.events import EventBus
+from flexkit.services.navigation_service import NavigationService
+from flexkit.ui.router import FletRouter
+from flexkit.database.session import SessionFactory, ConnectionRegistry
+from flexkit.database.base import Base
+import flexkit.models  # noqa: F401 — ensures all ORM models are registered in Base.metadata
+from flexkit.repositories.user_repository import UserRepository
 
 
 class FakePage:
@@ -67,7 +67,7 @@ def nav_service(event_bus):
 
 @pytest.fixture
 def router(nav_service):
-    r = FletRouter(nav_service, views_package="lib.views")
+    r = FletRouter(nav_service, views_package="flexkit.views")
     r.set_props_factory(lambda: {"nav_service": nav_service})
     return r
 
@@ -141,7 +141,7 @@ def _v1_app(*routers):
 @pytest.fixture
 def http_app(http_factory):
     """FastAPI app with all v1 routes — used by http_backend fixture."""
-    from lib.api.routes import (
+    from flexkit.api.routes import (
         auth as auth_routes,
         users as users_routes,
         roles as roles_routes,
@@ -159,7 +159,7 @@ def http_app(http_factory):
 def http_backend(http_app):
     """HttpBackendAdapter wired to the in-memory test FastAPI app."""
     from fastapi.testclient import TestClient
-    from lib.adapters.http_backend_adapter import HttpBackendAdapter
+    from flexkit.adapters.http_backend_adapter import HttpBackendAdapter
     client = TestClient(http_app)
     return HttpBackendAdapter(base_url="http://testserver", _client=client)
 
@@ -167,7 +167,7 @@ def http_backend(http_app):
 @pytest.fixture
 def test_user(http_factory):
     """Create a real user in the test DB; returns {username, password, email}."""
-    from lib.services.user_service import UserService
+    from flexkit.services.user_service import UserService
     svc = UserService(http_factory)
     svc.create_user(username="testuser", email="test@example.com", password="testpass123")
     return {"username": "testuser", "password": "testpass123", "email": "test@example.com"}

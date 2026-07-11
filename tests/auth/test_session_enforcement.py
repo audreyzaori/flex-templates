@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from lib.auth.jwt_handler import create_token
+from flexkit.auth.jwt_handler import create_token
 
 
 def _token(user_id=None, jti=None):
@@ -23,7 +23,7 @@ def _token(user_id=None, jti=None):
 
 
 def _app_with_protected_route():
-    from lib.auth.dependencies import get_current_user
+    from flexkit.auth.dependencies import get_current_user
     from fastapi import Depends
     app = FastAPI()
 
@@ -37,9 +37,9 @@ def _app_with_protected_route():
 def test_enforcement_true_revoked_jti_returns_401(http_factory, monkeypatch):
     """A revoked session token must return 401 when session_enforcement=True."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
-    from lib.models.user import User
-    from lib.repositories.session_repository import SessionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
     from datetime import datetime, timedelta, timezone
 
     ph, salt = hash_password("pw")
@@ -66,9 +66,9 @@ def test_enforcement_true_revoked_jti_returns_401(http_factory, monkeypatch):
 def test_enforcement_true_valid_jti_passes(http_factory, monkeypatch):
     """An active (non-revoked) session token passes when session_enforcement=True."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
-    from lib.models.user import User
-    from lib.repositories.session_repository import SessionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
     from datetime import datetime, timedelta, timezone
 
     ph, salt = hash_password("pw")
@@ -93,9 +93,9 @@ def test_enforcement_true_valid_jti_passes(http_factory, monkeypatch):
 def test_enforcement_false_skips_revocation_check(http_factory, monkeypatch):
     """With session_enforcement=False, a revoked session jti still passes."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
-    from lib.models.user import User
-    from lib.repositories.session_repository import SessionRepository
-    from lib.security.password import hash_password
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
     from datetime import datetime, timedelta, timezone
 
     ph, salt = hash_password("pw")
@@ -123,7 +123,7 @@ def test_enforcement_true_token_without_jti_passes(http_factory, monkeypatch):
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     from jose import jwt as _jwt
     from datetime import datetime, timedelta, timezone
-    from lib.factory.config import FrameworkConfig
+    from flexkit.factory.config import FrameworkConfig
 
     config = FrameworkConfig()
     payload = {

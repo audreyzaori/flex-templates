@@ -1,5 +1,5 @@
 """NavigationService: browser-like history. No Flet involved."""
-from lib.contracts.base import ActionRequest, Event
+from flexkit.contracts.base import ActionRequest, Event
 
 
 def visit(nav, url):
