@@ -19,13 +19,13 @@
 
 ## Model Assignment
 
-Tasks are labeled **Opus** or **Fable** for dispatch. Opus takes large-but-fully-specified mechanical diffs (renames, hygiene, YAML that's written out in full below). Fable takes anything with real behavioral judgment — packaging semantics, the override/collision logic in the discovery API, extras error-message correctness, and the final build-and-import proof. If dispatching via subagent-driven-development, pass the label as the requested model for that task's agent.
+Tasks are labeled **Haiku**, **Sonnet**, or **Fable** for dispatch. Every step in this plan already has exact code, exact commands, and exact expected output — the design work happened when the plan was written, not when it's executed. That means most tasks are transcription plus bounded, grep/test-guided verification, which Sonnet handles well; Task 1 is trivial enough for Haiku. Only Task 5 stays at Fable: it's the one genuine behavior change in the plan, and it lands in the two most widely-used core files in the framework (`router_registry.py`, `ui/router.py`) — a subtle mistake there has the broadest blast radius of anything here, which justifies the premium tier as risk mitigation even though the code to write is fully specified. If dispatching via subagent-driven-development, pass the label as the requested model for that task's agent.
 
 ---
 
 ### Task 1: Repo hygiene — untrack build artifacts
 
-**Model:** Opus
+**Model:** Haiku
 
 **Files:**
 - Modify: `.gitignore`
@@ -70,7 +70,7 @@ git commit -m "chore: untrack dev.db and graphify-out build artifacts"
 
 ### Task 2: Move lib/ to src/flexkit/ and rewrite imports
 
-**Model:** Opus
+**Model:** Sonnet
 
 **Files:**
 - Move: `lib/**` → `src/flexkit/**` (git mv, preserves history)
@@ -161,7 +161,7 @@ take single package strings; their defaults now point at flexkit.*."
 
 ### Task 3: Packaging metadata — src-layout, versioning, public API, py.typed
 
-**Model:** Fable
+**Model:** Sonnet
 
 **Files:**
 - Modify: `pyproject.toml`
@@ -333,7 +333,7 @@ longer needed without the namespace-merge model."
 
 ### Task 4: Lazy-import guards for extras-gated modules
 
-**Model:** Fable
+**Model:** Sonnet
 
 **Files:**
 - Modify: `src/flexkit/adapters/redis_adapter.py`
@@ -867,7 +867,7 @@ Default behavior (single flexkit package) is unchanged."
 
 ### Task 6: CI test workflow
 
-**Model:** Opus
+**Model:** Sonnet
 
 **Files:**
 - Create: `.github/workflows/test.yml`
@@ -936,7 +936,7 @@ git commit -m "ci: add ruff + pytest matrix (Python 3.10-3.13, ubuntu/windows)"
 
 ### Task 7: CI release workflow
 
-**Model:** Opus
+**Model:** Sonnet
 
 **Files:**
 - Create: `.github/workflows/release.yml`
@@ -1024,7 +1024,7 @@ git commit -m "ci: add tag-triggered release workflow (build + GitHub Release)"
 
 ### Task 8: Packaging smoke test — prove the wheel actually installs
 
-**Model:** Fable
+**Model:** Sonnet
 
 **Files:**
 - Modify: `.github/workflows/test.yml` (add a job)
