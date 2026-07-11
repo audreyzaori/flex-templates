@@ -28,11 +28,11 @@ try:
 except Exception as e:
     print(f"  Alembic skipped ({e}), continuing...")
 
-from lib.database.session import SessionFactory, ConnectionRegistry
-from lib.repositories.role_repository import RoleRepository
-from lib.repositories.user_repository import UserRepository
-from lib.repositories.product_repository import ProductRepository
-from lib.security.password import hash_password
+from flexkit.database.session import SessionFactory, ConnectionRegistry
+from flexkit.repositories.role_repository import RoleRepository
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.repositories.product_repository import ProductRepository
+from flexkit.security.password import hash_password
 
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
 ConnectionRegistry.register(url=DB_URL, name="default")
