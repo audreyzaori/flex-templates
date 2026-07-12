@@ -39,13 +39,15 @@ def _client(service, prefix="/demo"):
 def test_mount_service_generates_routes_for_each_action():
     """Every public method on the service becomes a POST endpoint."""
     service = _DemoService()
-    app = FastAPI()
-    app.include_router(mount_service(service, prefix="/demo"))
+    client = _client(service)
 
-    paths = {r.path for r in app.routes if hasattr(r, "path")}
-    assert "/demo/create" in paths
-    assert "/demo/get" in paths
-    assert "/demo/fail" in paths
+    responses = [
+        client.post("/demo/create", json={}),
+        client.post("/demo/get", json={}),
+        client.post("/demo/fail", json={}),
+    ]
+
+    assert all(response.status_code != 404 for response in responses)
 
 
 def test_mount_service_calls_underlying_service_action():
