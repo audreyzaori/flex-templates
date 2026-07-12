@@ -17,7 +17,12 @@ class FileAdapter(SimpleService):
         self._base = Path(base_path).resolve()
 
     def read(self, data: dict) -> dict:
-        import pandas as pd
+        try:
+            import pandas as pd
+        except ImportError as exc:
+            raise ImportError(
+                "FileAdapter requires pandas — install flex-templates[files]"
+            ) from exc
         path = self._resolve(data["path"])
         readers = {
             ".csv": pd.read_csv,

@@ -34,7 +34,12 @@ class RedisAdapter(SimpleService):
         )
 
     def __init__(self, host: str, port: int = 6379, password: str = "", db: int = 0):
-        import redis
+        try:
+            import redis
+        except ImportError as exc:
+            raise ImportError(
+                "RedisAdapter requires redis-py — install flex-templates[redis]"
+            ) from exc
         self._r = redis.Redis(
             host=host, port=port, password=password or None, db=db,
             decode_responses=True,

@@ -1,5 +1,4 @@
 """Background task scheduler powered by APScheduler."""
-from apscheduler.schedulers.background import BackgroundScheduler
 
 
 class TaskScheduler:
@@ -19,6 +18,12 @@ class TaskScheduler:
     """
 
     def __init__(self):
+        try:
+            from apscheduler.schedulers.background import BackgroundScheduler
+        except ImportError as exc:
+            raise ImportError(
+                "TaskScheduler requires APScheduler — install flex-templates[scheduler]"
+            ) from exc
         self._scheduler = BackgroundScheduler()
 
     def add_job(self, func, trigger: str = "interval", **kwargs):
