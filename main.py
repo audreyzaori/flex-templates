@@ -86,7 +86,7 @@ def main():
     nav_service = NavigationService(event_bus)
     nav_adapter = FletNavigationAdapter(nav_service)
     error_adapter = FletErrorAdapter()
-    router = FletRouter(nav_service, views_package="flexkit.views")
+    router = FletRouter(nav_service, views_packages=["flexkit.views"])
 
     # Stateless probe singletons — look up their target by name in the registry.
     connection_tester = ConnectionTester()

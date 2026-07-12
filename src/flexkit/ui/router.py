@@ -14,12 +14,16 @@ class FletRouter:
     URL → view loader for Flet.
 
     Convention (zero config):
-        /login       → flex_app.views.login.view(page, props)
-        /            → flex_app.views.home.view(page, props)
-        /not_found   → flex_app.views.not_found.view(page, props)  (404 fallback)
+        /login       → flexkit.views.login.view(page, props)
+        /            → flexkit.views.home.view(page, props)
+        /not_found   → flexkit.views.not_found.view(page, props)  (404 fallback)
+
+    Multiple packages (a consumer adding its own views):
+        FletRouter(nav_service, views_packages=["flexkit.views", "myapp.views"])
+        A later-listed package's same-named module overrides an earlier one's.
 
     Named routes (explicit, for parameterized URLs):
-        router.register("/users/{id}", "flex_app.views.user_detail")
+        router.register("/users/{id}", "myapp.views.user_detail")
         → /users/42  passes props["params"] = {"id": "42"}
 
     Props:
@@ -30,10 +34,10 @@ class FletRouter:
     def __init__(
         self,
         navigation_service: NavigationService,
-        views_package: str = "flex_app.views",
+        views_packages: list[str] | None = None,
     ):
         self._nav_service = navigation_service
-        self._views_package = views_package
+        self._views_packages = views_packages or ["flexkit.views"]
         self._cache: dict[str, ModuleType] = {}
         self._named_routes: list[tuple[re.Pattern, str]] = []
         self._props_factory: Callable[[], dict] = lambda: {}
@@ -104,14 +108,18 @@ class FletRouter:
                 if match:
                     return self._load_view(module_path, page, match.groupdict(), query)
 
-            # 2. Convention-based: /login → views.login, / → views.home
-            module_path = self._url_to_module(path)
-            try:
-                return self._load_view(module_path, page, {}, query)
-            except ModuleNotFoundError:
-                return self._load_view(
-                    f"{self._views_package}.not_found", page, {"url": path}, query
-                )
+            # 2. Convention-based: try each configured package, in reverse —
+            #    a later-listed package's same-named module overrides an earlier one's.
+            segment = "home" if path in ("/", "") else path.strip("/").replace("/", ".")
+            for package in reversed(self._views_packages):
+                module_path = f"{package}.{segment}"
+                try:
+                    return self._load_view(module_path, page, {}, query)
+                except ModuleNotFoundError:
+                    continue
+            return self._load_view(
+                f"{self._views_packages[0]}.not_found", page, {"url": path}, query
+            )
         except Exception as exc:
             return self._error_view(page, str(exc))
 
@@ -132,13 +140,6 @@ class FletRouter:
                 )
             ],
         )
-
-    def _url_to_module(self, url: str) -> str:
-        if url in ("/", ""):
-            return f"{self._views_package}.home"
-        # /admin/users → views.admin.users
-        segment = url.strip("/").replace("/", ".")
-        return f"{self._views_package}.{segment}"
 
     # ── View loading ───────────────────────────────────────────────────────
 

@@ -67,7 +67,7 @@ def nav_service(event_bus):
 
 @pytest.fixture
 def router(nav_service):
-    r = FletRouter(nav_service, views_package="flexkit.views")
+    r = FletRouter(nav_service, views_packages=["flexkit.views"])
     r.set_props_factory(lambda: {"nav_service": nav_service})
     return r
 

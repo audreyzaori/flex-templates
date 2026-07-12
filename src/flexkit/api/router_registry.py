@@ -1,5 +1,7 @@
 """
-mount_routes — auto-discover and mount every router in flexkit/api/routes/.
+mount_routes — auto-discover and mount every router in the given packages
+(default: flexkit.api.routes). Pass packages=["flexkit.api.routes", "myapp.routes"]
+to add your own; a later package's same-named module overrides an earlier one's.
 
 Each route module is mounted through the v1 contract router:
   - Modules with _PUBLIC_ROUTER = True  → public sub-router (rate limited, no auth)
@@ -56,24 +58,36 @@ def _apply_role_dependencies(router, module) -> None:
             route.dependencies.append(Depends(_role_check(*module_roles)))
 
 
-def mount_routes(app: FastAPI, config=None, package: str = "flexkit.api.routes") -> None:
+def mount_routes(app: FastAPI, config=None, packages: list[str] | None = None) -> None:
     if config is None:
         from flexkit.config.settings import AppConfig
         config = AppConfig()
+    if packages is None:
+        packages = ["flexkit.api.routes"]
     from flexkit.api.v1 import make_v1_router
     v1_router, public, protected = make_v1_router(config)
 
-    mod = importlib.import_module(package)
-    for _, name, _ in pkgutil.iter_modules(mod.__path__):
-        sub = importlib.import_module(f"{package}.{name}")
-        if hasattr(sub, "public_router"):
-            public.include_router(sub.public_router)
-        if hasattr(sub, "router"):
-            target = public if getattr(sub, "_PUBLIC_ROUTER", False) else protected
-            _apply_role_dependencies(sub.router, sub)
-            target.include_router(sub.router)
-        if hasattr(sub, "ws_router"):
-            app.include_router(sub.ws_router, prefix="/ws")
+    _owner: dict[str, str] = {}  # module basename -> package that claimed it
+    for package in reversed(packages):
+        mod = importlib.import_module(package)
+        for _, name, _ in pkgutil.iter_modules(mod.__path__):
+            existing_owner = _owner.get(name)
+            if existing_owner is not None:
+                print(
+                    f"Route module '{name}' in '{package}' is overridden "
+                    f"by '{existing_owner}' — skipping."
+                )
+                continue
+            _owner[name] = package
+            sub = importlib.import_module(f"{package}.{name}")
+            if hasattr(sub, "public_router"):
+                public.include_router(sub.public_router)
+            if hasattr(sub, "router"):
+                target = public if getattr(sub, "_PUBLIC_ROUTER", False) else protected
+                _apply_role_dependencies(sub.router, sub)
+                target.include_router(sub.router)
+            if hasattr(sub, "ws_router"):
+                app.include_router(sub.ws_router, prefix="/ws")
 
     v1_router.include_router(public)
     v1_router.include_router(protected)
