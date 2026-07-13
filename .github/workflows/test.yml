@@ -28,3 +28,38 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -q
+
+  package-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build
+
+      - name: Install the built wheel into a clean venv
+        run: |
+          python -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/pip install dist/*.whl
+
+      - name: Import flexkit from the clean venv and print its version
+        run: /tmp/smoke-venv/bin/python -c "import flexkit; print(flexkit.__version__)"
+
+      - name: Verify flex-encrypt/flex-decrypt console scripts resolve
+        run: |
+          /tmp/smoke-venv/bin/python -c "
+          from importlib.metadata import entry_points
+          eps = {ep.name: ep for ep in entry_points(group='console_scripts')}
+          missing = [n for n in ('flex-encrypt', 'flex-decrypt') if n not in eps]
+          assert not missing, f'missing console scripts: {missing}'
+          for name in ('flex-encrypt', 'flex-decrypt'):
+              fn = eps[name].load()
+              assert callable(fn), f'{name} did not resolve to a callable'
+          print('console scripts resolve: flex-encrypt, flex-decrypt')
+          "
