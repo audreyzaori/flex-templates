@@ -23,7 +23,7 @@ jobs:
       - name: Verify tag matches flexkit.__version__
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PKG_VERSION=$(python -c "import sys; sys.path.insert(0, 'src'); import flexkit; print(flexkit.__version__)")
+          PKG_VERSION=$(grep -Po '^__version__ = "\K[^"]+' src/flexkit/__init__.py)
           if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
             echo "Tag v$TAG_VERSION does not match flexkit.__version__ ($PKG_VERSION)"
             exit 1

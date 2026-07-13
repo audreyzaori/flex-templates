@@ -36,7 +36,10 @@ def test_missing_route_still_falls_back_to_not_found():
     r = _router(["tests.fixtures.views_base"])
     page = FakePage("/nope")
     r.route_change(page)
-    assert len(page.views) == 1  # flexkit's not_found view renders, no crash
+    # tests.fixtures.views_base has no not_found module, so the reversed
+    # loop finds nothing here and _resolve's except clause renders the
+    # generic error view instead — still exactly one view, no crash.
+    assert len(page.views) == 1
 
 
 def test_override_logged_once_per_module_name(capsys):

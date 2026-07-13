@@ -43,6 +43,16 @@ Replace with: multi-stage Dockerfile that `pip install`s flexkit (editable path 
 app package, discovery registration. Coordinate with `Dockerfile`/`docker-compose.yml` as updated
 by the migration.
 
+- **Code fix required, found in final branch review 2026-07-12** — this is no longer just stale
+  docs: the root `Dockerfile` is BROKEN as code. `COPY pyproject.toml .` followed by
+  `RUN pip install --no-cache-dir .` fails because `dynamic = ["version"]` in `pyproject.toml`
+  reads `attr: flexkit.__version__` from `src/flexkit/__init__.py`, and `src/` hasn't been copied
+  into the build context yet at that step. Separately, `ENV PYTHONPATH=/app` no longer does
+  anything useful: `flexkit` now lives under `/app/src`, not `/app`, so the namespace-merge trick
+  it supported is gone — and once flexkit is `pip install`ed properly, no `PYTHONPATH` is needed
+  at all. Both the source-copy ordering and the stale `PYTHONPATH` line need an actual Dockerfile
+  fix, not just a docs rewrite; track that fix alongside (or ahead of) this doc item.
+
 ## 4. ⏳ New `docs/reference/PUBLIC_API.md`
 
 The declared stable surface — copy the export table from the spec's "Public API" section, add the
