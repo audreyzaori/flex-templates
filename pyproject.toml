@@ -71,3 +71,6 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+# E501 (line-too-long) ignored by plan-owner decision: 335 pre-existing long
+# lines across 96 files; wrapping them all would swamp the migration diff.
+ignore = ["E501"]
