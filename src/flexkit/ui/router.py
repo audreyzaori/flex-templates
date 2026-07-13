@@ -1,4 +1,5 @@
 import importlib
+import importlib.util
 import re
 from types import ModuleType
 from typing import Callable
@@ -41,6 +42,7 @@ class FletRouter:
         self._cache: dict[str, ModuleType] = {}
         self._named_routes: list[tuple[re.Pattern, str]] = []
         self._props_factory: Callable[[], dict] = lambda: {}
+        self._logged_overrides: set[str] = set()
 
     # ── Configuration ──────────────────────────────────────────────────────
 
@@ -111,17 +113,62 @@ class FletRouter:
             # 2. Convention-based: try each configured package, in reverse —
             #    a later-listed package's same-named module overrides an earlier one's.
             segment = "home" if path in ("/", "") else path.strip("/").replace("/", ".")
-            for package in reversed(self._views_packages):
-                module_path = f"{package}.{segment}"
-                try:
-                    return self._load_view(module_path, page, {}, query)
-                except ModuleNotFoundError:
-                    continue
-            return self._load_view(
-                f"{self._views_packages[0]}.not_found", page, {"url": path}, query
+            view = self._resolve_in_packages(segment, page, {}, query)
+            if view is not None:
+                return view
+
+            # 3. Total miss — fall back to not_found, resolved through the same
+            #    reversed-package loop so a consumer's own not_found wins too.
+            view = self._resolve_in_packages("not_found", page, {"url": path}, query)
+            if view is not None:
+                return view
+            raise ModuleNotFoundError(
+                f"No view (or not_found fallback) found for '{path}' in "
+                f"{self._views_packages}"
             )
         except Exception as exc:
             return self._error_view(page, str(exc))
+
+    def _resolve_in_packages(
+        self, module_name: str, page: ft.Page, params: dict, query: dict
+    ) -> ft.View | None:
+        """Try each configured package, in reverse, for `module_name`.
+
+        A later-listed package's same-named module wins. Returns None on a
+        total miss (caller decides the fallback).
+        """
+        for idx in range(len(self._views_packages) - 1, -1, -1):
+            package = self._views_packages[idx]
+            module_path = f"{package}.{module_name}"
+            try:
+                view = self._load_view(module_path, page, params, query)
+            except ModuleNotFoundError:
+                continue
+            self._log_override_once(module_name, package, idx)
+            return view
+        return None
+
+    def _log_override_once(
+        self, module_name: str, winner_package: str, winner_idx: int
+    ) -> None:
+        """Print an override notice the first time `module_name` resolves, if
+        an earlier-listed package also provides it (spec lookup only — never
+        executes the losing module).
+        """
+        if module_name in self._logged_overrides:
+            return
+        self._logged_overrides.add(module_name)
+        for earlier_package in self._views_packages[:winner_idx]:
+            try:
+                spec = importlib.util.find_spec(f"{earlier_package}.{module_name}")
+            except ModuleNotFoundError:
+                spec = None
+            if spec is not None:
+                print(
+                    f"View module '{module_name}' in '{earlier_package}' is "
+                    f"overridden by '{winner_package}' — skipping."
+                )
+                break
 
     def _error_view(self, page: ft.Page, message: str) -> ft.View:
         return ft.View(

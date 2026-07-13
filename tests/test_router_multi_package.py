@@ -37,3 +37,24 @@ def test_missing_route_still_falls_back_to_not_found():
     page = FakePage("/nope")
     r.route_change(page)
     assert len(page.views) == 1  # flexkit's not_found view renders, no crash
+
+
+def test_override_logged_once_per_module_name(capsys):
+    r = _router(["tests.fixtures.views_base", "tests.fixtures.views_override"])
+
+    page1 = FakePage("/dash")
+    r.route_change(page1)
+    out = capsys.readouterr().out
+    assert "overridden by" in out
+
+    page2 = FakePage("/dash")
+    r.route_change(page2)
+    out2 = capsys.readouterr().out
+    assert "overridden by" not in out2
+
+
+def test_later_package_not_found_wins_fallback():
+    r = _router(["tests.fixtures.views_base", "tests.fixtures.views_override"])
+    page = FakePage("/nope")
+    r.route_change(page)
+    assert page.views[0].controls[0].value == "override_not_found"
