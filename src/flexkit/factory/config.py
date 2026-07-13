@@ -13,6 +13,7 @@ Environment file search order: .env → .secrets/.env (later files override earl
 case_sensitive=False means APP_TITLE= env var maps to app_title field.
 """
 from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

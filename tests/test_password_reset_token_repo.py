@@ -1,10 +1,12 @@
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from flexkit.models.password_reset_token import PasswordResetToken
-from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
+from flexkit.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from flexkit.repositories.user_repository import UserRepository
 
 

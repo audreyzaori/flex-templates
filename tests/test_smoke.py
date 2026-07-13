@@ -10,7 +10,6 @@ import pytest
 
 from tests.conftest import FakePage
 
-
 # Every URL the app should know how to render.
 ALL_ROUTES = [
     "/",

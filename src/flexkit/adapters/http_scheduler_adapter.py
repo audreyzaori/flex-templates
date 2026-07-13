@@ -1,8 +1,8 @@
 """HTTP implementation of ISchedulerAdapter."""
 from __future__ import annotations
 
-from flexkit.adapters.scheduler_adapter import ISchedulerAdapter
 from flexkit.adapters.http_session import _HttpSession
+from flexkit.adapters.scheduler_adapter import ISchedulerAdapter
 
 
 class HttpSchedulerAdapter(ISchedulerAdapter):

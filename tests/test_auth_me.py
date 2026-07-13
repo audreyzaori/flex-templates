@@ -7,8 +7,8 @@ from sqlalchemy.pool import StaticPool
 
 from flexkit.api.routes import auth as auth_routes
 from flexkit.api.routes import users as users_routes
-from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.services.user_service import UserService
 from tests.conftest import _v1_app
 

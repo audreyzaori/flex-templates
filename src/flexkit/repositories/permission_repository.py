@@ -1,7 +1,8 @@
 import uuid
-from flexkit.repositories.base import AbstractRepository
+
 from flexkit.models.permission import Permission
 from flexkit.models.user_permission import UserPermission
+from flexkit.repositories.base import AbstractRepository
 
 
 class PermissionRepository(AbstractRepository[Permission]):

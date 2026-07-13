@@ -7,10 +7,10 @@ from sqlalchemy.pool import StaticPool
 
 from flexkit.api.routes import roles as roles_routes
 from flexkit.api.routes import users as users_routes
-from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.base import Base
-from flexkit.services.user_service import UserService
+from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.services.role_service import RoleService
+from flexkit.services.user_service import UserService
 from tests.conftest import _v1_app
 
 

@@ -1,8 +1,8 @@
 """HTTP implementation of IRoleAdapter."""
 from __future__ import annotations
 
-from flexkit.adapters.roles_adapter import IRoleAdapter
 from flexkit.adapters.http_session import _HttpSession
+from flexkit.adapters.roles_adapter import IRoleAdapter
 
 
 class HttpRoleAdapter(IRoleAdapter):

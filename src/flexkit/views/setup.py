@@ -4,9 +4,8 @@ from __future__ import annotations
 import flet as ft
 
 from flexkit.contracts.base import ActionRequest
-from flexkit.ui.layouts.base_view import BaseView
 from flexkit.ui.components.copy_button import CopyButton
-
+from flexkit.ui.layouts.base_view import BaseView
 
 # ── Badge colours ──────────────────────────────────────────────────────────────
 _BADGE = {
@@ -268,14 +267,22 @@ class SetupView(BaseView):
 
     def _build_step_form(self, step: str) -> ft.Control:
         match step:
-            case "app_identity":  return self._form_app_identity()
-            case "vault":         return self._form_vault()
-            case "database":      return self._form_database()
-            case "admin":         return self._form_admin()
-            case "auth":          return self._form_auth()
-            case "network":       return self._form_network()
-            case "rate_limits":   return self._form_rate_limits()
-            case _:               return ft.Text("Unknown step")
+            case "app_identity":
+                return self._form_app_identity()
+            case "vault":
+                return self._form_vault()
+            case "database":
+                return self._form_database()
+            case "admin":
+                return self._form_admin()
+            case "auth":
+                return self._form_auth()
+            case "network":
+                return self._form_network()
+            case "rate_limits":
+                return self._form_rate_limits()
+            case _:
+                return ft.Text("Unknown step")
 
     def _save_and_close(self, action: str, data: dict):
         result = self._setup_service.execute(ActionRequest(action=action, data=data))

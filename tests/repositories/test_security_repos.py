@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime, timedelta, timezone
+
 import pytest
+
+from flexkit.models.user import User
+from flexkit.repositories.api_key_repository import ApiKeyRepository
 from flexkit.repositories.client_repository import ClientRepository
 from flexkit.repositories.permission_repository import PermissionRepository
 from flexkit.repositories.session_repository import SessionRepository
-from flexkit.repositories.api_key_repository import ApiKeyRepository
-from flexkit.models.user import User
-from flexkit.models.role import Role
 from flexkit.security.password import hash_password
 
 
@@ -41,7 +42,7 @@ def db_user(db_factory):
 
 
 def test_client_create_and_get(client_repo):
-    client = client_repo.create({"name": "Acme Corp", "slug": "acme-corp"})
+    client_repo.create({"name": "Acme Corp", "slug": "acme-corp"})
     fetched = client_repo.get_by_slug("acme-corp")
     assert fetched is not None
     assert fetched["name"] == "Acme Corp"

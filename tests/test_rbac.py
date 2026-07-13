@@ -74,8 +74,8 @@ def test_caller_require_accepts_any_of_multiple():
 
 
 def test_get_current_user_token_missing_sub_returns_401():
-    from flexkit.auth.jwt_handler import create_token
     from flexkit.auth.dependencies import get_current_user
+    from flexkit.auth.jwt_handler import create_token
     app = _app_with(get_current_user)
     # A valid signed token that has no 'sub' claim
     token = create_token({"roles": ["admin"]})  # no 'sub'

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+
 from fastapi import FastAPI
 
 # Sentinel distinguishes "no @roles() decorator" from "@roles() with empty list"
@@ -37,6 +38,7 @@ def _apply_role_dependencies(router, module) -> None:
     """
     from fastapi import Depends
     from fastapi.routing import APIRoute
+
     from flexkit.auth.caller import Caller, get_caller
 
     def _role_check(*roles: str):

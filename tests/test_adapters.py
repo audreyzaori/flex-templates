@@ -1,12 +1,13 @@
 """
 Adapter tests. Redis uses fakeredis; file adapter uses tmp_path.
 """
-import pytest
-import json
 import csv
-from pathlib import Path
-from flexkit.adapters.redis_adapter import RedisAdapter
+import json
+
+import pytest
+
 from flexkit.adapters.file_adapter import FileAdapter
+from flexkit.adapters.redis_adapter import RedisAdapter
 from flexkit.contracts.base import ActionRequest
 
 

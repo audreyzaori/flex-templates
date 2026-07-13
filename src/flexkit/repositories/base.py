@@ -1,5 +1,7 @@
-from typing import TypeVar, Generic
+from typing import Generic, TypeVar
+
 from sqlalchemy import inspect as sa_inspect
+
 from flexkit.core.interfaces import IRepository
 from flexkit.database.session import SessionFactory
 

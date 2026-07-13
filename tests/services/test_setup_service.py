@@ -1,6 +1,5 @@
-import pytest
-from pathlib import Path
 from unittest.mock import MagicMock
+
 from flexkit.contracts.base import ActionRequest, ActionResult
 
 
@@ -194,13 +193,20 @@ def _make_vault_mock(bootstrap_data=None):
 
     def _dispatch(request):
         match request.action:
-            case "bootstrap": return bootstrap_result
-            case "unlock":    return unlock_result
-            case "status":    return status_result
-            case "set":       return set_result
-            case "save":      return save_result
-            case "lock":      return lock_result
-            case _:           return ActionResult(success=False, error="unknown")
+            case "bootstrap":
+                return bootstrap_result
+            case "unlock":
+                return unlock_result
+            case "status":
+                return status_result
+            case "set":
+                return set_result
+            case "save":
+                return save_result
+            case "lock":
+                return lock_result
+            case _:
+                return ActionResult(success=False, error="unknown")
 
     vault.execute.side_effect = _dispatch
     return vault

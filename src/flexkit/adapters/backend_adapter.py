@@ -14,9 +14,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from flexkit.adapters.auth_adapter import IAuthAdapter, ServiceAuthAdapter
-from flexkit.adapters.users_adapter import IUserAdapter, ServiceUserAdapter
 from flexkit.adapters.roles_adapter import IRoleAdapter, ServiceRoleAdapter
-from flexkit.adapters.scheduler_adapter import ISchedulerAdapter, ServiceSchedulerAdapter
+from flexkit.adapters.scheduler_adapter import (
+    ISchedulerAdapter,
+    ServiceSchedulerAdapter,
+)
+from flexkit.adapters.users_adapter import IUserAdapter, ServiceUserAdapter
 from flexkit.database.session import SessionFactory
 from flexkit.services.user_service import UserService
 

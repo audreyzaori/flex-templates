@@ -5,7 +5,6 @@ import flet as ft
 
 from flexkit.contracts.base import ActionRequest
 
-
 # Tabs available in the admin section: (label, route, icon).
 ADMIN_TABS: list[tuple[str, str, str]] = [
     ("Databases", "/admin/databases", ft.Icons.STORAGE),

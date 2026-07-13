@@ -12,12 +12,15 @@ Run with:  flet run games/view.py
 from __future__ import annotations
 
 import asyncio
+
 import flet as ft
 
 from games.contracts import PongState
 from games.engine import PongEngine
 from games.keyboard_adapter import KeyboardAdapter
-from games.mock_neural_adapter import MockNeuralAdapter  # noqa: F401 — swap-in alternative
+from games.mock_neural_adapter import (
+    MockNeuralAdapter,  # noqa: F401 — swap-in alternative
+)
 
 
 def _rect(left, top, width, height, color="white") -> ft.Container:

@@ -1,5 +1,6 @@
 """CacheTester: probe a registered cache adapter for liveness and latency."""
 from unittest.mock import MagicMock
+
 import pytest
 
 from flexkit.contracts.base import ActionRequest, ActionResult

@@ -26,7 +26,6 @@ from flexkit.contracts.base import ActionRequest, PaginatedResult
 from flexkit.database.session import ConnectionRegistry
 from flexkit.services.user_service import UserService
 
-
 router = APIRouter(prefix="/users", tags=["users"])
 
 

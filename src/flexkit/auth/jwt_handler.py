@@ -4,8 +4,12 @@ import uuid as _uuid
 import warnings
 from datetime import datetime, timedelta, timezone
 
-from jose import jwt
-from jose import JWTError  # noqa: F401 — re-exported so callers only import from here
+from jose import (
+    JWTError,  # noqa: F401 — re-exported so callers only import from here
+    jwt,
+)
+
+from flexkit.config.settings import AppConfig as _AppConfig
 
 _DEV_SECRET = "dev-secret-change-me"
 _SECRET_KEY = os.environ.get("JWT_SECRET_KEY", _DEV_SECRET)
@@ -33,7 +37,6 @@ def _check_jwt_secret(key: str, strict: bool) -> None:
 
 
 # Check at module load — strict mode if jwt_strict or api_only
-from flexkit.config.settings import AppConfig as _AppConfig
 _config = _AppConfig()
 _check_jwt_secret(_SECRET_KEY, strict=_config.jwt_strict or _config.api_only)
 

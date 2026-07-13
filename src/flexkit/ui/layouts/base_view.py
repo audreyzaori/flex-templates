@@ -27,7 +27,6 @@ from flexkit.ui.components.dev_nav import DevNav
 from flexkit.ui.components.nav_bar import NavBar
 from flexkit.ui.components.side_bar import SideBar
 
-
 SIDEBAR_ITEMS = [
     ("Home",     "/"),
     ("Login",    "/login"),

@@ -1,9 +1,8 @@
 """SchemaInspector service: inspect database schema metadata via SQLAlchemy reflection."""
 import pytest
-from flexkit.database.session import SessionFactory
-from flexkit.database.base import Base
-from flexkit.services.schema_inspector import SchemaInspector
+
 from flexkit.contracts.base import ActionRequest
+from flexkit.services.schema_inspector import SchemaInspector
 
 
 @pytest.fixture

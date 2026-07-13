@@ -1,7 +1,8 @@
 """Test view — retrieve and display POSTGRES_USER from vault."""
 import flet as ft
-from flexkit.ui.layouts.base_view import BaseView
+
 from flexkit.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class VaultTestView(BaseView):

@@ -1,4 +1,5 @@
 import flet as ft
+
 from flexkit.contracts.base import Event
 from flexkit.core.interfaces import INavigationAdapter
 from flexkit.services.navigation_service import NavigationService

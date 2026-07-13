@@ -1,5 +1,5 @@
 """Unit tests for _HttpSession — HTTPS guard, token lifecycle, header injection."""
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import httpx
 import pytest

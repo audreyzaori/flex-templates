@@ -5,7 +5,6 @@ import flet as ft
 
 from flexkit.contracts.base import ActionRequest
 
-
 MANAGE_TABS: list[tuple[str, str, str]] = [
     ("Users", "/manage/users", ft.Icons.PEOPLE),
     ("Roles", "/manage/roles", ft.Icons.VERIFIED_USER),

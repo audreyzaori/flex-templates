@@ -5,34 +5,33 @@ import flet as ft
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from flexkit.adapters.backend_adapter import ServiceBackendAdapter
+from flexkit.adapters.redis_adapter import RedisAdapter
+from flexkit.api.router_registry import mount_routes
+from flexkit.api.server import BackendServer
 from flexkit.config.settings import AppConfig
 from flexkit.core.events import EventBus, Events
-from flexkit.services.navigation_service import NavigationService
-from flexkit.services.nav import Nav
+from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.email.console_sender import ConsoleSender
+from flexkit.email.smtp_sender import SmtpSender
+from flexkit.middleware.logging import log_requests, setup_logging
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.security.vault import Vault
+from flexkit.security.vault_service import VaultService
+from flexkit.security.vault_store import VaultStore
 from flexkit.services.cache_registry import CacheRegistry
 from flexkit.services.cache_tester import CacheTester
 from flexkit.services.connection_tester import ConnectionTester
-from flexkit.security.vault_service import VaultService
-from flexkit.security.vault_store import VaultStore
-from flexkit.security.vault import Vault
-from flexkit.ui.adapter import FletNavigationAdapter
-from flexkit.ui.router import FletRouter
-from flexkit.ui.error_adapter import FletErrorAdapter
-from flexkit.database.session import ConnectionRegistry, SessionFactory
-from flexkit.adapters.redis_adapter import RedisAdapter
-from flexkit.repositories.user_repository import UserRepository
-from flexkit.api.server import BackendServer
-from flexkit.api.router_registry import mount_routes
-from flexkit.middleware.logging import setup_logging, log_requests
-from flexkit.tasks.scheduler import TaskScheduler
-from flexkit.adapters.backend_adapter import ServiceBackendAdapter
-from flexkit.services.user_service import UserService
+from flexkit.services.nav import Nav
+from flexkit.services.navigation_service import NavigationService
 from flexkit.services.product_service import ProductService
 from flexkit.services.setup_service import SetupService
-from flexkit.database.base import Base
-from flexkit.email.console_sender import ConsoleSender
-from flexkit.email.smtp_sender import SmtpSender
-
+from flexkit.services.user_service import UserService
+from flexkit.tasks.scheduler import TaskScheduler
+from flexkit.ui.adapter import FletNavigationAdapter
+from flexkit.ui.error_adapter import FletErrorAdapter
+from flexkit.ui.router import FletRouter
 
 # Vault key prefix → adapter builder. Adding a new cache type means adding one
 # entry here. The convention is {SERVICE}_URL[_{ID}] + {SERVICE}_PASSWORD[_{ID}].
@@ -149,8 +148,8 @@ def main():
         _sqlite_factory = SessionFactory("sqlite:///./dev.db")
         # Run outstanding Alembic migrations; fall back to create_tables if Alembic fails.
         try:
-            from alembic.config import Config as AlembicConfig
             from alembic import command as alembic_cmd
+            from alembic.config import Config as AlembicConfig
             alembic_cmd.upgrade(AlembicConfig("alembic.ini"), "head")
         except Exception as _alembic_err:
             print(f"Warning: Alembic failed, using create_tables: {_alembic_err}")
@@ -205,8 +204,8 @@ def main():
     scheduler_routes.set_scheduler(scheduler)
     from flexkit.api.routes.auth import set_email_sender as _set_auth_email_sender
     _set_auth_email_sender(email_sender)
-    from flexkit.api.websocket.manager import ConnectionManager
     from flexkit.api.routes import ws as ws_route
+    from flexkit.api.websocket.manager import ConnectionManager
     _ws_manager = ConnectionManager()
     ws_route.set_manager(_ws_manager)
     server = BackendServer(api_app, host=config.api_host, port=config.api_port)
@@ -255,7 +254,8 @@ def main():
 
     try:
         if config.api_only:
-            import signal, threading
+            import signal
+            import threading
             _stop = threading.Event()
             signal.signal(signal.SIGTERM, lambda *_: _stop.set())
             signal.signal(signal.SIGINT, lambda *_: _stop.set())

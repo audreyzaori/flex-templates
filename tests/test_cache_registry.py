@@ -1,5 +1,6 @@
 """CacheRegistry: named store for cache adapter instances (Redis, Memcached, etc.)."""
 from unittest.mock import MagicMock
+
 import pytest
 
 from flexkit.services.cache_registry import CacheRegistry

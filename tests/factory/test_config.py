@@ -7,8 +7,6 @@ Verifies that FrameworkConfig correctly:
 - Maps case-insensitive env vars (APP_TITLE) to snake_case fields (app_title)
 - Loads from .env and .secrets/.env with proper override order
 """
-import os
-import pytest
 from flexkit.factory.config import FrameworkConfig
 
 

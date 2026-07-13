@@ -6,8 +6,8 @@ Swap the adapter in main.py — this file does not change.
 import flet as ft
 
 from flexkit.contracts.base import ActionRequest
-from flexkit.ui.layouts.base_view import BaseView
 from flexkit.ui.components.back_button import BackButton
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class LoginView(BaseView):

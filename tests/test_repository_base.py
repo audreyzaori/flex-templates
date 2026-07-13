@@ -211,8 +211,9 @@ def test_filter_by_ne(db_factory):
 
 
 def test_filter_by_unknown_operator_raises(db_factory):
-    from flexkit.repositories.user_repository import UserRepository
     import pytest
+
+    from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     with pytest.raises(ValueError, match="Unknown filter operator"):
         repo.filter_by(username__fuzzy="alice")

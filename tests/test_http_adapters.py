@@ -1,5 +1,6 @@
 """Integration tests for Http*Adapters against a real FastAPI test app."""
 import pytest
+
 from flexkit.auth.jwt_handler import create_token
 
 

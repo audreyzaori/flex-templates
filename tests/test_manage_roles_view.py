@@ -1,10 +1,8 @@
 """ManageRolesView — role list with create and delete."""
 import flet as ft
-import pytest
 
 from flexkit.views.manage.roles import ManageRolesView
 from tests.conftest import FakePage
-
 
 _FAKE_ROLE_1 = {"id": "r1", "name": "admin", "description": "Administrator"}
 _FAKE_ROLE_2 = {"id": "r2", "name": "viewer", "description": None}

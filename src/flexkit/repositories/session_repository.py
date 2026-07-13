@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from flexkit.repositories.base import AbstractRepository
 from flexkit.models.session import UserSession
+from flexkit.repositories.base import AbstractRepository
 
 
 class SessionRepository(AbstractRepository[UserSession]):

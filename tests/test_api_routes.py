@@ -14,8 +14,8 @@ from sqlalchemy.pool import StaticPool
 from flexkit.api.routes import roles as roles_routes
 from flexkit.api.routes import users as users_routes
 from flexkit.auth.jwt_handler import create_token
-from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
 from tests.conftest import _v1_app
 
 

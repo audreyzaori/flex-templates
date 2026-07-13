@@ -44,7 +44,8 @@ def test_setup_logging_does_not_raise():
 def test_log_requests_middleware_calls_next():
     """Integration: middleware must call the next handler and return its response."""
     import asyncio
-    from unittest.mock import AsyncMock, MagicMock
+    from unittest.mock import MagicMock
+
     from flexkit.middleware.logging import log_requests
 
     fake_request = MagicMock()

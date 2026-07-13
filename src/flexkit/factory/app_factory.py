@@ -21,9 +21,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from flexkit.api.router_registry import mount_routes
 from flexkit.database.session import ConnectionRegistry
+from flexkit.factory.config import FrameworkConfig
 from flexkit.security.bootstrap import run as bootstrap_run
 from flexkit.security.headers import SecurityHeadersMiddleware
-from flexkit.factory.config import FrameworkConfig
 from flexkit.tasks.scheduler import TaskScheduler
 
 

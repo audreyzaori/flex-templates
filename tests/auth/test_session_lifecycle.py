@@ -2,10 +2,8 @@
 End-to-end session lifecycle tests.
 Uses http_factory (in-memory SQLite as 'postgres') + session_enforcement=True.
 """
-import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -13,8 +11,8 @@ from fastapi.testclient import TestClient
 def _auth_app(http_factory):
     """Minimal app with all v1 routes mounted."""
     import flexkit.models  # noqa: F401 — register ORM metadata
-    from flexkit.config.settings import AppConfig
     from flexkit.api.router_registry import mount_routes
+    from flexkit.config.settings import AppConfig
     app = FastAPI()
     config = AppConfig(rate_limit_per_minute=10000, rate_limit_login_per_minute=10000)
     mount_routes(app, config)
@@ -170,10 +168,10 @@ def test_refresh_idle_timeout_returns_401(http_factory, monkeypatch):
     monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
     monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "30")
     import uuid as _uuid
-    from datetime import datetime, timedelta, timezone
+
+    from flexkit.auth.jwt_handler import create_token
     from flexkit.models.user import User
     from flexkit.repositories.session_repository import SessionRepository
-    from flexkit.auth.jwt_handler import create_token
     from flexkit.security.password import hash_password
 
     ph, salt = hash_password("pw")

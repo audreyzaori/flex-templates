@@ -1,8 +1,8 @@
 """FletRouter(views_packages=[...]) — multi-package discovery and override behavior."""
-from tests.conftest import FakePage
 from flexkit.core.events import EventBus
 from flexkit.services.navigation_service import NavigationService
 from flexkit.ui.router import FletRouter
+from tests.conftest import FakePage
 
 
 def _router(packages):

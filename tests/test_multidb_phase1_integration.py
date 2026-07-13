@@ -17,10 +17,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from flexkit.config.settings import AppConfig
-from flexkit.database.session import SessionFactory, ConnectionRegistry
-from flexkit.services.schema_inspector import SchemaInspector
-from flexkit.services.connection_tester import ConnectionTester
 from flexkit.contracts.base import ActionRequest
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.services.connection_tester import ConnectionTester
+from flexkit.services.schema_inspector import SchemaInspector
 
 
 @pytest.fixture(autouse=True)

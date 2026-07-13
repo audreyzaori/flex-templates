@@ -1,4 +1,5 @@
 import flet as ft
+
 from flexkit.ui.components.nav_button import NavButton
 
 

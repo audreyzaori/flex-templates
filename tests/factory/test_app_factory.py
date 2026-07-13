@@ -1,7 +1,7 @@
-import pytest
 from fastapi.testclient import TestClient
-from flexkit.factory.config import FrameworkConfig
+
 from flexkit.factory.app_factory import create_app
+from flexkit.factory.config import FrameworkConfig
 
 
 def _test_config(frontend="html"):
@@ -64,6 +64,6 @@ def test_cleanup_scheduler_not_registered_without_database(monkeypatch):
     )
     app = create_app(config)
     # startup event fires implicitly — verify no scheduler errors
-    client = TestClient(app)
+    TestClient(app)
     # Just verify app creation does not raise
     assert app is not None

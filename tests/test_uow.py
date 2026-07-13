@@ -1,10 +1,7 @@
 """Unit of Work transaction tests."""
-import pytest
-from flexkit.database.uow import UnitOfWork
-from flexkit.models.user import User
-from flexkit.repositories.user_repository import UserRepository
-from flexkit.core.interfaces import StagingService
 from flexkit.contracts.base import ActionRequest
+from flexkit.core.interfaces import StagingService
+from flexkit.repositories.user_repository import UserRepository
 
 
 def test_stage_shows_new_objects(db_factory):
@@ -113,11 +110,11 @@ def test_staging_service_cancel(db_factory):
 
 def test_second_stage_cancels_previous(db_factory):
     service = OrderServiceExample(db_factory)
-    result1 = service.execute(ActionRequest(
+    service.execute(ActionRequest(
         action="stage",
         data={"username": "ivan", "email": "i@ex.com", "password_hash": "h9", "salt": "s9"}
     ))
-    result2 = service.execute(ActionRequest(
+    service.execute(ActionRequest(
         action="stage",
         data={"username": "jane", "email": "j@ex.com", "password_hash": "h10", "salt": "s10"}
     ))

@@ -1,8 +1,5 @@
 """Test run.py entry point setup checks."""
 import os
-import importlib
-from pathlib import Path
-import pytest
 
 
 def test_run_sets_initial_route_when_incomplete(tmp_path, monkeypatch):

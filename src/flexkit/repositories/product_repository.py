@@ -1,4 +1,5 @@
 import uuid
+
 from flexkit.models.product import Product
 from flexkit.repositories.base import AbstractRepository
 

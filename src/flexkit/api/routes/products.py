@@ -19,7 +19,6 @@ from flexkit.contracts.base import ActionRequest, PaginatedResult
 from flexkit.database.session import ConnectionRegistry
 from flexkit.services.product_service import ProductService
 
-
 public_router = APIRouter(prefix="/products", tags=["products"])
 router = APIRouter(prefix="/products", tags=["products"])
 

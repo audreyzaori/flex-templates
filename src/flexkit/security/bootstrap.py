@@ -70,8 +70,8 @@ def seed_admin(config, factory) -> None:
         raise RuntimeError(
             "Bootstrap: set both ADMIN_EMAIL and ADMIN_PASSWORD in .secrets/.env, or neither."
         )
-    from flexkit.security.password import hash_password
     from flexkit.models.user import User
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password(config.admin_password)
     with factory.session() as s:
@@ -117,8 +117,8 @@ def seed_dev_superuser(config, factory) -> None:
         return
     if not config.dev_superuser_email or not config.dev_superuser_password:
         return
-    from flexkit.security.password import hash_password
     from flexkit.models.user import User
+    from flexkit.security.password import hash_password
 
     ph, salt = hash_password(config.dev_superuser_password)
     with factory.session() as s:

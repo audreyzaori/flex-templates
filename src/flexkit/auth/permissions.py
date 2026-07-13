@@ -1,4 +1,5 @@
 import uuid
+
 from fastapi import Depends, HTTPException
 
 from flexkit.auth.dependencies import get_current_user

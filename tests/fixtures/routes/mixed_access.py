@@ -4,6 +4,7 @@ Per-endpoint @roles() decorators are the only protection.
 Not mounted in production — only used by test_roles_inheritance.py.
 """
 from fastapi import APIRouter
+
 from flexkit.auth.roles import roles
 
 # No _REQUIRED_ROLES — module default is absent

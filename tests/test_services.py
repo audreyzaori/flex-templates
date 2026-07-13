@@ -1,6 +1,6 @@
+from flexkit.contracts.base import ActionRequest
 from flexkit.services.role_service import RoleService
 from flexkit.services.user_service import UserService
-from flexkit.contracts.base import ActionRequest
 
 
 def test_role_service_create(db_factory):
@@ -149,9 +149,9 @@ def test_user_service_stage_can_cancel(db_factory):
 
 
 def test_create_with_plain_password_hashes_it(db_factory):
-    from flexkit.services.user_service import UserService
     from flexkit.contracts.base import ActionRequest
     from flexkit.security.password import verify_password
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="create", data={
@@ -165,8 +165,8 @@ def test_create_with_plain_password_hashes_it(db_factory):
 
 
 def test_authenticate_success(db_factory):
-    from flexkit.services.user_service import UserService
     from flexkit.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -181,8 +181,8 @@ def test_authenticate_success(db_factory):
 
 
 def test_authenticate_wrong_password(db_factory):
-    from flexkit.services.user_service import UserService
     from flexkit.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -196,8 +196,8 @@ def test_authenticate_wrong_password(db_factory):
 
 
 def test_authenticate_unknown_user(db_factory):
-    from flexkit.services.user_service import UserService
     from flexkit.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="authenticate", data={
@@ -207,8 +207,8 @@ def test_authenticate_unknown_user(db_factory):
 
 
 def test_authenticate_by_email(db_factory):
-    from flexkit.services.user_service import UserService
     from flexkit.contracts.base import ActionRequest
+    from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
@@ -223,6 +223,7 @@ def test_authenticate_by_email(db_factory):
 
 def test_authenticate_user_wrapper_raises_on_bad_creds(db_factory):
     import pytest
+
     from flexkit.services.user_service import UserService
 
     service = UserService(db_factory)

@@ -1,6 +1,5 @@
 """LoginView — sign-in form."""
 import flet as ft
-import pytest
 
 from flexkit.views.login import LoginView
 from tests.conftest import FakePage

@@ -1,5 +1,6 @@
 """Fernet encryption/decryption for vault secrets."""
 import json
+
 from cryptography.fernet import Fernet, InvalidToken
 
 

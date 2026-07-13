@@ -1,11 +1,11 @@
 """FlexKit — Flet + FastAPI SDK with standardized contracts and DI."""
+from flexkit.config.settings import AppConfig
 from flexkit.contracts.base import ActionRequest, ActionResult, Event
-from flexkit.core.interfaces import IService, SimpleService, StagingService
 from flexkit.core.events import EventBus
+from flexkit.core.interfaces import IService, SimpleService, StagingService
 from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.uow import UnitOfWork
 from flexkit.repositories.base import AbstractRepository
-from flexkit.config.settings import AppConfig
 
 __version__ = "3.0.0"
 

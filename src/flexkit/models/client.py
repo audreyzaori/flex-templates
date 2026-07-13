@@ -1,6 +1,8 @@
 import uuid
+
 from sqlalchemy import Boolean, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
+
 from flexkit.database.base import Base
 from flexkit.models.mixins import AuditMixin
 

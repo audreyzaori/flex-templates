@@ -1,11 +1,12 @@
 """Tests for ConnectionManager and the /ws WebSocket endpoint."""
 import asyncio
-import pytest
 import uuid
+
+import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-from flexkit.auth.jwt_handler import create_token
 
+from flexkit.auth.jwt_handler import create_token
 
 # ── ConnectionManager unit tests (mock WebSocket, no HTTP server needed) ─────
 
@@ -93,8 +94,9 @@ def test_manager_broadcast_prunes_empty_room_from_rooms(manager):
 def ws_app():
     """Minimal FastAPI app with only the ws_router mounted — fast, isolated."""
     from fastapi import FastAPI
-    from flexkit.api.websocket.manager import ConnectionManager
+
     import flexkit.api.routes.ws as ws_module
+    from flexkit.api.websocket.manager import ConnectionManager
 
     manager = ConnectionManager()
     ws_module.set_manager(manager)

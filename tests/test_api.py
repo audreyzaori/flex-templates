@@ -14,10 +14,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from flexkit.api.routes import users as users_routes
-from tests.conftest import _v1_app
-from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.repositories.user_repository import UserRepository
+from tests.conftest import _v1_app
 
 
 def _shared_memory_factory() -> SessionFactory:

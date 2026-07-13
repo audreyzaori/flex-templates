@@ -1,6 +1,8 @@
 from contextlib import contextmanager
+
+from sqlalchemy import event as sa_event
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
-from sqlalchemy import inspect as sa_inspect, event as sa_event
 
 
 class _SessionProxy:

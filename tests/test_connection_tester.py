@@ -5,6 +5,7 @@ Actions:
     - test(data: {name}) → {alive, latency_ms, error}
 """
 from unittest.mock import Mock
+
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 

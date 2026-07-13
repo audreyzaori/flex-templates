@@ -1,4 +1,7 @@
+from unittest.mock import MagicMock, patch
+
 from flexkit.email.console_sender import ConsoleSender
+from flexkit.email.smtp_sender import SmtpSender
 
 
 def test_console_sender_prints_to_stdout(capsys):
@@ -13,10 +16,6 @@ def test_console_sender_prints_to_stdout(capsys):
 def test_console_sender_implements_interface():
     from flexkit.core.interfaces import IEmailSender
     assert isinstance(ConsoleSender(), IEmailSender)
-
-
-from unittest.mock import MagicMock, patch
-from flexkit.email.smtp_sender import SmtpSender
 
 
 def _mock_config(port=587):

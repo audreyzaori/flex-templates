@@ -9,6 +9,7 @@ needed for clean shutdown during dev/tests.
 from __future__ import annotations
 
 import threading
+
 import uvicorn
 from fastapi import FastAPI
 

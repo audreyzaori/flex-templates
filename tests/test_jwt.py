@@ -28,8 +28,9 @@ def test_two_tokens_for_same_payload_differ():
 
 def test_check_jwt_secret_dev_key_non_strict_warns():
     """Dev secret in non-strict mode emits a warning, does not exit."""
-    from flexkit.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
     import warnings
+
+    from flexkit.auth.jwt_handler import _DEV_SECRET, _check_jwt_secret
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         _check_jwt_secret(_DEV_SECRET, strict=False)
@@ -39,8 +40,9 @@ def test_check_jwt_secret_dev_key_non_strict_warns():
 
 def test_check_jwt_secret_real_key_no_warning():
     """A real (non-dev) key in non-strict mode emits no warning."""
-    from flexkit.auth.jwt_handler import _check_jwt_secret
     import warnings
+
+    from flexkit.auth.jwt_handler import _check_jwt_secret
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         _check_jwt_secret("some-real-production-secret-key", strict=False)
@@ -49,8 +51,9 @@ def test_check_jwt_secret_real_key_no_warning():
 
 def test_check_jwt_secret_dev_key_strict_exits():
     """Dev secret in strict mode calls sys.exit(1)."""
-    from flexkit.auth.jwt_handler import _check_jwt_secret, _DEV_SECRET
     import pytest
+
+    from flexkit.auth.jwt_handler import _DEV_SECRET, _check_jwt_secret
     with pytest.raises(SystemExit) as exc_info:
         _check_jwt_secret(_DEV_SECRET, strict=True)
     assert exc_info.value.code == 1

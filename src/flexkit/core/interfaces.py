@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from flexkit.contracts.base import ActionRequest, ActionResult
 
 

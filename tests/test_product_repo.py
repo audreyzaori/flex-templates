@@ -1,5 +1,7 @@
 from decimal import Decimal
+
 import pytest
+
 from flexkit.models.product import Product
 from flexkit.repositories.product_repository import ProductRepository
 

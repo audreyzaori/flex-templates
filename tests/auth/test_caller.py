@@ -3,7 +3,6 @@ from fastapi import HTTPException
 
 from flexkit.auth.caller import Caller, GuestCaller
 
-
 # ── Caller: properties ──────────────────────────────────────────────────────
 
 def test_caller_id():

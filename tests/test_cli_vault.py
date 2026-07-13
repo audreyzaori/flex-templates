@@ -1,14 +1,13 @@
 # tests/test_cli_vault.py
 from pathlib import Path
-import pytest
 
 
 def _bootstrap_vault(vault_path: str, env_path: str) -> str:
     """Create a fresh vault and return the generated master key."""
+    from flexkit.contracts.base import ActionRequest
     from flexkit.security.crypto import generate_key
     from flexkit.security.vault_service import VaultService
     from flexkit.security.vault_store import VaultStore
-    from flexkit.contracts.base import ActionRequest
 
     master_key = generate_key()
     Path(env_path).parent.mkdir(parents=True, exist_ok=True)

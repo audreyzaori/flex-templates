@@ -1,12 +1,12 @@
-import uuid
 import pytest
 from sqlalchemy import inspect as sa_inspect
+
+from flexkit.models.api_key import ApiKey
 from flexkit.models.client import Client
 from flexkit.models.permission import Permission
-from flexkit.models.user_permission import UserPermission
 from flexkit.models.session import UserSession
-from flexkit.models.api_key import ApiKey
 from flexkit.models.user import User
+from flexkit.models.user_permission import UserPermission
 
 
 def test_client_columns():
@@ -20,11 +20,9 @@ def test_permission_columns():
 
 
 def test_user_permission_unique_constraint(db_factory):
-    from flexkit.models.user import User
     from flexkit.models.permission import Permission
-    from flexkit.models.user_permission import UserPermission
+    from flexkit.models.user import User
     from flexkit.security.password import hash_password
-    import uuid
 
     with db_factory.session() as s:
         ph, salt = hash_password("pw")

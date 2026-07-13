@@ -24,14 +24,15 @@ except Exception:
     pass  # file missing or dotenv unavailable — warning will still fire
 
 import pytest
+from sqlalchemy.pool import StaticPool
 
+import flexkit.models  # noqa: F401 — ensures all ORM models are registered in Base.metadata
 from flexkit.core.events import EventBus
+from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.repositories.user_repository import UserRepository
 from flexkit.services.navigation_service import NavigationService
 from flexkit.ui.router import FletRouter
-from flexkit.database.session import SessionFactory, ConnectionRegistry
-from flexkit.database.base import Base
-import flexkit.models  # noqa: F401 — ensures all ORM models are registered in Base.metadata
-from flexkit.repositories.user_repository import UserRepository
 
 
 class FakePage:
@@ -92,8 +93,6 @@ def user_repo(db_factory):
 
 # ── HTTP adapter test infrastructure ─────────────────────────────────────────
 
-from sqlalchemy.pool import StaticPool
-
 
 def _http_mem_factory() -> SessionFactory:
     """In-memory SQLite that keeps one connection alive (for HTTP adapter tests)."""
@@ -129,7 +128,7 @@ def _v1_app(*routers):
     rate limiting or auth enforcement. Preserves /v1/... URL patterns after
     route modules dropped their /v1 prefix.
     """
-    from fastapi import FastAPI, APIRouter
+    from fastapi import APIRouter, FastAPI
     v1 = APIRouter(prefix="/v1")
     for r in routers:
         v1.include_router(r)
@@ -143,9 +142,15 @@ def http_app(http_factory):
     """FastAPI app with all v1 routes — used by http_backend fixture."""
     from flexkit.api.routes import (
         auth as auth_routes,
-        users as users_routes,
+    )
+    from flexkit.api.routes import (
         roles as roles_routes,
+    )
+    from flexkit.api.routes import (
         scheduler as scheduler_routes,
+    )
+    from flexkit.api.routes import (
+        users as users_routes,
     )
     return _v1_app(
         auth_routes.router,
@@ -159,6 +164,7 @@ def http_app(http_factory):
 def http_backend(http_app):
     """HttpBackendAdapter wired to the in-memory test FastAPI app."""
     from fastapi.testclient import TestClient
+
     from flexkit.adapters.http_backend_adapter import HttpBackendAdapter
     client = TestClient(http_app)
     return HttpBackendAdapter(base_url="http://testserver", _client=client)

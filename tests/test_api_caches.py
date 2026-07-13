@@ -5,9 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from flexkit.api.routes import caches as caches_routes
-from tests.conftest import _v1_app
 from flexkit.contracts.base import ActionResult
 from flexkit.services.cache_registry import CacheRegistry
+from tests.conftest import _v1_app
 
 
 @pytest.fixture(autouse=True)

@@ -10,8 +10,8 @@ Run from the project root:
     python scripts/seed_dev.py
 """
 
-import sys
 import os
+import sys
 import uuid
 from decimal import Decimal
 from pathlib import Path
@@ -20,18 +20,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # Apply Alembic migrations before touching the DB
-from alembic.config import Config as AlembicConfig
 from alembic import command as alembic_cmd
+from alembic.config import Config as AlembicConfig
+
 try:
     alembic_cmd.upgrade(AlembicConfig("alembic.ini"), "head")
     print("Migrations applied")
 except Exception as e:
     print(f"  Alembic skipped ({e}), continuing...")
 
-from flexkit.database.session import SessionFactory, ConnectionRegistry
+from flexkit.database.session import ConnectionRegistry
+from flexkit.repositories.product_repository import ProductRepository
 from flexkit.repositories.role_repository import RoleRepository
 from flexkit.repositories.user_repository import UserRepository
-from flexkit.repositories.product_repository import ProductRepository
 from flexkit.security.password import hash_password
 
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")

@@ -5,13 +5,11 @@ The engine is pure step-logic, so we can drive it deterministically. The
 LEGO test proves that a different adapter (mock neural) drives the same
 engine and produces a sensible state — no engine or view code changes.
 """
-import pytest
 
 from games.contracts import PongInput, PongState
 from games.engine import PongEngine
 from games.keyboard_adapter import KeyboardAdapter
 from games.mock_neural_adapter import MockNeuralAdapter
-
 
 # ── Engine: paddle motion ──────────────────────────────────────────────────
 

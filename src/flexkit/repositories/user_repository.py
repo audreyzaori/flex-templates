@@ -1,8 +1,8 @@
 import uuid
 
-from flexkit.repositories.base import AbstractRepository
-from flexkit.models.user import User
 from flexkit.models.role import Role
+from flexkit.models.user import User
+from flexkit.repositories.base import AbstractRepository
 
 
 class UserRepository(AbstractRepository[User]):

@@ -19,16 +19,16 @@ from __future__ import annotations
 
 import httpx
 
-from flexkit.adapters.backend_adapter import IBackendAdapter
 from flexkit.adapters.auth_adapter import IAuthAdapter
-from flexkit.adapters.users_adapter import IUserAdapter
-from flexkit.adapters.roles_adapter import IRoleAdapter
-from flexkit.adapters.scheduler_adapter import ISchedulerAdapter
-from flexkit.adapters.http_session import _HttpSession
+from flexkit.adapters.backend_adapter import IBackendAdapter
 from flexkit.adapters.http_auth_adapter import HttpAuthAdapter
-from flexkit.adapters.http_users_adapter import HttpUserAdapter
 from flexkit.adapters.http_roles_adapter import HttpRoleAdapter
 from flexkit.adapters.http_scheduler_adapter import HttpSchedulerAdapter
+from flexkit.adapters.http_session import _HttpSession
+from flexkit.adapters.http_users_adapter import HttpUserAdapter
+from flexkit.adapters.roles_adapter import IRoleAdapter
+from flexkit.adapters.scheduler_adapter import ISchedulerAdapter
+from flexkit.adapters.users_adapter import IUserAdapter
 
 
 class HttpBackendAdapter(IBackendAdapter):

@@ -5,11 +5,12 @@ from sqlalchemy.exc import IntegrityError
 from flexkit.contracts.base import ActionRequest
 from flexkit.core.interfaces import StagingService
 from flexkit.database.session import SessionFactory
-from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
+from flexkit.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from flexkit.repositories.role_repository import RoleRepository
 from flexkit.repositories.user_repository import UserRepository
 from flexkit.security.password import hash_password, verify_password
-
 
 _USER_LIST_FIELDS = frozenset({"id", "username", "email", "status", "is_active", "roles"})
 

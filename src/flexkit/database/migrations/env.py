@@ -1,19 +1,20 @@
 import os
 from logging.config import fileConfig
-from sqlalchemy import create_engine, pool
-from alembic import context
 
-from flexkit.database.base import Base
+from alembic import context
+from sqlalchemy import create_engine, pool
+
+import flexkit.models.api_key  # noqa: F401 — registers ApiKey on Base.metadata
 import flexkit.models.client  # noqa: F401 — registers Client on Base.metadata
+import flexkit.models.password_reset_token  # noqa: F401 — registers PasswordResetToken
 import flexkit.models.permission  # noqa: F401 — registers Permission on Base.metadata
-import flexkit.models.user  # noqa: F401 — registers User on Base.metadata
+import flexkit.models.product  # noqa: F401 — registers Product on Base.metadata
 import flexkit.models.role  # noqa: F401 — registers Role on Base.metadata
 import flexkit.models.role_permission  # noqa: F401 — registers role_permissions on Base.metadata
-import flexkit.models.password_reset_token  # noqa: F401 — registers PasswordResetToken
-import flexkit.models.product  # noqa: F401 — registers Product on Base.metadata
-import flexkit.models.user_permission  # noqa: F401 — registers UserPermission on Base.metadata
 import flexkit.models.session  # noqa: F401 — registers UserSession on Base.metadata
-import flexkit.models.api_key  # noqa: F401 — registers ApiKey on Base.metadata
+import flexkit.models.user  # noqa: F401 — registers User on Base.metadata
+import flexkit.models.user_permission  # noqa: F401 — registers UserPermission on Base.metadata
+from flexkit.database.base import Base
 
 config = context.config
 

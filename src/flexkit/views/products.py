@@ -1,9 +1,9 @@
 import flet as ft
 
 from flexkit.contracts.base import ActionRequest
-from flexkit.ui.layouts.base_view import BaseView
 from flexkit.ui.components.card import Card
 from flexkit.ui.components.nav_button import NavButton
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class ProductsView(BaseView):

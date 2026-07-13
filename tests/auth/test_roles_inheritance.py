@@ -25,7 +25,6 @@ from flexkit.api.v1 import make_v1_router
 from flexkit.auth.jwt_handler import create_token
 from flexkit.config.settings import AppConfig
 
-
 # ── Token helpers ─────────────────────────────────────────────────────────────
 
 def _token(*role_names: str) -> str:

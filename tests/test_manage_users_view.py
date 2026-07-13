@@ -1,10 +1,8 @@
 """ManageUsersView — paginated user list with create and delete."""
 import flet as ft
-import pytest
 
 from flexkit.views.manage.users import ManageUsersView
 from tests.conftest import FakePage
-
 
 _FAKE_USER_1 = {"id": "u1", "username": "alice", "email": "alice@test.com", "roles": ["admin"]}
 _FAKE_USER_2 = {"id": "u2", "username": "bob", "email": "bob@test.com", "roles": []}

@@ -1,11 +1,10 @@
 """
 Repository CRUD tests. Uses in-memory SQLite from conftest fixtures.
 """
-import pytest
 from flexkit.database.query import safe_query
 from flexkit.models.user import User
-from flexkit.repositories.user_repository import UserRepository
 from flexkit.repositories.role_repository import RoleRepository
+from flexkit.repositories.user_repository import UserRepository
 
 
 def test_create_user(user_repo):
@@ -188,7 +187,7 @@ def test_user_repository_list_by_role(db_factory):
     role_repo = RoleRepository(db_factory)
 
     user1 = user_repo.create({"username": "alice", "email": "alice@example.com", "password_hash": "hash", "salt": "salt"})
-    user2 = user_repo.create({"username": "bob", "email": "bob@example.com", "password_hash": "hash", "salt": "salt"})
+    user_repo.create({"username": "bob", "email": "bob@example.com", "password_hash": "hash", "salt": "salt"})
     admin_role = role_repo.create({"name": "admin", "description": "Admin"})
 
     user_repo.add_role(user1.id, admin_role.id)

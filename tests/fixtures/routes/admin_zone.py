@@ -4,6 +4,7 @@ Demonstrates _REQUIRED_ROLES inheritance and per-endpoint @roles() overrides.
 Not mounted in production — only used by test_roles_inheritance.py.
 """
 from fastapi import APIRouter
+
 from flexkit.auth.roles import roles
 
 _REQUIRED_ROLES = ["admin"]

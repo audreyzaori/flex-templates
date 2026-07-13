@@ -4,7 +4,7 @@ from pathlib import Path
 
 from flexkit.contracts.base import ActionRequest, ActionResult
 from flexkit.core.interfaces import IService
-from flexkit.security.crypto import encrypt, decrypt, generate_key
+from flexkit.security.crypto import decrypt, encrypt, generate_key
 from flexkit.security.vault_store import VaultStore
 
 

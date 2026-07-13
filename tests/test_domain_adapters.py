@@ -1,12 +1,13 @@
 """Domain adapter unit tests — each adapter tested in isolation."""
 import uuid
+
 import pytest
 
 from flexkit.adapters.auth_adapter import ServiceAuthAdapter
-from flexkit.adapters.users_adapter import ServiceUserAdapter
+from flexkit.adapters.backend_adapter import ServiceBackendAdapter
 from flexkit.adapters.roles_adapter import ServiceRoleAdapter
 from flexkit.adapters.scheduler_adapter import ServiceSchedulerAdapter
-from flexkit.adapters.backend_adapter import ServiceBackendAdapter
+from flexkit.adapters.users_adapter import ServiceUserAdapter
 from flexkit.services.user_service import UserService
 from flexkit.tasks.scheduler import TaskScheduler
 

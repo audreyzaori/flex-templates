@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import flet as ft
 
-
 _STATE_COLORS = {
     "alive":   (ft.Colors.GREEN_400,  ft.Colors.GREEN_900),
     "down":    (ft.Colors.RED_400,    ft.Colors.RED_900),

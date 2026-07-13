@@ -4,7 +4,9 @@ Tests for AppConfig settings loading from environment variables.
 Ensures DATABASE_* env vars are correctly loaded into the databases dict.
 """
 import os
+
 import pytest
+
 from flexkit.config.settings import AppConfig
 
 

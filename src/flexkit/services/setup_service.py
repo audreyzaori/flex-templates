@@ -4,7 +4,7 @@ from __future__ import annotations
 import secrets as _secrets_mod
 from pathlib import Path
 
-from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.contracts.base import ActionRequest
 from flexkit.core.interfaces import SimpleService
 
 

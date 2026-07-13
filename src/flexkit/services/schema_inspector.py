@@ -1,4 +1,5 @@
 from sqlalchemy import inspect
+
 from flexkit.core.interfaces import SimpleService
 from flexkit.database.session import SessionFactory
 

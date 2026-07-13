@@ -9,9 +9,9 @@ dedicated tests — read these for the authoritative behaviour spec.
 import pytest
 
 from flexkit.database.session import (
+    _CONNECT_TIMEOUT_SECONDS,
     ConnectionRegistry,
     SessionFactory,
-    _CONNECT_TIMEOUT_SECONDS,
     _engine_kwargs,
 )
 

@@ -1,6 +1,5 @@
 """ProtectedView — auth guard base class tests."""
 import flet as ft
-import pytest
 
 from flexkit.ui.layouts.protected_view import ProtectedView
 from tests.conftest import FakePage

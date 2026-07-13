@@ -1,4 +1,5 @@
 from sqlalchemy import Column, ForeignKey, Table, Uuid
+
 from flexkit.database.base import Base
 
 role_permissions = Table(

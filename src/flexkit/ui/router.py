@@ -3,11 +3,12 @@ import importlib.util
 import re
 from types import ModuleType
 from typing import Callable
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import parse_qs, urlparse
+
 import flet as ft
 
-from flexkit.services.navigation_service import NavigationService
 from flexkit.contracts.base import ActionRequest
+from flexkit.services.navigation_service import NavigationService
 
 
 class FletRouter:

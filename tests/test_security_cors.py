@@ -7,10 +7,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from flexkit.database.session import ConnectionRegistry, SessionFactory
-from flexkit.database.base import Base
-from flexkit.config.settings import AppConfig
 from flexkit.api.router_registry import mount_routes
+from flexkit.config.settings import AppConfig
+from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry, SessionFactory
 
 _ALLOWED = "http://localhost:3000"
 _BLOCKED = "https://evil.com"

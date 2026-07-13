@@ -10,7 +10,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from flexkit.api.routes import auth as auth_routes
-from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
 from flexkit.repositories.user_repository import UserRepository
 from flexkit.security.password import hash_password
 from tests.conftest import _v1_app

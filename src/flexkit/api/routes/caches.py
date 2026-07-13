@@ -22,7 +22,6 @@ from flexkit.contracts.base import ActionRequest
 from flexkit.services.cache_registry import CacheRegistry
 from flexkit.services.cache_tester import CacheTester
 
-
 router = APIRouter(prefix="/caches", tags=["caches"])
 
 _tester = CacheTester()

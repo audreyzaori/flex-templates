@@ -1,5 +1,6 @@
 """Unit tests for ServiceBackendAdapter (coordinator)."""
 import uuid
+
 import pytest
 
 from flexkit.adapters.backend_adapter import ServiceBackendAdapter

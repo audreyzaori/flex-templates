@@ -14,12 +14,10 @@ Verifies security boundaries hold under adversarial or edge-case conditions:
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from flexkit.security.headers import SecurityHeadersMiddleware
-
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -30,8 +28,8 @@ def _secure_app_minimal(http_factory):
     create_app()/ConnectionRegistry double-registration conflicts.
     """
     import flexkit.models  # noqa: F401 — register ORM metadata
-    from flexkit.config.settings import AppConfig
     from flexkit.api.router_registry import mount_routes
+    from flexkit.config.settings import AppConfig
 
     app = FastAPI()
     app.add_middleware(SecurityHeadersMiddleware)
@@ -102,11 +100,10 @@ def test_security_headers_on_403_forbidden(http_factory):
 def test_deny_override_blocks_role_permission(http_factory):
     """A UserPermission(granted=False) override must remove a permission the user
     would otherwise inherit from their role."""
-    from flexkit.models.user import User
-    from flexkit.models.role import Role
     from flexkit.models.permission import Permission
+    from flexkit.models.role import Role
     from flexkit.models.role_permission import role_permissions
-    from flexkit.models.user import user_roles
+    from flexkit.models.user import User, user_roles
     from flexkit.repositories.permission_repository import PermissionRepository
     from flexkit.security.password import hash_password
 
@@ -202,6 +199,7 @@ def test_inactive_api_key_not_verified(db_factory):
     """verify_key must return None for an inactive API key even when the raw key
     is cryptographically correct."""
     import bcrypt
+
     from flexkit.models.api_key import ApiKey
     from flexkit.models.user import User
     from flexkit.repositories.api_key_repository import ApiKeyRepository
@@ -257,8 +255,8 @@ def test_new_user_is_not_superuser(db_factory):
 def test_grant_override_without_role_grants_permission(http_factory):
     """A UserPermission(granted=True) override must grant the permission even when
     the user belongs to no roles at all."""
-    from flexkit.models.user import User
     from flexkit.models.permission import Permission
+    from flexkit.models.user import User
     from flexkit.repositories.permission_repository import PermissionRepository
     from flexkit.security.password import hash_password
 

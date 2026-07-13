@@ -4,7 +4,6 @@ from flexkit.core.interfaces import SimpleService
 from flexkit.database.session import SessionFactory
 from flexkit.repositories.product_repository import ProductRepository
 
-
 _PRODUCT_LIST_FIELDS = frozenset({"id", "name", "price", "stock_qty", "is_active"})
 
 

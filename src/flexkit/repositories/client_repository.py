@@ -1,5 +1,5 @@
-from flexkit.repositories.base import AbstractRepository
 from flexkit.models.client import Client
+from flexkit.repositories.base import AbstractRepository
 
 
 class ClientRepository(AbstractRepository[Client]):
@@ -12,5 +12,5 @@ class ClientRepository(AbstractRepository[Client]):
 
     def get_active(self) -> list[dict]:
         with self._factory.session() as s:
-            rows = s.query(Client).filter(Client.is_active == True).all()
+            rows = s.query(Client).filter(Client.is_active).all()
             return [self._serialize(r) for r in rows]

@@ -6,9 +6,6 @@ Also tests the updated create_session(meta=...) signature.
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _make_user(factory, username, email):

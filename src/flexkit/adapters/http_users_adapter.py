@@ -1,8 +1,8 @@
 """HTTP implementation of IUserAdapter."""
 from __future__ import annotations
 
-from flexkit.adapters.users_adapter import IUserAdapter
 from flexkit.adapters.http_session import _HttpSession
+from flexkit.adapters.users_adapter import IUserAdapter
 
 
 class HttpUserAdapter(IUserAdapter):

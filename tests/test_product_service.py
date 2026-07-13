@@ -1,6 +1,7 @@
 import uuid
+
 import pytest
-from decimal import Decimal
+
 from flexkit.services.product_service import ProductService
 
 

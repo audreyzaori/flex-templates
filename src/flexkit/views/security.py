@@ -1,8 +1,9 @@
 """Security view — password manager for encrypted vault."""
 import flet as ft
-from flexkit.ui.layouts.protected_view import ProtectedView
-from flexkit.ui.components.copy_button import CopyButton
+
 from flexkit.contracts.base import ActionRequest
+from flexkit.ui.components.copy_button import CopyButton
+from flexkit.ui.layouts.protected_view import ProtectedView
 
 
 class SecurityView(ProtectedView):

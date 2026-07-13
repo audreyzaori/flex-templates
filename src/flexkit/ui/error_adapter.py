@@ -1,4 +1,5 @@
 import flet as ft
+
 from flexkit.core.interfaces import IErrorAdapter
 
 

@@ -7,8 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from flexkit.database.base import Base
 
 if TYPE_CHECKING:
-    from flexkit.models.user import User
     from flexkit.models.permission import Permission
+    from flexkit.models.user import User
 
 
 class Role(Base):

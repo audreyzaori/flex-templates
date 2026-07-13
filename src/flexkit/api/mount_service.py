@@ -23,7 +23,6 @@ from fastapi import APIRouter, Body
 from flexkit.contracts.base import ActionRequest
 from flexkit.core.interfaces import SimpleService
 
-
 _SKIP = {"execute", "stage", "confirm", "cancel"}
 
 

@@ -10,6 +10,7 @@ Usage in standalone scripts:
     print(vault.get("POSTGRES_USER"))
 """
 import os
+
 from flexkit.contracts.base import ActionRequest
 from flexkit.security.vault_service import VaultService
 from flexkit.security.vault_store import VaultStore

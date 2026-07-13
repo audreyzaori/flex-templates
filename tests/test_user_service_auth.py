@@ -1,13 +1,9 @@
-import uuid
-from datetime import datetime, timezone, timedelta
 
 import pytest
 
-from flexkit.models.password_reset_token import PasswordResetToken
-from flexkit.repositories.user_repository import UserRepository
-from flexkit.repositories.password_reset_token_repository import PasswordResetTokenRepository
-from flexkit.services.user_service import UserService
 from flexkit.contracts.base import ActionRequest
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.services.user_service import UserService
 
 
 class _CaptureSender:

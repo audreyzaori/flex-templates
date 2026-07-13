@@ -1,10 +1,8 @@
 """AdminSchedulerView — read-only scheduler inspector."""
 import flet as ft
-import pytest
 
 from flexkit.views.admin.scheduler import AdminSchedulerView
 from tests.conftest import FakePage
-
 
 _FAKE_JOB = {
     "id": "job_heartbeat",
