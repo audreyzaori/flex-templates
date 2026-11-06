@@ -156,3 +156,13 @@ Every API operation is one of three types. Choose before writing a route:
 | Approval-required | Bulk ops, irreversible | `POST /users/bulk-delete/request -> approve -> confirm` |
 
 See `docs/reference/DECISION_TREES.md` for the full decision logic.
+
+## Brain — Shared Cross-Project Context
+
+This project also has an entry in `E:\QuantumWolf\Brain\projects\flex-templates\`
+(`why.md` / `workflow.md`), the shared memory store for all
+`E:\QuantumWolf` projects. **Depended on by:** CardsAgainstHumanity
+(built on this monolith framework). Update Brain's entry as you learn
+things about this project that would help an agent working in a
+*different*, dependent project — detail specific to this codebase stays
+here and in `docs/`.
