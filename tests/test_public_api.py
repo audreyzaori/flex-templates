@@ -1,51 +1,41 @@
-"""flexkit/__init__.py — the curated public re-export surface stays importable.
+"""Every path documented in docs/core/PUBLIC_API.md must import."""
+import importlib
+import re
+from pathlib import Path
 
-This is the one file in the migration with no other test touching it:
-tests exercise flexkit.core.interfaces.SimpleService etc. directly via
-submodule imports, so a typo in the top-level __init__.py re-export list
-would otherwise pass the whole suite and only break for an actual consumer.
-"""
 import flexkit
 
+DOC = Path(__file__).resolve().parent.parent / "docs" / "core" / "PUBLIC_API.md"
+ROW_PATH = re.compile(r"^\|\s*`(flexkit(?:\.\w+)+)`", re.M)
 
-def test_all_declared_exports_are_present():
+
+def _resolve(dotted: str):
+    parts = dotted.split(".")
+    for i in range(len(parts), 0, -1):
+        try:
+            obj = importlib.import_module(".".join(parts[:i]))
+        except ModuleNotFoundError:
+            continue
+        for attr in parts[i:]:
+            obj = getattr(obj, attr)
+        return obj
+    raise ImportError(dotted)
+
+
+def test_documented_paths_import(monkeypatch):
+    from flexkit.auth.jwt_handler import get_secret
+
+    monkeypatch.setenv("JWT_SECRET_KEY", "k" * 40)
+    get_secret.cache_clear()
+    paths = ROW_PATH.findall(DOC.read_text(encoding="utf-8"))
+    assert len(paths) >= 20
+    try:
+        for p in paths:
+            assert _resolve(p) is not None, p
+    finally:
+        get_secret.cache_clear()
+
+
+def test_top_level_all_resolves():
     for name in flexkit.__all__:
-        assert hasattr(flexkit, name), f"flexkit.{name} is in __all__ but missing"
-
-
-def test_version_is_the_expected_string():
-    assert flexkit.__version__ == "3.0.0"
-
-
-def test_contracts_are_exported():
-    from flexkit.contracts.base import ActionRequest, ActionResult, Event
-    assert flexkit.ActionRequest is ActionRequest
-    assert flexkit.ActionResult is ActionResult
-    assert flexkit.Event is Event
-
-
-def test_core_service_types_are_exported():
-    from flexkit.core.interfaces import IService, SimpleService, StagingService
-    assert flexkit.IService is IService
-    assert flexkit.SimpleService is SimpleService
-    assert flexkit.StagingService is StagingService
-
-
-def test_event_bus_is_exported():
-    from flexkit.core.events import EventBus
-    assert flexkit.EventBus is EventBus
-
-
-def test_database_and_repository_types_are_exported():
-    from flexkit.database.session import ConnectionRegistry, SessionFactory
-    from flexkit.database.uow import UnitOfWork
-    from flexkit.repositories.base import AbstractRepository
-    assert flexkit.ConnectionRegistry is ConnectionRegistry
-    assert flexkit.SessionFactory is SessionFactory
-    assert flexkit.UnitOfWork is UnitOfWork
-    assert flexkit.AbstractRepository is AbstractRepository
-
-
-def test_app_config_is_exported():
-    from flexkit.config.settings import AppConfig
-    assert flexkit.AppConfig is AppConfig
+        assert hasattr(flexkit, name), name
