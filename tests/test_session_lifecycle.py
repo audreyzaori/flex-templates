@@ -169,3 +169,40 @@ def test_cleanup_keeps_live_refresh_sessions(http_factory):
     from flexkit.models.session import UserSession
     with http_factory.session() as s:
         assert [r.jti for r in s.query(UserSession).all()] == [live]
+
+
+def _rotation_fixture(factory):
+    from flexkit.repositories.session_repository import SessionRepository
+    repo = SessionRepository(factory)
+    uid = _user(factory)
+    access, rjti = str(uuid.uuid4()), str(uuid.uuid4())
+    later = datetime.now(timezone.utc) + timedelta(days=1)
+    repo.create_session(uid, access, later, meta={"refresh_jti": rjti}, refresh_expires_at=later)
+    return repo, access, rjti, later
+
+
+def test_update_access_twice_with_same_old_jti_revokes(http_factory):
+    repo, access, rjti, later = _rotation_fixture(http_factory)
+    new1, new2 = str(uuid.uuid4()), str(uuid.uuid4())
+    assert repo.update_access(rjti, new1, later, str(uuid.uuid4()), later) is True
+    assert repo.update_access(rjti, new2, later, str(uuid.uuid4()), later) is False
+    assert repo.is_revoked(new1)  # whole session revoked
+
+
+def test_update_access_lost_race_revokes(http_factory, monkeypatch):
+    """A concurrent rotation landing between read and write makes the CAS fail."""
+    from flexkit.models.session import UserSession
+    from flexkit.repositories.session_repository import SessionRepository
+    repo, access, rjti, later = _rotation_fixture(http_factory)
+    winner = str(uuid.uuid4())
+    real = SessionRepository._live_by_refresh
+
+    def read_then_race(s, jti):
+        row = real(s, jti)
+        with http_factory.session() as other:  # simulated concurrent winner commits first
+            other.query(UserSession).filter(UserSession.jti == access).update({"jti": winner})
+        return row
+
+    monkeypatch.setattr(SessionRepository, "_live_by_refresh", staticmethod(read_then_race))
+    assert repo.update_access(rjti, str(uuid.uuid4()), later, str(uuid.uuid4()), later) is False
+    assert repo.is_revoked(winner)

@@ -54,6 +54,9 @@ async def ws_endpoint(
     except JWTError:
         await ws.close(code=4001)
         return
+    if claims.get("type", "access") != "access":  # missing type = legacy access token
+        await ws.close(code=4001)
+        return
 
     user = {"id": claims["sub"], "roles": claims.get("roles", [])}
 

@@ -122,6 +122,15 @@ def test_ws_rejects_invalid_token(ws_app):
     assert exc_info.value.code == 4001
 
 
+def test_ws_rejects_refresh_token(ws_app):
+    client = TestClient(ws_app)
+    token = create_token({"sub": "user-123"}, token_type="refresh")
+    with pytest.raises(WebSocketDisconnect) as exc_info:
+        with client.websocket_connect(f"/ws/room1?token={token}") as ws:
+            ws.receive_json()
+    assert exc_info.value.code == 4001
+
+
 def test_ws_connect_joins_room(ws_app):
     client = TestClient(ws_app)
     token = create_token({"sub": "user-123", "roles": ["player"]})

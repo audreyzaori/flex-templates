@@ -99,16 +99,38 @@ class SessionRepository(AbstractRepository[UserSession]):
                 self._revoke_if_rotated(s, old_refresh_jti)
                 return False
             meta = session.meta or {}
-            session.jti = new_jti
-            session.expires_at = new_expires_at
-            session.refresh_expires_at = new_refresh_expires_at
-            # Replace entire dict — in-place mutation is not tracked by SQLAlchemy JSON
-            session.meta = {
-                **meta,
-                "refresh_jti": new_refresh_jti,
-                "rotated_refresh_jtis": [*meta.get("rotated_refresh_jtis", []), old_refresh_jti],
-                "last_activity_at": datetime.now(timezone.utc).isoformat(),
-            }
+            # Compare-and-swap on the access jti (changes every rotation): a concurrent
+            # refresh with the same token that already won leaves rowcount 0 here.
+            updated = (
+                s.query(UserSession)
+                .filter(
+                    UserSession.id == session.id,
+                    UserSession.jti == session.jti,
+                    UserSession.is_revoked.is_(False),
+                )
+                .update(
+                    {
+                        UserSession.jti: new_jti,
+                        UserSession.expires_at: new_expires_at,
+                        UserSession.refresh_expires_at: new_refresh_expires_at,
+                        UserSession.meta: {
+                            **meta,
+                            "refresh_jti": new_refresh_jti,
+                            "rotated_refresh_jtis": [
+                                *meta.get("rotated_refresh_jtis", []), old_refresh_jti
+                            ],
+                            "last_activity_at": datetime.now(timezone.utc).isoformat(),
+                        },
+                    },
+                    synchronize_session=False,
+                )
+            )
+            if updated != 1:
+                # Same refresh token used twice concurrently = reuse: revoke the session.
+                s.query(UserSession).filter(UserSession.id == session.id).update(
+                    {UserSession.is_revoked: True}, synchronize_session=False
+                )
+                return False
             return True
 
     def revoke_if_rotated(self, refresh_jti: str) -> bool:
