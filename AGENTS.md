@@ -34,6 +34,8 @@ the gate holds even if the router is included directly. Details: `docs/guides/AD
   actions into Anthropic-format tool specs (`to_tool_specs`) and dispatches them (`call_tool`).
   It is trusted and in-process: no JWT, no caller identity. Pass only services you trust the
   agent with; anything needing per-user authorization goes through the HTTP API instead.
+  `input_schema` is advisory (what the model is told); handlers receive the raw args dict and
+  must validate it themselves. Tool names must match `^[a-zA-Z0-9_-]{1,64}$`.
 
 ## Security — non-negotiable
 

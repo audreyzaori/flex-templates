@@ -110,3 +110,9 @@ def test_mcp_server_lists_tools():
     from flexkit.agents.mcp_server import _build_server
 
     assert _build_server({"e": SimpleService()}) is not None
+
+
+@pytest.mark.parametrize("name", ["has space", "dot.name", "x" * 60])
+def test_tool_specs_rejects_invalid_tool_names(name):
+    with pytest.raises(ValueError, match="invalid tool name"):
+        to_tool_specs(_Echo(), name)

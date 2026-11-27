@@ -5,21 +5,31 @@ Trust model: in-process and trusted. Only services the host explicitly passes
 in are reachable; no JWT, no caller identity. Never pass vault handles or any
 service that needs per-user authorization — use the HTTP API for those.
 
-Tool names are "<service>__<action>"; service names may not contain "__".
+Tool names are "<service>__<action>"; service names may not contain "__", and the
+full name must match ^[a-zA-Z0-9_-]{1,64}$ (the Anthropic tool-name rule).
+
+input_schema is advisory: it is what the model is told, not enforced here. Handlers
+receive the raw args dict and must validate it themselves.
+
+Error text: SimpleService.execute turns any handler exception into
+ActionResult(error=str(exc)), so unexpected exception messages do reach the model.
 """
 from __future__ import annotations
+
+import re
 
 from flexkit.contracts.base import ActionRequest, ActionResult
 from flexkit.core.interfaces import SimpleService
 from flexkit.core.manifest import describe_service, service_actions
 
 _SEP = "__"
+_TOOL_NAME = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 
 
 def to_tool_specs(service: SimpleService, name: str) -> list[dict]:
     if not name or _SEP in name:
         raise ValueError(f"service name must be non-empty and not contain {_SEP!r}: {name!r}")
-    return [
+    specs = [
         {
             "name": f"{name}{_SEP}{spec.name}",
             "description": spec.summary,
@@ -27,6 +37,10 @@ def to_tool_specs(service: SimpleService, name: str) -> list[dict]:
         }
         for spec in describe_service(service)
     ]
+    for spec in specs:
+        if not _TOOL_NAME.fullmatch(spec["name"]):
+            raise ValueError(f"invalid tool name {spec['name']!r}: must match ^[a-zA-Z0-9_-]{{1,64}}$")
+    return specs
 
 
 def call_tool(services: dict[str, SimpleService], tool_name: str, args: dict) -> ActionResult:
