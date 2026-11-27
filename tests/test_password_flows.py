@@ -61,6 +61,12 @@ def test_short_password_rejected(service, http_factory, password):
     assert not created.success
     assert "at least 10" in created.error
 
+    staged = service.execute(ActionRequest(
+        action="stage", data={"username": "s", "email": "s@t.com", "password": password},
+    ))
+    assert not staged.success
+    assert "at least 10" in staged.error
+
     uid = _user_id(service)
     assert not _reset(service, _token(http_factory, uid), password).success
     assert _can_login(service, "pw", GOOD)
@@ -70,6 +76,19 @@ def test_ten_char_password_accepted(service, http_factory):
     uid = _user_id(service)  # GOOD is 11; also check the exact boundary
     assert service.create_user("b", "b@t.com", "x" * 10)["username"] == "b"
     assert _reset(service, _token(http_factory, uid), "y" * 10).success
+
+
+def test_password_over_72_bytes_rejected(service, http_factory):
+    from flexkit.contracts.base import ActionRequest
+    long_pw = "é" * 37  # 37 chars, 74 bytes: bcrypt's 72-byte limit is in bytes
+    for action in ("create", "stage"):
+        r = service.execute(ActionRequest(
+            action=action, data={"username": action, "email": f"{action}@t.com", "password": long_pw},
+        ))
+        assert not r.success
+        assert "at most 72 bytes" in r.error
+    uid = _user_id(service)
+    assert not _reset(service, _token(http_factory, uid), long_pw).success
 
 
 def test_unknown_user_login_runs_hash(service, monkeypatch):

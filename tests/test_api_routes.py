@@ -224,6 +224,7 @@ def test_stage_user_with_roles(api_client):
     stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "charlie",
         "email": "charlie@example.com",
+        "password": "stagedpass1",
         "role_ids": [role_id],
     })
     assert stage_resp.status_code == 200
@@ -241,6 +242,7 @@ def test_cancel_staged_user(api_client):
     stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "dave",
         "email": "dave@example.com",
+        "password": "stagedpass1",
         "role_ids": [],
     })
 

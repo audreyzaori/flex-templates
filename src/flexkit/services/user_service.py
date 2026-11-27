@@ -24,6 +24,8 @@ _DUMMY_HASH = hash_password("dummy-password-for-timing")[0]
 def _check_password(plain: str) -> None:
     if len(plain or "") < MIN_PASSWORD_LENGTH:
         raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
+    if len(plain.encode("utf-8")) > 72:  # bcrypt's hard input limit
+        raise ValueError("Password must be at most 72 bytes")
 
 
 class UserService(StagingService):
@@ -119,7 +121,8 @@ class UserService(StagingService):
         role_repo = uow.repo(RoleRepository)
 
         plain = data.get("password", "")
-        password_hash, salt = hash_password(plain) if plain else ("", "")
+        _check_password(plain)
+        password_hash, salt = hash_password(plain)
 
         user = repo.create({
             "username": data["username"],
@@ -146,7 +149,7 @@ class UserService(StagingService):
         result = self.execute(ActionRequest(action="list", data={}))
         return result.data.get("items", [])
 
-    def create_user(self, username: str, email: str, password: str = "") -> dict:
+    def create_user(self, username: str, email: str, password: str) -> dict:
         result = self.execute(ActionRequest(action="create", data={
             "username": username,
             "email": email,
@@ -159,12 +162,15 @@ class UserService(StagingService):
         result = self.execute(ActionRequest(action="delete", data={"id": user_id_str}))
         return result.success
 
-    def stage_user_with_roles(self, username: str, email: str, role_ids: list[str | uuid.UUID]) -> dict:
+    def stage_user_with_roles(
+        self, username: str, email: str, password: str, role_ids: list[str | uuid.UUID]
+    ) -> dict:
         """Stage user creation with roles; the returned dict carries the confirm/cancel token."""
         role_ids_str = [str(rid) for rid in role_ids]
         result = self.execute(ActionRequest(action="stage", data={
             "username": username,
             "email": email,
+            "password": password,
             "role_ids": role_ids_str,
         }))
         return result.data

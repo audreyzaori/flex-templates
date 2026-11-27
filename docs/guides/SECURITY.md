@@ -203,7 +203,7 @@ The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (
 
 ### Passwords and reset
 
-- Passwords must be at least `MIN_PASSWORD_LENGTH` (10) characters — enforced on create,
+- Passwords must be at least `MIN_PASSWORD_LENGTH` (10) characters and at most 72 bytes (bcrypt limit) — enforced on create, staged create,
   register and reset (`flexkit/services/user_service.py`). Empty passwords are rejected.
 - Login runs a bcrypt check even for unknown usernames (against a dummy hash), so response
   time does not reveal whether an account exists.

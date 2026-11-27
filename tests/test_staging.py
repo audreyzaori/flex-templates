@@ -133,7 +133,7 @@ def test_route_binds_token_to_caller_not_body(factory, monkeypatch):
     bob = TestClient(app, headers=_bearer(BOB, ["admin"]))
 
     resp = alice.post("/v1/users/with-roles/stage", json={
-        "username": "carol", "email": "carol@ex.com", "role_ids": [], "_caller_id": BOB,
+        "username": "carol", "email": "carol@ex.com", "password": "stagedpass1", "role_ids": [], "_caller_id": BOB,
     })
     assert resp.status_code == 200
     token = resp.json()["token"]

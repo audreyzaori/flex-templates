@@ -104,6 +104,7 @@ def test_user_service_create_with_roles_staged(db_factory):
         data={
             "username": "bob",
             "email": "bob@example.com",
+            "password": "stagedpass1",
             "role_ids": [admin_id]
         }
     ))
@@ -135,6 +136,7 @@ def test_user_service_stage_can_cancel(db_factory):
         data={
             "username": "charlie",
             "email": "charlie@example.com",
+            "password": "stagedpass1",
             "role_ids": []
         }
     ))
