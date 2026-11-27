@@ -50,7 +50,8 @@ class RateLimiter:
         self._next_prune = 0.0
 
     def __call__(self, request: Request) -> None:
-        key = f"rl:{client_key(request, self._trusted_proxy)}"
+        # limiter identity in the key: login and general limiters share one Redis
+        key = f"rl:{self._limit}:{self._window}:{client_key(request, self._trusted_proxy)}"
         if self._redis_available():
             self._check_redis(key)
         else:

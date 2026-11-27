@@ -99,7 +99,7 @@ def test_local_store_prunes_old_keys():
     assert len(limiter._local) == 50
     now[0] += 61
     limiter(_req("10.0.2.1"))
-    assert list(limiter._local) == ["rl:10.0.2.1"]
+    assert list(limiter._local) == ["rl:5:60:10.0.2.1"]
 
 
 def test_redis_path_uses_public_adapter_method(monkeypatch):
@@ -113,4 +113,25 @@ def test_redis_path_uses_public_adapter_method(monkeypatch):
         limiter(_req("10.0.0.1"))
     assert exc.value.status_code == 429
     adapter.hit_window.assert_called_once()
-    assert adapter.hit_window.call_args.args[0]["key"] == "rl:10.0.0.1"
+    assert adapter.hit_window.call_args.args[0]["key"] == "rl:2:60:10.0.0.1"
+
+
+def test_limiters_with_different_limits_do_not_share_redis_counts(monkeypatch):
+    """Login (5/min) and general (60/min) limiters on one Redis keep separate counters."""
+    from flexkit.services.cache_registry import CacheRegistry
+    counts: dict[str, int] = {}
+
+    class FakeRedis:
+        def hit_window(self, data):
+            counts[data["key"]] = counts.get(data["key"], 0) + 1
+            return {"count": counts[data["key"]]}
+
+    fake = FakeRedis()
+    monkeypatch.setattr(CacheRegistry, "get", staticmethod(lambda name: fake))
+    login, general = RateLimiter(limit=5, window=60), RateLimiter(limit=60, window=60)
+    for _ in range(10):
+        general(_req("10.0.0.9"))
+    for _ in range(5):
+        login(_req("10.0.0.9"))  # general traffic must not eat the login budget
+    with pytest.raises(HTTPException):
+        login(_req("10.0.0.9"))
