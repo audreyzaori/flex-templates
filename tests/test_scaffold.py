@@ -86,3 +86,9 @@ def test_generated_router_gates_writes_without_mount_routes(generated, user_toke
     client = TestClient(app)
     assert client.post("/widget_parts", json={"name": "x"}, headers=user_token).status_code == 403
     assert client.post("/widget_parts", json={"name": "x"}).status_code == 401
+
+
+@pytest.mark.parametrize("name", ["Widget\n", "None", "True", "False", "Base"])
+def test_reserved_or_malformed_name_rejected(tmp_path, name):
+    assert main(["new", "entity", name, "--out", str(tmp_path)]) != 0
+    assert not any(tmp_path.iterdir())

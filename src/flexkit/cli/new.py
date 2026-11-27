@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import keyword
 import re
 import sys
 from importlib import resources
@@ -33,7 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     ent.add_argument("--out", default=".", help="project root (default: cwd)")
     args = p.parse_args(argv)
 
-    if not _NAME.match(args.name):
+    # `Base` would shadow the imported declarative base inside the generated model.
+    if not _NAME.fullmatch(args.name) or keyword.iskeyword(args.name) or args.name == "Base":
         print(f"invalid name {args.name!r}: use CamelCase, e.g. Invoice", file=sys.stderr)
         return 2
     snake = _snake(args.name)
