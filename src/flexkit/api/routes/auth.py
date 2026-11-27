@@ -4,13 +4,14 @@ Authentication endpoints — OAuth2 password flow.
 POST /v1/auth/login  accepts application/x-www-form-urlencoded (OAuth2PasswordRequestForm).
 GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer JWT).
 """
-import time
+import logging
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from flexkit.auth.caller import Caller, get_caller
 from flexkit.auth.jwt_handler import JWTError, create_token, decode_token
@@ -23,6 +24,7 @@ from flexkit.services.user_service import UserService
 
 _PUBLIC_ROUTER = True  # mount into public sub-router — login needs no Bearer
 router = APIRouter(prefix="/auth", tags=["auth"])
+_log = logging.getLogger(__name__)
 
 # Module-level — set at startup by main.py
 _email_sender = None
@@ -55,7 +57,6 @@ def login(
         data={"username": form.username, "password": form.password},
     ))
     if not result.success:
-        time.sleep(0.5)
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials",
@@ -150,13 +151,13 @@ def register(body: _RegisterBody, service: UserService = Depends(_get_service)):
 
 @router.post("/logout")
 def logout(caller: Caller = Depends(get_caller)):
-    """Revoke the current session. Returns 200 even if no session row exists."""
+    """Revoke the current session. 200 even if no session row exists; 500 if the DB fails."""
     if caller.jti:
         try:
-            repo = SessionRepository(ConnectionRegistry.get())
-            repo.revoke(caller.jti)
-        except Exception:
-            pass  # Best-effort — token expires naturally if DB is unavailable
+            SessionRepository(ConnectionRegistry.get()).revoke(caller.jti)
+        except SQLAlchemyError:
+            _log.exception("logout: session revoke failed")
+            raise HTTPException(status_code=500, detail="Logout failed")
     return {"detail": "Logged out"}
 
 

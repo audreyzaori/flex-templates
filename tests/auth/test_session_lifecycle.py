@@ -28,11 +28,11 @@ def test_login_creates_session_row(http_factory, monkeypatch):
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="lifecycleuser", email="lifecycle@test.com", password="pass123")
+    svc.create_user(username="lifecycleuser", email="lifecycle@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
-    r = client.post("/v1/auth/login", data={"username": "lifecycleuser", "password": "pass123"})
+    r = client.post("/v1/auth/login", data={"username": "lifecycleuser", "password": "pass123-longpass"})
     assert r.status_code == 200
     token_data = r.json()
     assert "access_token" in token_data
@@ -49,11 +49,11 @@ def test_login_with_enforcement_false_does_not_create_session(http_factory, monk
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="noenf", email="noenf@test.com", password="pass123")
+    svc.create_user(username="noenf", email="noenf@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
-    r = client.post("/v1/auth/login", data={"username": "noenf", "password": "pass123"})
+    r = client.post("/v1/auth/login", data={"username": "noenf", "password": "pass123-longpass"})
     assert r.status_code == 200
 
     with http_factory.session() as s:
@@ -68,16 +68,16 @@ def test_single_session_mode_evicts_prior_session(http_factory, monkeypatch):
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="singleuser", email="single@test.com", password="pass123")
+    svc.create_user(username="singleuser", email="single@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
 
-    r1 = client.post("/v1/auth/login", data={"username": "singleuser", "password": "pass123"})
+    r1 = client.post("/v1/auth/login", data={"username": "singleuser", "password": "pass123-longpass"})
     assert r1.status_code == 200
     token1 = r1.json()["access_token"]
 
-    r2 = client.post("/v1/auth/login", data={"username": "singleuser", "password": "pass123"})
+    r2 = client.post("/v1/auth/login", data={"username": "singleuser", "password": "pass123-longpass"})
     assert r2.status_code == 200
 
     # First token must now be revoked
@@ -93,13 +93,13 @@ def test_logout_revokes_session(http_factory, monkeypatch):
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="logoutuser", email="logout@test.com", password="pass123")
+    svc.create_user(username="logoutuser", email="logout@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
 
     # Login to get a token
-    r_login = client.post("/v1/auth/login", data={"username": "logoutuser", "password": "pass123"})
+    r_login = client.post("/v1/auth/login", data={"username": "logoutuser", "password": "pass123-longpass"})
     assert r_login.status_code == 200
     token = r_login.json()["access_token"]
 
@@ -123,12 +123,12 @@ def test_logout_without_session_row_returns_200(http_factory, monkeypatch):
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="noenf_logout", email="noenf_logout@test.com", password="pass123")
+    svc.create_user(username="noenf_logout", email="noenf_logout@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
 
-    r_login = client.post("/v1/auth/login", data={"username": "noenf_logout", "password": "pass123"})
+    r_login = client.post("/v1/auth/login", data={"username": "noenf_logout", "password": "pass123-longpass"})
     token = r_login.json()["access_token"]
 
     r_logout = client.post("/v1/auth/logout", headers={"Authorization": f"Bearer {token}"})
@@ -144,12 +144,12 @@ def test_refresh_returns_new_access_token(http_factory, monkeypatch):
     from flexkit.services.user_service import UserService
 
     svc = UserService(http_factory)
-    svc.create_user(username="refreshuser", email="refresh@test.com", password="pass123")
+    svc.create_user(username="refreshuser", email="refresh@test.com", password="pass123-longpass")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
 
-    r_login = client.post("/v1/auth/login", data={"username": "refreshuser", "password": "pass123"})
+    r_login = client.post("/v1/auth/login", data={"username": "refreshuser", "password": "pass123-longpass"})
     assert r_login.status_code == 200
     login_data = r_login.json()
     old_access = login_data["access_token"]
@@ -174,7 +174,7 @@ def test_refresh_idle_timeout_returns_401(http_factory, monkeypatch):
     from flexkit.repositories.session_repository import SessionRepository
     from flexkit.security.password import hash_password
 
-    ph, salt = hash_password("pw")
+    ph, salt = hash_password("pw-longpass")
     with http_factory.session() as s:
         user = User(username="idleuser", email="idle@test.com", password_hash=ph, salt=salt)
         s.add(user)

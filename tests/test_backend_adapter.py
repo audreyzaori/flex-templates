@@ -17,18 +17,18 @@ def adapter(db_factory):
 
 @pytest.fixture
 def adapter_with_user(adapter):
-    adapter.users.create({"username": "alice", "email": "alice@test.com", "password": "secret"})
+    adapter.users.create({"username": "alice", "email": "alice@test.com", "password": "secret-longpass"})
     return adapter
 
 
 def test_login_stores_session(adapter_with_user):
-    result = adapter_with_user.auth.login("alice", "secret")
+    result = adapter_with_user.auth.login("alice", "secret-longpass")
     assert result["user"]["username"] == "alice"
     assert adapter_with_user.auth.current_user()["username"] == "alice"
 
 
 def test_logout_clears_session(adapter_with_user):
-    adapter_with_user.auth.login("alice", "secret")
+    adapter_with_user.auth.login("alice", "secret-longpass")
     adapter_with_user.auth.logout()
     assert adapter_with_user.auth.current_user() is None
 
@@ -52,13 +52,13 @@ def test_list_users_returns_paginate_shape(adapter_with_user):
 
 
 def test_create_user_returns_dict_with_id(adapter):
-    user = adapter.users.create({"username": "bob", "email": "bob@test.com", "password": "pw"})
+    user = adapter.users.create({"username": "bob", "email": "bob@test.com", "password": "pw-longpass"})
     assert user["username"] == "bob"
     assert "id" in user
 
 
 def test_delete_user_returns_true(adapter):
-    user = adapter.users.create({"username": "carol", "email": "carol@test.com", "password": "pw"})
+    user = adapter.users.create({"username": "carol", "email": "carol@test.com", "password": "pw-longpass"})
     assert adapter.users.delete(user["id"]) is True
 
 
@@ -88,7 +88,7 @@ def test_list_roles_after_create(adapter):
 
 
 def test_assign_and_remove_role(adapter):
-    user = adapter.users.create({"username": "dave", "email": "dave@t.com", "password": "pw"})
+    user = adapter.users.create({"username": "dave", "email": "dave@t.com", "password": "pw-longpass"})
     role = adapter.roles.create("editor")
     assert adapter.roles.assign(user["id"], role["id"]) is True
     assert adapter.roles.remove(user["id"], role["id"]) is True

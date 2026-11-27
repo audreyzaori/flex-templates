@@ -165,7 +165,7 @@ than `window` seconds are evicted before each check.
 
 ```
 POST /v1/auth/login
-  form: username=alice&password=secret
+  form: username=alice&password=correct-horse
   → 200 {"access_token": "eyJ...", "token_type": "bearer"}
 
 GET /v1/users
@@ -198,6 +198,20 @@ POST /v1/auth/refresh
 The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (session ID).
 `get_caller` in `lib/auth/caller.py` decodes the token, checks revocation when
 `session_enforcement=True`, and returns a typed `Caller` object.
+
+---
+
+### Passwords and reset
+
+- Passwords must be at least `MIN_PASSWORD_LENGTH` (10) characters — enforced on create,
+  register and reset (`flexkit/services/user_service.py`). Empty passwords are rejected.
+- Login runs a bcrypt check even for unknown usernames (against a dummy hash), so response
+  time does not reveal whether an account exists.
+- A reset token is consumed by one conditional `UPDATE` — a double submit succeeds once.
+  The new password, the token consume and revoking **all** the user's sessions commit in one
+  transaction.
+- `POST /v1/auth/logout` returns 500 if the session row cannot be revoked (DB error), instead
+  of pretending success.
 
 ---
 

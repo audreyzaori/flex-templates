@@ -2,7 +2,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_
+from sqlalchemy import and_, update
 
 from flexkit.models.password_reset_token import PasswordResetToken
 from flexkit.repositories.base import AbstractRepository
@@ -46,6 +46,30 @@ class PasswordResetTokenRepository(AbstractRepository[PasswordResetToken]):
                 "user_id": str(row.user_id),
                 "token": token,   # return raw token (only caller has it)
             }
+
+    def consume(self, token: str) -> uuid.UUID | None:
+        """Atomically mark a valid token used. Returns its user_id, or None if invalid/used/expired.
+
+        One conditional UPDATE, so two concurrent submits of the same token cannot both win.
+        """
+        now = datetime.now(timezone.utc)
+        token_hash = PasswordResetToken.hash_token(token)
+        with self._factory.session() as s:
+            result = s.execute(
+                update(PasswordResetToken)
+                .where(
+                    PasswordResetToken.token_hash == token_hash,
+                    PasswordResetToken.used_at.is_(None),
+                    PasswordResetToken.expires_at > now,
+                )
+                .values(used_at=now)
+                .execution_options(synchronize_session=False)
+            )
+            if result.rowcount != 1:
+                return None
+            return s.query(PasswordResetToken.user_id).filter(
+                PasswordResetToken.token_hash == token_hash
+            ).scalar()
 
     def mark_used(self, token_id: uuid.UUID) -> bool:
         """Set used_at = now. Returns True if the row existed, False otherwise."""

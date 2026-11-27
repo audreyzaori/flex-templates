@@ -42,7 +42,7 @@ def test_register_creates_user(svc, repo):
     result = svc.execute(ActionRequest(action="register", data={
         "username": "alice",
         "email": "alice@example.com",
-        "password": "secret",
+        "password": "secret-longpass",
     }))
     assert result.success
     assert result.data["username"] == "alice"
@@ -50,10 +50,10 @@ def test_register_creates_user(svc, repo):
 
 def test_register_duplicate_username_fails(svc):
     svc.execute(ActionRequest(action="register", data={
-        "username": "alice", "email": "a@example.com", "password": "x",
+        "username": "alice", "email": "a@example.com", "password": "x-longpass1",
     }))
     result = svc.execute(ActionRequest(action="register", data={
-        "username": "alice", "email": "b@example.com", "password": "x",
+        "username": "alice", "email": "b@example.com", "password": "x-longpass1",
     }))
     assert not result.success
     assert "username" in result.error.lower()
@@ -61,10 +61,10 @@ def test_register_duplicate_username_fails(svc):
 
 def test_register_duplicate_email_fails(svc):
     svc.execute(ActionRequest(action="register", data={
-        "username": "alice", "email": "shared@example.com", "password": "x",
+        "username": "alice", "email": "shared@example.com", "password": "x-longpass1",
     }))
     result = svc.execute(ActionRequest(action="register", data={
-        "username": "bob", "email": "shared@example.com", "password": "x",
+        "username": "bob", "email": "shared@example.com", "password": "x-longpass1",
     }))
     assert not result.success
     assert "email" in result.error.lower()
@@ -72,7 +72,7 @@ def test_register_duplicate_email_fails(svc):
 
 def test_request_reset_returns_message(svc, repo):
     from flexkit.security.password import hash_password
-    pw_hash, salt = hash_password("secret")
+    pw_hash, salt = hash_password("secret-longpass")
     repo.create({"username": "alice", "email": "alice@example.com",
                  "password_hash": pw_hash, "salt": salt})
 
@@ -102,16 +102,16 @@ def test_reset_password_changes_password(capture_svc, repo, db_factory):
     token = sender.extract_token()
 
     result = svc.execute(ActionRequest(action="reset_password",
-                                       data={"token": token, "new_password": "newpass"}))
+                                       data={"token": token, "new_password": "newpass-longpass"}))
     assert result.success
 
     user = repo.find_for_auth("alice")
-    assert verify_password("newpass", user["password_hash"])
+    assert verify_password("newpass-longpass", user["password_hash"])
 
 
 def test_reset_password_invalid_token_fails(svc):
     result = svc.execute(ActionRequest(action="reset_password",
-                                       data={"token": "a" * 64, "new_password": "x"}))
+                                       data={"token": "a" * 64, "new_password": "x-longpass1"}))
     assert not result.success
     assert "invalid" in result.error.lower()
 
@@ -119,7 +119,7 @@ def test_reset_password_invalid_token_fails(svc):
 def test_reset_password_used_token_fails(capture_svc, repo, db_factory):
     from flexkit.security.password import hash_password
     svc, sender = capture_svc
-    pw_hash, salt = hash_password("pass")
+    pw_hash, salt = hash_password("pass-longpass")
     repo.create({"username": "alice", "email": "alice@example.com",
                  "password_hash": pw_hash, "salt": salt})
 
@@ -129,8 +129,8 @@ def test_reset_password_used_token_fails(capture_svc, repo, db_factory):
 
     # Use it once
     svc.execute(ActionRequest(action="reset_password",
-                              data={"token": token, "new_password": "pass2"}))
+                              data={"token": token, "new_password": "pass2-longpass"}))
     # Use it again — must fail
     result = svc.execute(ActionRequest(action="reset_password",
-                                       data={"token": token, "new_password": "pass3"}))
+                                       data={"token": token, "new_password": "pass3-longpass"}))
     assert not result.success

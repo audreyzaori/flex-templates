@@ -110,7 +110,7 @@ def test_deny_override_blocks_role_permission(http_factory):
     repo = PermissionRepository(http_factory)
 
     # Set up user, role, and permission
-    ph, salt = hash_password("pw")
+    ph, salt = hash_password("pw-longpass")
     with http_factory.session() as s:
         user = User(username="deny_test", email="deny@test.com",
                     password_hash=ph, salt=salt)
@@ -181,7 +181,7 @@ def test_seed_admin_idempotent(db_factory, tmp_path, monkeypatch):
         jwt_secret_key="test-secret",
         database_postgres="sqlite:///:memory:",
         admin_email="admin@test.com",
-        admin_password="secret123",
+        admin_password="secret123-longpass",
     )
 
     bootstrap.seed_admin(config, db_factory)
@@ -209,7 +209,7 @@ def test_inactive_api_key_not_verified(db_factory):
     raw_key = "sk-inactive-test-key"
     key_hash = bcrypt.hashpw(raw_key.encode(), bcrypt.gensalt()).decode()
 
-    ph, salt = hash_password("pw")
+    ph, salt = hash_password("pw-longpass")
     with db_factory.session() as s:
         user = User(username="apikey_inactive_user",
                     email="apikey_inactive@test.com",
@@ -239,7 +239,7 @@ def test_new_user_is_not_superuser(db_factory):
     from flexkit.services.user_service import UserService
 
     svc = UserService(db_factory)
-    svc.create_user(username="regular", email="regular@test.com", password="pass123")
+    svc.create_user(username="regular", email="regular@test.com", password="pass123-longpass")
 
     from flexkit.models.user import User
     with db_factory.session() as s:
@@ -262,7 +262,7 @@ def test_grant_override_without_role_grants_permission(http_factory):
 
     repo = PermissionRepository(http_factory)
 
-    ph, salt = hash_password("pw")
+    ph, salt = hash_password("pw-longpass")
     with http_factory.session() as s:
         user = User(username="grant_only_user", email="grant_only@test.com",
                     password_hash=ph, salt=salt)
@@ -294,7 +294,7 @@ def test_session_revoke_persists(db_factory):
 
     repo = SessionRepository(db_factory)
 
-    ph, salt = hash_password("pw")
+    ph, salt = hash_password("pw-longpass")
     with db_factory.session() as s:
         user = User(username="session_test_user", email="session_test@test.com",
                     password_hash=ph, salt=salt)

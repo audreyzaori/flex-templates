@@ -60,8 +60,8 @@ def test_no_token_gets_401(client, method, path, body):
 def test_user_can_read_self_not_others(client, http_factory):
     from flexkit.services.user_service import UserService
     svc = UserService(http_factory)
-    me = svc.create_user("me", "me@x.com", "pw")
-    other = svc.create_user("other", "o@x.com", "pw")
+    me = svc.create_user("me", "me@x.com", "pw-longpass")
+    other = svc.create_user("other", "o@x.com", "pw-longpass")
     hdr = _bearer(me["id"], ["viewer"])
     assert client.get(f"/v1/users/{me['id']}", headers=hdr).status_code == 200
     assert client.get(f"/v1/users/{other['id']}", headers=hdr).status_code == 403
@@ -71,7 +71,7 @@ def test_user_can_read_self_not_others(client, http_factory):
 def test_non_admin_cannot_assign_admin_role_to_self(client, http_factory):
     from flexkit.services.role_service import RoleService
     from flexkit.services.user_service import UserService
-    me = UserService(http_factory).create_user("me", "me@x.com", "pw")
+    me = UserService(http_factory).create_user("me", "me@x.com", "pw-longpass")
     role = RoleService(http_factory).create_role("admin")
     resp = client.post(
         "/v1/roles/assign",

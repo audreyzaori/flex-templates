@@ -52,7 +52,7 @@ def auth_client_capture(http_factory):
     return TestClient(app), UserRepository(http_factory), sender
 
 
-def _register(client, username="alice", email=None, password="secret"):
+def _register(client, username="alice", email=None, password="secret-longpass"):
     return client.post("/v1/auth/register", json={
         "username": username,
         "email": email or f"{username}@example.com",
@@ -60,7 +60,7 @@ def _register(client, username="alice", email=None, password="secret"):
     })
 
 
-def _seed_user(repo, username="alice", password="secret"):
+def _seed_user(repo, username="alice", password="secret-longpass"):
     pw_hash, salt = hash_password(password)
     repo.create({
         "username": username,
@@ -110,7 +110,7 @@ def test_disabled_user_cannot_login(auth_client):
     user = repo.find_for_auth("dave")
     repo.update(uuid.UUID(user["id"]), {"is_active": False})
     resp = client.post("/v1/auth/login",
-                       data={"username": "dave", "password": "secret"})
+                       data={"username": "dave", "password": "secret-longpass"})
     assert resp.status_code == 401
 
 
@@ -167,7 +167,7 @@ def test_reset_password_success(auth_client_capture):
 def test_reset_password_invalid_token_400(auth_client):
     client, _ = auth_client
     resp = client.post("/v1/auth/reset-password",
-                       json={"token": "a" * 64, "new_password": "x"})
+                       json={"token": "a" * 64, "new_password": "x-longpass1"})
     assert resp.status_code == 400
 
 
@@ -178,7 +178,7 @@ def test_reset_password_used_token_400(auth_client_capture):
     client.post("/v1/auth/forgot-password", json={"email": "alice@example.com"})
     token = sender.extract_token()
     client.post("/v1/auth/reset-password",
-                json={"token": token, "new_password": "pass2"})
+                json={"token": token, "new_password": "pass2-longpass"})
     resp = client.post("/v1/auth/reset-password",
-                       json={"token": token, "new_password": "pass3"})
+                       json={"token": token, "new_password": "pass3-longpass"})
     assert resp.status_code == 400

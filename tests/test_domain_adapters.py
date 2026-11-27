@@ -39,19 +39,19 @@ def adapter(db_factory, user_service):
 
 @pytest.fixture
 def user_service_with_alice(user_service):
-    user_service.create_user("alice", "alice@test.com", "secret")
+    user_service.create_user("alice", "alice@test.com", "secret-longpass")
     return user_service
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 def test_auth_login_stores_session(user_service_with_alice, auth_adapter):
-    result = auth_adapter.login("alice", "secret")
+    result = auth_adapter.login("alice", "secret-longpass")
     assert result["user"]["username"] == "alice"
     assert auth_adapter.current_user()["username"] == "alice"
 
 def test_auth_login_response_has_no_password_hash(user_service_with_alice, auth_adapter):
-    result = auth_adapter.login("alice", "secret")
+    result = auth_adapter.login("alice", "secret-longpass")
     assert "password_hash" not in result["user"]
     assert "salt" not in result["user"]
 
@@ -59,7 +59,7 @@ def test_auth_current_user_none_on_fresh_adapter(auth_adapter):
     assert auth_adapter.current_user() is None
 
 def test_auth_logout_clears_session(user_service_with_alice, auth_adapter):
-    auth_adapter.login("alice", "secret")
+    auth_adapter.login("alice", "secret-longpass")
     auth_adapter.logout()
     assert auth_adapter.current_user() is None
 
@@ -72,7 +72,7 @@ def test_auth_login_failure_leaks_no_user_data(user_service_with_alice, auth_ada
 # ── Users ─────────────────────────────────────────────────────────────────────
 
 def test_users_list_returns_paginate_shape(users_adapter, user_service):
-    user_service.create_user("bob", "bob@test.com", "pw")
+    user_service.create_user("bob", "bob@test.com", "pw-longpass")
     result = users_adapter.list(page=1, page_size=10)
     assert "items" in result
     assert "total" in result
@@ -80,24 +80,24 @@ def test_users_list_returns_paginate_shape(users_adapter, user_service):
     assert result["page"] == 1
 
 def test_users_list_items_have_no_password_hash(users_adapter, user_service):
-    user_service.create_user("carol", "carol@test.com", "pw")
+    user_service.create_user("carol", "carol@test.com", "pw-longpass")
     items = users_adapter.list()["items"]
     for item in items:
         assert "password_hash" not in item
         assert "salt" not in item
 
 def test_users_create_returns_dict_with_id(users_adapter):
-    user = users_adapter.create({"username": "dave", "email": "dave@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "dave", "email": "dave@test.com", "password": "pw-longpass"})
     assert user["username"] == "dave"
     assert "id" in user
 
 def test_users_create_response_has_no_password_hash(users_adapter):
-    user = users_adapter.create({"username": "eve", "email": "eve@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "eve", "email": "eve@test.com", "password": "pw-longpass"})
     assert "password_hash" not in user
     assert "salt" not in user
 
 def test_users_delete_returns_true(users_adapter):
-    user = users_adapter.create({"username": "frank", "email": "frank@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "frank", "email": "frank@test.com", "password": "pw-longpass"})
     assert users_adapter.delete(user["id"]) is True
 
 def test_users_delete_nonexistent_returns_false(users_adapter):
@@ -119,7 +119,7 @@ def test_roles_delete_returns_true(roles_adapter):
     assert roles_adapter.delete(role["id"]) is True
 
 def test_roles_assign_and_remove(users_adapter, roles_adapter):
-    user = users_adapter.create({"username": "grace", "email": "grace@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "grace", "email": "grace@test.com", "password": "pw-longpass"})
     role = roles_adapter.create("editor")
     assert roles_adapter.assign(user["id"], role["id"]) is True
     assert roles_adapter.remove(user["id"], role["id"]) is True
@@ -129,14 +129,14 @@ def test_roles_assign_nonexistent_user_returns_false(roles_adapter):
     assert roles_adapter.assign(str(uuid.uuid4()), role["id"]) is False
 
 def test_roles_assign_nonexistent_role_returns_false(roles_adapter, users_adapter):
-    user = users_adapter.create({"username": "harry", "email": "harry@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "harry", "email": "harry@test.com", "password": "pw-longpass"})
     assert roles_adapter.assign(user["id"], str(uuid.uuid4())) is False
 
 def test_roles_delete_nonexistent_returns_false(roles_adapter):
     assert roles_adapter.delete(str(uuid.uuid4())) is False
 
 def test_roles_remove_role_not_assigned_returns_false(roles_adapter, users_adapter):
-    user = users_adapter.create({"username": "ivy", "email": "ivy@test.com", "password": "pw"})
+    user = users_adapter.create({"username": "ivy", "email": "ivy@test.com", "password": "pw-longpass"})
     role = roles_adapter.create("superuser")
     assert roles_adapter.remove(user["id"], role["id"]) is False
 
