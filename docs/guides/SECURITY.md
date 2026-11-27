@@ -54,6 +54,8 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 | Variable | Default | Effect |
 |---|---|---|
 | `JWT_SECRET_KEY` | *(none — required)* | Signs and verifies all JWTs. Read from the environment or `.secrets/.env` |
+| `APP_ENV` | `development` | `production` → dev fallbacks (SQLite `dev.db`, `create_tables`) raise at startup instead of warning |
+| `DEV_NAV` | `false` | `true` → show the orange dev-navigation FAB |
 | `ALLOW_DEV_SECRET` | `false` | `true` → permit the public dev secret (developer machine only; warns) |
 | `JWT_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token; `/refresh` endpoint active |

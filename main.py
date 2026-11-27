@@ -9,6 +9,7 @@ from flexkit.adapters.backend_adapter import ServiceBackendAdapter
 from flexkit.adapters.redis_adapter import RedisAdapter
 from flexkit.api.router_registry import mount_routes
 from flexkit.api.server import BackendServer
+from flexkit.config.fallbacks import loud_fallback
 from flexkit.config.settings import AppConfig
 from flexkit.core.events import EventBus, Events
 from flexkit.database.base import Base
@@ -145,6 +146,7 @@ def main():
         _ctx["product_service"] = ProductService(_primary_factory)
     except RuntimeError:
         # primary DB not yet registered — fall back to local SQLite
+        loud_fallback(config, "SQLite dev.db fallback (primary DB not registered)")
         _sqlite_factory = SessionFactory("sqlite:///./dev.db")
         # Run outstanding Alembic migrations; fall back to create_tables if Alembic fails.
         try:
@@ -152,7 +154,7 @@ def main():
             from alembic.config import Config as AlembicConfig
             alembic_cmd.upgrade(AlembicConfig("alembic.ini"), "head")
         except Exception as _alembic_err:
-            print(f"Warning: Alembic failed, using create_tables: {_alembic_err}")
+            loud_fallback(config, f"create_tables fallback (Alembic failed: {_alembic_err})")
             _sqlite_factory.create_tables(Base)
         _ctx["backend"] = _make_backend(_sqlite_factory)
         _ctx["product_service"] = ProductService(_sqlite_factory)

@@ -15,9 +15,13 @@ Usage:
     # PRIMARY_DATABASE names which registered DB the backend adapter targets.
     # Defaults to "postgres"; change to "main" or any other registered name.
 """
+import logging
 import os
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class AppConfig(BaseSettings):
@@ -55,6 +59,8 @@ class AppConfig(BaseSettings):
     app_view: str = "desktop"  # "desktop" | "web" | "headless"
     flet_port: int = 8550      # port used when app_view="web"
     debug: bool = False
+    dev_nav: bool = False   # orange dev-navigation FAB; never on in production
+    app_env: str = "development"  # APP_ENV; "production" makes dev fallbacks fatal
 
     # ── Deployment ─────────────────────────────────────────────────────────
     api_only: bool = False  # Set API_ONLY=true in Docker to skip Flet UI
@@ -97,9 +103,13 @@ class AppConfig(BaseSettings):
         env_file = str(self.model_config.get("env_file", ".env"))
         try:
             from dotenv import dotenv_values
-            env.update(dotenv_values(env_file))
-        except Exception:
-            pass  # dotenv not installed or .env missing — fall back to os.environ only
+        except ImportError:
+            logger.warning("python-dotenv not installed; reading DATABASE_* from os.environ only")
+        else:
+            if Path(env_file).exists():
+                env.update(dotenv_values(env_file))
+            else:
+                logger.debug("%s not found; using os.environ only", env_file)
 
         databases = {}
         prefix = "DATABASE_"
