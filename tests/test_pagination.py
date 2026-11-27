@@ -8,13 +8,13 @@ from fastapi.testclient import TestClient
 
 from flexkit.api.routes import users as users_routes
 from flexkit.repositories.user_repository import UserRepository
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 @pytest.fixture
 def paginate_client(http_factory):
     app = _v1_app(users_routes.router)
-    return TestClient(app), UserRepository(http_factory)
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"])), UserRepository(http_factory)
 
 
 def _make_user(repo, username):

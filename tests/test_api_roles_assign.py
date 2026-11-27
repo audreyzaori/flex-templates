@@ -11,7 +11,7 @@ from flexkit.database.base import Base
 from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.services.role_service import RoleService
 from flexkit.services.user_service import UserService
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 def _mem_factory():
@@ -33,7 +33,7 @@ def assign_client(monkeypatch):
     factory.create_tables(Base)
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
     app = _v1_app(roles_routes.router, users_routes.router)
-    return TestClient(app), factory
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"])), factory
 
 
 def test_assign_role_returns_200(assign_client):

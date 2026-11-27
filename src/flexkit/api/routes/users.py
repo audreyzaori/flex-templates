@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from flexkit.auth.caller import Caller, get_caller
 from flexkit.auth.roles import roles
 from flexkit.contracts.base import ActionRequest, PaginatedResult
 from flexkit.database.session import ConnectionRegistry
@@ -60,6 +61,7 @@ def create_user(data: dict, service: UserService = Depends(get_service)):
 
 
 @router.get("", response_model=PaginatedResult, tags=["immediate"])
+@roles("admin")
 def list_users(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=200),
@@ -76,8 +78,13 @@ def list_users(
 
 
 @router.get("/{user_id}", tags=["immediate"])
-def get_user(user_id: str, service: UserService = Depends(get_service)):
-    """Get a user (with roles) by id."""
+def get_user(
+    user_id: str,
+    caller: Caller = Depends(get_caller),
+    service: UserService = Depends(get_service),
+):
+    """Get a user (with roles) by id. Allowed for the user themself or an admin."""
+    caller.guard(user_id, bypass_roles=("admin",))
     result = service.execute(ActionRequest(action="get", data={"id": user_id}))
     if not result.success:
         raise HTTPException(404, detail=result.error)
@@ -97,6 +104,7 @@ def delete_user(user_id: str, service: UserService = Depends(get_service)):
 # ===== STAGED OPERATIONS (preview / confirm / cancel) =====
 
 @router.post("/with-roles/stage", tags=["staged"])
+@roles("admin")
 def stage_user_with_roles(data: dict, service: UserService = Depends(get_service)):
     """Stage creation of a user with roles. Returns a preview diff."""
     result = service.execute(ActionRequest(action="stage", data=data))
@@ -106,6 +114,7 @@ def stage_user_with_roles(data: dict, service: UserService = Depends(get_service
 
 
 @router.post("/with-roles/confirm", tags=["staged"])
+@roles("admin")
 def confirm_user_with_roles(service: UserService = Depends(get_service)):
     """Commit the currently staged user-with-roles creation."""
     result = service.execute(ActionRequest(action="confirm", data={}))
@@ -115,6 +124,7 @@ def confirm_user_with_roles(service: UserService = Depends(get_service)):
 
 
 @router.post("/with-roles/cancel", tags=["staged"])
+@roles("admin")
 def cancel_user_with_roles(service: UserService = Depends(get_service)):
     """Cancel the currently staged user-with-roles creation."""
     result = service.execute(ActionRequest(action="cancel", data={}))

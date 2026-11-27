@@ -16,7 +16,7 @@ from flexkit.api.routes import users as users_routes
 from flexkit.auth.jwt_handler import create_token
 from flexkit.database.base import Base
 from flexkit.database.session import ConnectionRegistry, SessionFactory
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 def _admin_headers() -> dict:
@@ -59,7 +59,7 @@ def api_client(monkeypatch):
 
     app = _v1_app(roles_routes.router, users_routes.router)
 
-    return TestClient(app)
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"]))
 
 
 def test_post_role_creates_role(api_client):

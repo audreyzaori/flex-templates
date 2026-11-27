@@ -84,9 +84,10 @@ def test_protected_route_bad_token_returns_401(secured_client):
 
 
 def test_protected_route_valid_token_returns_200(secured_client):
+    """Authenticated non-admin can read /auth/me but is forbidden from the admin-only user list."""
     token = _login(secured_client)
-    resp = secured_client.get("/v1/users", headers=_bearer(token))
-    assert resp.status_code == 200
+    assert secured_client.get("/v1/auth/me", headers=_bearer(token)).status_code == 200
+    assert secured_client.get("/v1/users", headers=_bearer(token)).status_code == 403
 
 
 # ── Rate limiting ─────────────────────────────────────────────────────────

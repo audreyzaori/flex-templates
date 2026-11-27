@@ -115,17 +115,17 @@ def test_http_roles_delete(http_backend):
     assert result is True
 
 
-def test_http_roles_assign(http_backend, test_user):
+def test_http_roles_assign(http_backend, admin_test_user):
     role = http_backend.roles.create("editor")
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
     result = http_backend.roles.assign(user["id"], role["id"])
     assert result is True
 
 
-def test_http_roles_remove(http_backend, test_user):
+def test_http_roles_remove(http_backend, admin_test_user):
     role = http_backend.roles.create("moderator")
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
     http_backend.roles.assign(user["id"], role["id"])
     result = http_backend.roles.remove(user["id"], role["id"])
@@ -142,15 +142,15 @@ def test_http_scheduler_list_empty(http_backend):
 
 # ── End-to-end: HttpBackendAdapter satisfies IBackendAdapter ──────────────────
 
-def test_http_backend_adapter_end_to_end(http_backend, test_user, http_factory):
+def test_http_backend_adapter_end_to_end(http_backend, admin_test_user, http_factory):
     """All four domains work in sequence through HttpBackendAdapter."""
     from flexkit.adapters.backend_adapter import IBackendAdapter
     assert isinstance(http_backend, IBackendAdapter)
 
     # auth
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
-    assert user["username"] == test_user["username"]
+    assert user["username"] == admin_test_user["username"]
 
     # users
     listing = http_backend.users.list()
