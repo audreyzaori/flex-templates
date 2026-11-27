@@ -96,12 +96,13 @@ async def ws_endpoint(
                 data = await ws.receive_json()
             except json.JSONDecodeError:
                 continue  # ignore malformed frames, keep connection alive
-            if not isinstance(data, dict):
+            inner = data.get("payload", {}) if isinstance(data, dict) else None
+            if not isinstance(data, dict) or not isinstance(inner, dict):
                 await ws.close(code=1003)  # 1003 = unsupported data
                 return
             await _manager.broadcast(room_id, {
                 "type": data.get("type", "message"),
-                "payload": {**data.get("payload", {}), "from": user["id"]},
+                "payload": {**inner, "from": user["id"]},
             })
     except WebSocketDisconnect:
         pass

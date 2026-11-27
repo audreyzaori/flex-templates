@@ -100,3 +100,15 @@ def test_query_token_logs_deprecation(client, caplog):
         with client.websocket_connect(f"/ws/lobby?token={token}") as ws:
             ws.receive_json()
     assert "deprecated" in caplog.text.lower()
+
+
+@pytest.mark.parametrize("inner", [[1], None, "str"])
+def test_non_dict_inner_payload_closes_1003(client, ws_manager, inner):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/user:u1?token={token}") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "x", "payload": inner})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 1003
+    assert ws_manager.room_size("user:u1") == 0
