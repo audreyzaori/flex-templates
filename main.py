@@ -232,7 +232,7 @@ def main():
         "product_service":   _ctx.get("product_service"),
         "ws_manager":        _ws_manager,
         # ── Dev tooling ────────────────────────────────────────────────────
-        "dev_nav": True,  # orange FAB — remove for production
+        "dev_nav": config.dev_nav,  # orange FAB, off by default
     })
 
     def flet_main(page: ft.Page):
