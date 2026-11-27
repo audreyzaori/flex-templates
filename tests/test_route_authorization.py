@@ -1,4 +1,4 @@
-"""Admin gates on roles, user listing/staging and cache routes (mounted via mount_routes)."""
+"""Admin gates on roles, user listing/staging, cache, product-write and scheduler routes (mounted via mount_routes)."""
 import uuid
 
 import pytest
@@ -24,6 +24,10 @@ ADMIN_ROUTES = [
     ("GET", "/v1/caches/", None),
     ("GET", "/v1/caches/redis", None),
     ("POST", "/v1/caches/redis/get", {}),
+    ("POST", "/v1/products", {"name": "x"}),
+    ("PATCH", f"/v1/products/{_ID}", {"name": "y"}),
+    ("DELETE", f"/v1/products/{_ID}", None),
+    ("GET", "/v1/scheduler/jobs", None),
 ]
 
 

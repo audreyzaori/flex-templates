@@ -15,7 +15,6 @@ from fastapi.testclient import TestClient
 
 from flexkit.database.base import Base
 from flexkit.database.session import ConnectionRegistry
-from flexkit.services.user_service import UserService
 from tests.conftest import _http_mem_factory, _v1_app
 
 
@@ -74,23 +73,12 @@ def product_client(http_product_factory):
 
 
 @pytest.fixture
-def auth_token(http_product_factory, product_client):
-    """Create a user and return a valid JWT token."""
-    # Create test user using the same factory as product_client
-    svc = UserService(http_product_factory)
-    svc.create_user(
-        username="testuser",
-        email="test@example.com",
-        password="testpass123",
-    )
+def auth_token(product_client):
+    """Admin JWT: product writes are admin-gated (see tests/test_route_authorization.py)."""
+    import uuid
 
-    # Login and get token
-    login_resp = product_client.post(
-        "/v1/auth/login",
-        data={"username": "testuser", "password": "testpass123"},
-    )
-    assert login_resp.status_code == 200
-    return login_resp.json()["access_token"]
+    from flexkit.auth.jwt_handler import create_token
+    return create_token({"sub": str(uuid.uuid4()), "roles": ["admin"]})
 
 
 # ── public read endpoints ─────────────────────────────────────────────────────

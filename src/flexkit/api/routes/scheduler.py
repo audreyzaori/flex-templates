@@ -1,9 +1,10 @@
-"""GET /v1/scheduler/jobs — list running APScheduler jobs."""
+"""GET /v1/scheduler/jobs — list running APScheduler jobs (admin only)."""
 from __future__ import annotations
 
 from fastapi import APIRouter
 
 router = APIRouter(prefix="/scheduler", tags=["scheduler"])
+_REQUIRED_ROLES = ["admin"]
 
 _scheduler = None
 

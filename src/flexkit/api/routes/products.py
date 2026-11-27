@@ -2,7 +2,7 @@
 REST endpoints for the Product resource — demonstrates the mixed-auth pattern.
 
 GETs (list + detail) are mounted on `public_router` and require no Bearer token.
-Writes (create, update, delete) are mounted on `router` and require a valid JWT.
+Writes (create, update, delete) are mounted on `router` and require an admin JWT.
 
 The router_registry picks up both:
   - `public_router`  → mounted into the public sub-router (no auth)
@@ -20,6 +20,7 @@ from flexkit.database.session import ConnectionRegistry
 from flexkit.services.product_service import ProductService
 
 public_router = APIRouter(prefix="/products", tags=["products"])
+_REQUIRED_ROLES = ["admin"]  # applies to `router` (writes) only; public_router stays open
 router = APIRouter(prefix="/products", tags=["products"])
 
 
@@ -53,11 +54,11 @@ def get_product(product_id: uuid.UUID):
     return result.data
 
 
-# ── protected write endpoints (JWT required) ──────────────────────────────────
+# ── protected write endpoints (admin JWT required) ──────────────────────────────────
 
 @router.post("", status_code=201)
 def create_product(data: dict, _user=Depends(get_current_user)):
-    """Create a product. Requires a valid Bearer JWT."""
+    """Create a product. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(action="create", data=data))
     if not result.success:
@@ -67,7 +68,7 @@ def create_product(data: dict, _user=Depends(get_current_user)):
 
 @router.patch("/{product_id}")
 def update_product(product_id: uuid.UUID, data: dict, _user=Depends(get_current_user)):
-    """Update a product by id. Requires a valid Bearer JWT."""
+    """Update a product by id. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(
         action="update",
@@ -80,7 +81,7 @@ def update_product(product_id: uuid.UUID, data: dict, _user=Depends(get_current_
 
 @router.delete("/{product_id}", status_code=204)
 def delete_product(product_id: uuid.UUID, _user=Depends(get_current_user)):
-    """Delete a product by id. Requires a valid Bearer JWT."""
+    """Delete a product by id. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(action="delete", data={"id": str(product_id)}))
     if not result.success:
