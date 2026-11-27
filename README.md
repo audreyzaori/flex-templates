@@ -1,6 +1,6 @@
 # FlexTemplates 2.0
 
-[![Tests](https://github.com/rodwlz/flex-templates/actions/workflows/test.yml/badge.svg)](https://github.com/rodwlz/flex-templates/actions/workflows/test.yml)
+[![Tests](https://github.com/audreyzaori/flex-templates/actions/workflows/test.yml/badge.svg)](https://github.com/audreyzaori/flex-templates/actions/workflows/test.yml)
 
 A LEGO-style Python framework combining **Flet** (UI), **FastAPI** (REST + WebSocket), and **SQLAlchemy** (ORM) in a single process. Every layer communicates through three Pydantic contracts — `ActionRequest`, `ActionResult`, `Event` — so any component is swappable without touching the rest.
 
