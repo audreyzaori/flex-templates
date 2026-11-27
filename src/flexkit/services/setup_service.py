@@ -126,7 +126,7 @@ class SetupService(SimpleService):
     def save_rate_limits(self, data: dict) -> dict:
         self._write_env({
             "RATE_LIMIT_PER_MINUTE":       str(data.get("rate_limit_per_minute", 60)),
-            "RATE_LIMIT_LOGIN_PER_MINUTE": str(data.get("rate_limit_login_per_minute", 10)),
+            "RATE_LIMIT_LOGIN_PER_MINUTE": str(data.get("rate_limit_login_per_minute", 5)),
             "_SETUP_RATE_LIMITS": "done",
         })
         return {"step": "rate_limits", "status": "done"}
