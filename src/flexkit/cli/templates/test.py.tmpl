@@ -1,0 +1,25 @@
+import uuid
+
+import pytest
+
+from ${models_pkg}.${snake} import ${name}  # noqa: F401  (registers the table on Base)
+from ${services_pkg}.${snake}_service import ${name}Service
+
+
+@pytest.fixture
+def service(db_factory):
+    # The model import above must run before tables are created, so create them here.
+    from flexkit.database.base import Base
+
+    db_factory.create_tables(Base)
+    return ${name}Service(db_factory)
+
+
+def test_create_and_get(service):
+    created = service.create({"name": "first"})
+    assert service.get({"id": created["id"]})["name"] == "first"
+
+
+def test_get_missing_raises(service):
+    with pytest.raises(ValueError, match="not found"):
+        service.get({"id": str(uuid.uuid4())})

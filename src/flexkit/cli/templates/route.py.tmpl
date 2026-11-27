@@ -1,0 +1,63 @@
+"""REST endpoints for ${name}: reads are public, writes need an admin JWT."""
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from flexkit.auth.dependencies import get_current_user
+from flexkit.contracts.base import ActionRequest, PaginatedResult
+from flexkit.database.session import ConnectionRegistry
+
+from ${services_pkg}.${snake}_service import ${name}Service
+
+public_router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
+_REQUIRED_ROLES = ["admin"]  # applies to `router` (writes) only
+router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
+
+
+def _get_service() -> ${name}Service:
+    return ${name}Service(ConnectionRegistry.get())
+
+
+@public_router.get("", response_model=PaginatedResult)
+def list_${snake}s(page: int = 1, page_size: int = 20):
+    result = _get_service().execute(ActionRequest(
+        action="list", data={"page": page, "page_size": page_size},
+    ))
+    if not result.success:
+        raise HTTPException(400, detail=result.error)
+    return result.data
+
+
+@public_router.get("/{item_id}")
+def get_${snake}(item_id: uuid.UUID):
+    result = _get_service().execute(ActionRequest(action="get", data={"id": str(item_id)}))
+    if not result.success:
+        raise HTTPException(404, detail=result.error)
+    return result.data
+
+
+@router.post("", status_code=201)
+def create_${snake}(data: dict, _user=Depends(get_current_user)):
+    result = _get_service().execute(ActionRequest(action="create", data=data))
+    if not result.success:
+        raise HTTPException(400, detail=result.error)
+    return result.data
+
+
+@router.patch("/{item_id}")
+def update_${snake}(item_id: uuid.UUID, data: dict, _user=Depends(get_current_user)):
+    result = _get_service().execute(ActionRequest(
+        action="update", data={"id": str(item_id), **data},
+    ))
+    if not result.success:
+        raise HTTPException(404, detail=result.error)
+    return result.data
+
+
+@router.delete("/{item_id}", status_code=204)
+def delete_${snake}(item_id: uuid.UUID, _user=Depends(get_current_user)):
+    result = _get_service().execute(ActionRequest(action="delete", data={"id": str(item_id)}))
+    if not result.success:
+        raise HTTPException(404, detail=result.error)

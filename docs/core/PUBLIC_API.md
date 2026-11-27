@@ -42,6 +42,7 @@ Every path in the Tier 1 and Tier 2 tables is checked by `tests/test_public_api.
 | `flexkit.agents.tools.to_tool_specs` | Service actions as Anthropic tool specs (in-process, trusted) |
 | `flexkit.agents.tools.call_tool` | Dispatch a `<service>__<action>` tool call to an `ActionResult` |
 | `flexkit.agents.mcp_server.serve_mcp` | MCP stdio server over those tools (extra `[mcp]`) |
+| `flexkit.cli.new.main` | `flex new entity <Name>` scaffold (model, repo, service, route, test) |
 | `flexkit.auth.permissions.requires` | Permission dependency |
 | `flexkit.auth.roles.roles` | Role dependency |
 | `flexkit.auth.caller.get_caller` | Resolve the authenticated caller |
