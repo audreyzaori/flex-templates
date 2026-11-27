@@ -87,3 +87,11 @@ def test_weak_secret_refused_without_flag(clean, monkeypatch, weak):
 def test_32_byte_secret_accepted(clean, monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", "k" * 32)
     assert get_secret() == "k" * 32
+
+
+def test_app_factory_fails_at_startup_without_secret(clean):
+    from flexkit.factory.app_factory import create_app
+    from flexkit.factory.config import FrameworkConfig
+
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        create_app(FrameworkConfig(app_env="test"))

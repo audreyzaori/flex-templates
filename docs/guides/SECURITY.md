@@ -84,9 +84,11 @@ SESSION_ENFORCEMENT=true
 ## JWT configuration
 
 `src/flexkit/auth/jwt_handler.py` resolves the secret once per process through `AppConfig`
-(environment variable first, then `.secrets/.env`). The public dev default
-(`dev-secret-change-me`) is **always refused** — the API server raises `RuntimeError` at startup —
-unless `ALLOW_DEV_SECRET=true`, which only warns. There is no strict/non-strict switch any more;
+(environment variable first, then `.secrets/.env`). `main.py` and
+`flexkit.factory.app_factory.create_app` call `get_secret()` before mounting routes, so a missing or
+weak key (empty, shorter than 32 bytes, containing `change-me`, or the public dev default
+`dev-secret-change-me`) raises `RuntimeError` **at startup**, not on the first login — unless
+`ALLOW_DEV_SECRET=true`, which only warns and is itself fatal when `APP_ENV=production`. There is no strict/non-strict switch any more;
 `JWT_STRICT` is ignored if still present in an old `.env`.
 
 ### Generating a production secret

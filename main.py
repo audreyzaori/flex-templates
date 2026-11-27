@@ -9,6 +9,7 @@ from flexkit.adapters.backend_adapter import ServiceBackendAdapter
 from flexkit.adapters.redis_adapter import RedisAdapter
 from flexkit.api.router_registry import mount_routes
 from flexkit.api.server import BackendServer
+from flexkit.auth.jwt_handler import get_secret
 from flexkit.config.fallbacks import loud_fallback
 from flexkit.config.settings import AppConfig
 from flexkit.core.events import EventBus, Events
@@ -71,6 +72,7 @@ def _register_caches_from_vault(vault) -> None:
 def main():
     config = AppConfig()
     setup_logging("DEBUG" if config.debug else "INFO")
+    get_secret()  # fail at startup, not on the first login, if the JWT secret is missing/weak
 
     # Instantiate email sender based on configuration
     email_sender = SmtpSender(config) if config.email_sender == "smtp" else ConsoleSender()
