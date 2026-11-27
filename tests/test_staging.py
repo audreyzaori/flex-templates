@@ -148,3 +148,61 @@ def test_route_binds_token_to_caller_not_body(factory, monkeypatch):
 def test_bulk_delete_routes_removed(path):
     client = TestClient(_v1_app(users_routes.router), headers=_bearer(ALICE, ["admin"]))
     assert client.post(path, json={}).status_code == 404
+
+
+
+@pytest.mark.parametrize("second", ["confirm", "cancel"])
+def test_concurrent_claims_of_one_token_finish_it_once(second):
+    """Two threads race on one token: one claim wins, the other fails cleanly (no KeyError)."""
+    import threading
+
+    gate = threading.Barrier(2, timeout=5)
+    armed = [False]
+
+    def clock():
+        if armed[0]:
+            gate.wait()  # both calls are inside confirm/cancel before either claims
+        return 0.0
+
+    factory = _FakeFactory()
+    service = _NoopStager(factory, clock=clock)
+    token = _stage(service, "alice", ALICE)
+    uow = factory.uows[0]
+    calls = []
+    uow.commit = lambda: calls.append("commit")
+    uow.rollback = lambda: calls.append("rollback")
+    import time
+
+    class _SlowGet(dict):
+        def get(self, *a):  # widen the check-then-pop window so the threads overlap
+            value = super().get(*a)
+            time.sleep(0.05)
+            return value
+
+    service._pending = _SlowGet(service._pending)
+    armed[0] = True
+
+    results = []
+
+    def run(action):
+        results.append((action, service.execute(
+            ActionRequest(action=action, data={"token": token, "_caller_id": ALICE}))))
+
+    threads = [threading.Thread(target=run, args=(a,)) for a in ("confirm", second)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(calls) == 1  # finished exactly once
+    for _, r in results:
+        assert "KeyError" not in (r.error or "")
+    if second == "confirm":
+        assert calls == ["commit"]
+        assert sorted(r.success for _, r in results) == [False, True]
+        assert "Nothing to confirm" in next(r.error for _, r in results if not r.success)
+    else:
+        # cancel never fails; confirm fails cleanly only if cancel claimed first
+        for action, r in results:
+            assert r.success or (action == "confirm" and calls == ["rollback"]
+                                 and "Nothing to confirm" in r.error)

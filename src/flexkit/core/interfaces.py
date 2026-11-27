@@ -1,4 +1,5 @@
 import secrets
+import threading
 import time
 from abc import ABC, abstractmethod
 
@@ -81,31 +82,38 @@ class StagingService(SimpleService):
         self._ttl = ttl_seconds
         self._clock = clock
         self._pending: dict[str, tuple] = {}  # token -> (uow, caller_id, expires_at)
+        self._lock = threading.Lock()  # sync routes run in a thread pool
 
     def _stage_impl(self, uow, data: dict) -> dict:
         """Override this. Use uow.repo(MyRepo) to stage work.
         Returned dict is merged into ActionResult.data."""
         raise NotImplementedError
 
-    def _discard(self, token: str) -> None:
-        uow = self._pending.pop(token)[0]
+    @staticmethod
+    def _release(uow) -> None:
         uow.rollback()
         uow.close()
 
-    def _owned(self, data: dict) -> str | None:
-        """Return the caller's live token, None if unknown/expired; raise if not theirs."""
-        now = self._clock()
-        for stale in [t for t, (_, _, exp) in self._pending.items() if exp <= now]:
-            self._discard(stale)
+    def _claim(self, data: dict):
+        """Atomically remove and return the caller's live UoW; None if unknown/expired.
+
+        Raises if the token is missing or belongs to another caller (entry kept).
+        """
         token = data.get("token")
         if not token:
             raise ValueError("Missing staging token — pass the token returned by stage")
-        entry = self._pending.get(token)
-        if entry is None:
-            return None
-        if entry[1] != data.get("_caller_id"):
-            raise PermissionError("Staging token belongs to another caller")
-        return token
+        now = self._clock()
+        with self._lock:
+            stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
+            expired = [self._pending.pop(t)[0] for t in stale]
+            entry = self._pending.get(token)
+            if entry is not None and entry[1] != data.get("_caller_id"):
+                raise PermissionError("Staging token belongs to another caller")
+            if entry is not None:
+                del self._pending[token]
+        for uow in expired:  # DB work outside the lock
+            self._release(uow)
+        return entry[0] if entry else None
 
     def stage(self, data: dict) -> dict:
         caller_id = data.get("_caller_id")
@@ -115,18 +123,18 @@ class StagingService(SimpleService):
             result = self._stage_impl(uow, payload)
             diff = uow.stage()
         except Exception:
-            uow.rollback()
-            uow.close()
+            self._release(uow)
             raise
         token = secrets.token_urlsafe(16)
-        self._pending[token] = (uow, caller_id, self._clock() + self._ttl)
+        expires_at = self._clock() + self._ttl
+        with self._lock:
+            self._pending[token] = (uow, caller_id, expires_at)
         return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:
-        token = self._owned(data)
-        if token is None:
+        uow = self._claim(data)
+        if uow is None:
             raise RuntimeError("Nothing to confirm — token unknown or expired, call stage again")
-        uow = self._pending.pop(token)[0]
         try:
             uow.commit()
             return {"confirmed": True}
@@ -137,9 +145,9 @@ class StagingService(SimpleService):
             uow.close()
 
     def cancel(self, data: dict) -> dict:
-        token = self._owned(data)
-        if token is not None:
-            self._discard(token)
+        uow = self._claim(data)
+        if uow is not None:
+            self._release(uow)
         return {"cancelled": True}
 
 
