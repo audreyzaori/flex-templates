@@ -1,7 +1,8 @@
 """WebSocket endpoint — JWT auth + room lifecycle + generic relay.
 
-Authentication: JWT is passed as ?token=<JWT> query param because browsers
-cannot send Authorization headers during the WebSocket upgrade handshake.
+Authentication: JWT is sent via `Sec-WebSocket-Protocol: bearer, <JWT>` (browsers cannot
+send Authorization headers on upgrade). ?token=<JWT> still works but is deprecated.
+First-message auth is not implemented.
 Invalid or missing tokens are rejected with close code 4001 before the
 connection is accepted into any room.
 
@@ -15,14 +16,32 @@ custom dispatch (e.g. a game engine) replace or wrap this loop.
 from __future__ import annotations
 
 import json
+import logging
 
-from fastapi import APIRouter, Query, WebSocket
+from fastapi import APIRouter, HTTPException, Query, WebSocket
 from starlette.websockets import WebSocketDisconnect
 
 from flexkit.api.websocket.manager import ConnectionManager
+from flexkit.auth.caller import Caller, _build_caller, _get_config
 from flexkit.auth.jwt_handler import JWTError, decode_token
 
+logger = logging.getLogger(__name__)
 _manager: ConnectionManager | None = None
+
+
+def _token_from_subprotocol(ws: WebSocket) -> tuple[str | None, str | None]:
+    """Parse `Sec-WebSocket-Protocol: bearer, <jwt>`; returns (token, subprotocol to echo)."""
+    parts = [p.strip() for p in ws.headers.get("sec-websocket-protocol", "").split(",")]
+    if len(parts) == 2 and parts[0] == "bearer" and parts[1]:
+        return parts[1], "bearer"
+    return None, None
+
+
+def _may_join(room_id: str, caller: Caller) -> bool:
+    if not room_id.startswith("user:"):
+        return True
+    own = f"user:{caller.id}"
+    return room_id == own or room_id.startswith(own + ":") or caller.is_superuser or caller.has_role("admin")
 
 
 def set_manager(m: ConnectionManager) -> None:
@@ -46,37 +65,46 @@ async def ws_endpoint(
         return
 
     # 1. Authenticate — reject before accepting to avoid unnecessary resource use
+    subprotocol = None
+    if not token:
+        token, subprotocol = _token_from_subprotocol(ws)
+    else:
+        logger.warning("WebSocket ?token= query auth is deprecated; use Sec-WebSocket-Protocol: bearer, <jwt>")
     if not token:
         await ws.close(code=4001)
         return
     try:
-        claims = decode_token(token)
-    except JWTError:
-        await ws.close(code=4001)
-        return
-    if claims.get("type", "access") != "access":  # missing type = legacy access token
+        caller = _build_caller(decode_token(token), _get_config())  # type, jti, revocation
+    except (JWTError, HTTPException):
         await ws.close(code=4001)
         return
 
-    user = {"id": claims["sub"], "roles": claims.get("roles", [])}
+    # 2. Authorize — `user:<id>[:...]` rooms are private; other rooms are open to any authenticated user
+    if not _may_join(room_id, caller):
+        await ws.close(code=4003)
+        return
 
-    # 2. Join room — accept() happens inside manager.connect()
-    await _manager.connect(room_id, ws)
-    await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
+    user = {"id": caller.id, "roles": caller.roles}
 
-    # 3. Relay loop — re-broadcasts every client message to the room with sender identity
+    # 3. Join room — accept() happens inside manager.connect()
+    await _manager.connect(room_id, ws, subprotocol)
     try:
+        await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
+        # 4. Relay loop — re-broadcasts every client message to the room with sender identity
         while True:
             try:
                 data = await ws.receive_json()
             except json.JSONDecodeError:
                 continue  # ignore malformed frames, keep connection alive
             if not isinstance(data, dict):
-                continue  # ignore non-dict JSON, keep connection alive
+                await ws.close(code=1003)  # 1003 = unsupported data
+                return
             await _manager.broadcast(room_id, {
                 "type": data.get("type", "message"),
                 "payload": {**data.get("payload", {}), "from": user["id"]},
             })
     except WebSocketDisconnect:
+        pass
+    finally:
         _manager.disconnect(room_id, ws)
         await _manager.broadcast(room_id, {"type": "room.left", "payload": {"user": user}})
