@@ -94,6 +94,11 @@ class StagingService(SimpleService):
         uow.rollback()
         uow.close()
 
+    def _pop_expired(self, now: float) -> list:
+        """Remove expired entries and return their UoWs. Caller holds self._lock."""
+        stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
+        return [self._pending.pop(t)[0] for t in stale]
+
     def _claim(self, data: dict):
         """Atomically remove and return the caller's live UoW; None if unknown/expired.
 
@@ -104,8 +109,7 @@ class StagingService(SimpleService):
             raise ValueError("Missing staging token — pass the token returned by stage")
         now = self._clock()
         with self._lock:
-            stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
-            expired = [self._pending.pop(t)[0] for t in stale]
+            expired = self._pop_expired(now)
             entry = self._pending.get(token)
             if entry is not None and entry[1] != data.get("_caller_id"):
                 raise PermissionError("Staging token belongs to another caller")
@@ -126,9 +130,12 @@ class StagingService(SimpleService):
             self._release(uow)
             raise
         token = secrets.token_urlsafe(16)
-        expires_at = self._clock() + self._ttl
+        now = self._clock()
         with self._lock:
-            self._pending[token] = (uow, caller_id, expires_at)
+            expired = self._pop_expired(now)  # abandoned stages must not hold UoWs forever
+            self._pending[token] = (uow, caller_id, now + self._ttl)
+        for stale_uow in expired:  # DB work outside the lock
+            self._release(stale_uow)
         return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:

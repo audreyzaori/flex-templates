@@ -124,6 +124,19 @@ def test_stage_token_expires(factory):
     assert _usernames(factory) == set()
 
 
+def test_stage_sweeps_expired_entries():
+    """Abandoned stages are released by the next stage(), not only by confirm/cancel."""
+    now = [1000.0]
+    factory = _FakeFactory()
+    service = _NoopStager(factory, ttl_seconds=300, clock=lambda: now[0])
+    _stage(service, "alice", ALICE)
+    now[0] += 301
+    _stage(service, "bob", BOB)
+    abandoned, fresh = factory.uows
+    assert (abandoned.state, fresh.state) == ("rolled_back", "open")
+    assert len(service._pending) == 1
+
+
 def test_route_binds_token_to_caller_not_body(factory, monkeypatch):
     """A client-supplied _caller_id is ignored; the JWT subject owns the token."""
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
