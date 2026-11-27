@@ -21,8 +21,11 @@ Read `CLAUDE.md` first, then `docs/core/PUBLIC_API.md` (the supported import sur
 flex new entity Widget --out .
 ```
 
-Scaffolds model, repository, service, route and test. Then wire the service and repository
-in `main.py`. Details: `docs/guides/ADDING_STUFF.md`, `docs/examples/API_PATTERN_TEMPLATE.md`.
+Scaffolds model, repository, service, route and test (imports rooted at `--out`). The route
+builds its own service from `ConnectionRegistry`, so there is nothing to wire in DI: register
+your routes package with `mount_routes(app, config, packages=["flexkit.api.routes", "api.routes"])`
+and import the model before tables are created. Writes carry an explicit admin dependency, so
+the gate holds even if the router is included directly. Details: `docs/guides/ADDING_STUFF.md`, `docs/examples/API_PATTERN_TEMPLATE.md`.
 
 ## Using services from an agent
 

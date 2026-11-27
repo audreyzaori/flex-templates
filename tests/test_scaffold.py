@@ -73,3 +73,16 @@ def test_generated_test_passes_in_fresh_project(tmp_path):
         cwd=tmp_path, env=env, capture_output=True, text=True,
     )
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_generated_router_gates_writes_without_mount_routes(generated, user_token):
+    """Admin gate must hold when the router is included directly (no _REQUIRED_ROLES wiring)."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    mod = importlib.import_module("api.routes.widget_parts")
+    app = FastAPI()
+    app.include_router(mod.router)
+    client = TestClient(app)
+    assert client.post("/widget_parts", json={"name": "x"}, headers=user_token).status_code == 403
+    assert client.post("/widget_parts", json={"name": "x"}).status_code == 401

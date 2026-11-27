@@ -5,15 +5,20 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from flexkit.auth.dependencies import get_current_user
+from flexkit.auth.caller import Caller, get_caller
 from flexkit.contracts.base import ActionRequest, PaginatedResult
 from flexkit.database.session import ConnectionRegistry
 
 from ${services_pkg}.${snake}_service import ${name}Service
 
 public_router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
-_REQUIRED_ROLES = ["admin"]  # applies to `router` (writes) only
 router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
+
+
+def _require_admin(caller: Caller = Depends(get_caller)) -> Caller:
+    # Explicit per-endpoint gate: holds even if `router` is included without mount_routes.
+    caller.require("admin")
+    return caller
 
 
 def _get_service() -> ${name}Service:
@@ -39,7 +44,7 @@ def get_${snake}(item_id: uuid.UUID):
 
 
 @router.post("", status_code=201)
-def create_${snake}(data: dict, _user=Depends(get_current_user)):
+def create_${snake}(data: dict, _caller=Depends(_require_admin)):
     result = _get_service().execute(ActionRequest(action="create", data=data))
     if not result.success:
         raise HTTPException(400, detail=result.error)
@@ -47,7 +52,7 @@ def create_${snake}(data: dict, _user=Depends(get_current_user)):
 
 
 @router.patch("/{item_id}")
-def update_${snake}(item_id: uuid.UUID, data: dict, _user=Depends(get_current_user)):
+def update_${snake}(item_id: uuid.UUID, data: dict, _caller=Depends(_require_admin)):
     result = _get_service().execute(ActionRequest(
         action="update", data={"id": str(item_id), **data},
     ))
@@ -57,7 +62,7 @@ def update_${snake}(item_id: uuid.UUID, data: dict, _user=Depends(get_current_us
 
 
 @router.delete("/{item_id}", status_code=204)
-def delete_${snake}(item_id: uuid.UUID, _user=Depends(get_current_user)):
+def delete_${snake}(item_id: uuid.UUID, _caller=Depends(_require_admin)):
     result = _get_service().execute(ActionRequest(action="delete", data={"id": str(item_id)}))
     if not result.success:
         raise HTTPException(404, detail=result.error)
