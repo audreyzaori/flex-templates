@@ -170,7 +170,7 @@ from pydantic import BaseModel, Field, field_validator
 class CreateUserBody(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     email: str
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=10)
 
     @field_validator("email")
     @classmethod

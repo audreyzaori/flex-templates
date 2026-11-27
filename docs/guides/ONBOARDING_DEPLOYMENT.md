@@ -61,9 +61,10 @@ DATABASE_URL=postgresql://flex:flex@db:5432/flex
 REDIS_URL=redis://redis:6379/0
 ```
 
-The server **hard-fails at startup** if `JWT_SECRET_KEY` is still the default
-`dev-secret-change-in-production` when `API_ONLY=true`. This prevents accidentally
-deploying with a forgeable signing key.
+The server **fails at startup** (`RuntimeError`) if `JWT_SECRET_KEY` is missing,
+shorter than 32 bytes, contains `change-me`, or is the public dev default — in every mode,
+not just `API_ONLY=true`. `docker compose` refuses to start without `JWT_SECRET_KEY` and
+runs with `APP_ENV=production`, where `ALLOW_DEV_SECRET=true` is also fatal.
 
 ---
 

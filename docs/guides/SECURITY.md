@@ -133,8 +133,9 @@ The two limiters created by `make_v1_router`:
 
 ```python
 # lib/api/v1.py
-general_limiter = RateLimiter(limit=config.rate_limit_per_minute)   # protected routes
-login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute)  # login only
+trusted = config.trusted_proxy
+general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted)        # protected routes
+login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted)  # login only
 ```
 
 When the limit is exceeded the response is `HTTP 429 Too many requests`.
@@ -143,6 +144,15 @@ Clients are keyed by `client_key(request)`: the socket peer address (`"unknown"`
 absent). `X-Forwarded-For` is client-controlled, so it is ignored unless
 `TRUSTED_PROXY=true`; then the right-most hop (the one your proxy appended) is used.
 Enable it only when every request passes through exactly one proxy you control.
+
+### Known limits
+
+- **Open WebSockets survive revocation.** The JWT is checked only when the socket connects;
+  logout, password reset and token expiry do not close sockets that are already open.
+- **Non-`user:` WebSocket rooms are open to any authenticated user.** Only `user:<id>[:...]`
+  rooms are restricted (owner, superuser or admin); gate other rooms in your own route.
+- **Staged operations are in-process only.** Staging tokens and their units of work live in
+  the `StagingService` instance, so they are lost on restart and not shared across workers.
 Idle clients are pruned from the in-memory store once per window.
 
 ### Using RateLimiter on a custom endpoint

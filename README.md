@@ -120,9 +120,13 @@ Any route module that defines `ws_router` gets auto-mounted at `/ws`:
 ws_router = APIRouter()
 
 @ws_router.websocket("/{room_id}")
-async def game_endpoint(room_id: str, ws: WebSocket, token: str = Query(...)):
-    # JWT validated via ?token=<JWT> (browsers can't send Authorization headers on WS upgrade)
+async def game_endpoint(room_id: str, ws: WebSocket):
+    # Browsers can't send Authorization on WS upgrade, so the client offers the JWT as
+    # `Sec-WebSocket-Protocol: bearer, <jwt>` (?token=<jwt> still works but is deprecated).
+    # flexkit/api/routes/ws.py shows the full validation (close 4001 on a bad token).
+    _, token = [p.strip() for p in ws.headers.get("sec-websocket-protocol", "").split(",")]
     claims = decode_token(token)
+    await ws.accept(subprotocol="bearer")  # echo the subprotocol or browsers drop the socket
     await manager.connect(room_id, ws)
     ...
 ```

@@ -69,6 +69,8 @@ This creates (idempotently — safe to run multiple times):
 - 6 sample products (Wireless Keyboard, USB-C Hub, etc.)
 
 Log in with `admin / admin123` to see auth-gated features like the product edit form.
+(The seed script hashes this password directly, so it bypasses the 10-character policy that
+`create_user` and the API enforce — it is a local dev account only.)
 
 ### In the app:
 1. Click **Products** in the sidebar → 6 products appear
@@ -149,13 +151,13 @@ user_id = user["id"]
 ```python
 user = user_service.get_user(user_id)
 users = user_service.list_users()  # returns list of dicts
-user = user_service.create_user(username, email)
+user = user_service.create_user(username, email, password)  # password: 10+ chars, <= 72 bytes
 success = user_service.delete_user(user_id)
 
-# Staged (for complex operations)
-preview = user_service.stage_user_with_roles(username, email, role_ids)
-confirmed = user_service.confirm_staged()
-cancelled = user_service.cancel_staged()
+# Staged (for complex operations) — each stage returns its own token
+preview = user_service.stage_user_with_roles(username, email, password, role_ids)
+confirmed = user_service.confirm_staged(preview["token"])
+cancelled = user_service.cancel_staged(preview["token"])
 ```
 
 **RoleService:**

@@ -5,6 +5,33 @@ Versioning: `MAJOR.MINOR.PATCH` — MAJOR for breaking changes, MINOR for additi
 
 ---
 
+## [Unreleased]
+
+### Breaking
+- **Admin gates** — `roles`, `users` (list/staging), `caches`, `products` writes
+  (create/update/delete) and `scheduler` routes now require the `admin` role (403 otherwise).
+- **Typed tokens** — JWTs carry a `type` claim; refresh tokens are rejected as access tokens.
+  `POST /auth/refresh` now returns a new `refresh_token` (rotation): clients **must** store it
+  and discard the old one.
+- **Per-token staging** — `StagingService.stage()` returns a token that `confirm`/`cancel`
+  require (bound to the staging caller, expires after a TTL); replaces the shared pending state.
+  `UserService.confirm_staged(token)` / `cancel_staged(token)` take that token. The bulk-delete
+  approval routes were removed.
+- **WebSocket auth** — send the JWT as `Sec-WebSocket-Protocol: bearer, <jwt>`; `?token=` is
+  deprecated. `user:<id>` rooms are restricted to their owner (or admin/superuser).
+- **Password policy** — minimum 10 characters, maximum 72 bytes; `create_user` requires a password.
+- **python-jose replaced by PyJWT.**
+- **`JWT_SECRET_KEY` is read via config** (env, then `.secrets/.env`) and checked at startup:
+  missing, < 32 bytes, `change-me` placeholders and the dev default are refused unless
+  `ALLOW_DEV_SECRET=true`, which is fatal under `APP_ENV=production`. `docker-compose.yml`
+  no longer has a default secret.
+
+### Added
+- `TRUSTED_PROXY` setting — honor the right-most `X-Forwarded-For` hop for rate limiting.
+- `APP_ENV` setting — `production` makes dev fallbacks (SQLite, `ALLOW_DEV_SECRET`) fatal.
+
+---
+
 ## [2.1.0] — 2026-06-05
 
 ### Breaking
