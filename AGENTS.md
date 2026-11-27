@@ -1,0 +1,49 @@
+# AGENTS.md — flexkit for coding agents
+
+Python framework: Flet UI + FastAPI + SQLAlchemy, one process, shared DI container.
+Read `CLAUDE.md` first, then `docs/core/PUBLIC_API.md` (the supported import surface).
+
+## Rules
+
+- Layering: views -> (props) services -> repositories -> models. Views never import services;
+  services arrive via the `props` dict. Repositories return dicts/Pydantic, never raw ORM objects.
+- DI only in `main.py`: it is the single file that names concrete classes. Everything else
+  depends on interfaces (`IService`, `IRepository`, `SimpleService`).
+- Layers talk through three contracts only: `ActionRequest`, `ActionResult`, `Event`
+  (`src/flexkit/contracts/base.py`).
+- Endpoint types (see `CLAUDE.md`, "Endpoint Types"): Immediate (simple CRUD, low risk) or
+  Staged (`stage` returns a per-caller `token`; `confirm`/`cancel` with that token, TTL 300s).
+- Route and view files are auto-discovered by filename; renaming one changes its URL.
+
+## Add an entity
+
+```
+flex new entity Widget --out .
+```
+
+Scaffolds model, repository, service, route and test. Then wire the service and repository
+in `main.py`. Details: `docs/guides/ADDING_STUFF.md`, `docs/examples/API_PATTERN_TEMPLATE.md`.
+
+## Using services from an agent
+
+- Discovery: `GET /{prefix}/_manifest` lists a service's actions with input schemas.
+- In-process: `flexkit.agents.tools` (`src/flexkit/agents/tools.py`) turns `SimpleService`
+  actions into Anthropic-format tool specs (`to_tool_specs`) and dispatches them (`call_tool`).
+  It is trusted and in-process: no JWT, no caller identity. Pass only services you trust the
+  agent with; anything needing per-user authorization goes through the HTTP API instead.
+
+## Security — non-negotiable
+
+- The vault never auto-unlocks; it starts locked. Do not write code that unlocks it or reads
+  secrets from views. Only the security view unlocks it.
+- Never read, print, copy or commit the `.secrets` directory (vault file and key live there).
+- `JWT_SECRET_KEY` is required: at least 32 bytes, no placeholders. `ALLOW_DEV_SECRET=true`
+  is for local dev only and is forbidden when `APP_ENV=production`.
+- Threat model: `docs/guides/SECURITY.md`.
+
+## Verify
+
+```
+python -m pytest tests -q
+python -m ruff check .
+```
