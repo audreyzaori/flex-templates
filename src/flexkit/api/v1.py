@@ -30,8 +30,9 @@ def make_v1_router(config) -> tuple[APIRouter, APIRouter, APIRouter]:
     Returns (v1_router, public, protected). Mount route modules into public or
     protected, include both into v1_router, then include v1_router into the app.
     """
-    general_limiter = RateLimiter(limit=config.rate_limit_per_minute)
-    login_limiter = RateLimiter(limit=config.rate_limit_login_per_minute)
+    trusted = config.trusted_proxy
+    general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted)
+    login_limiter = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted)
 
     v1_router = APIRouter(prefix="/v1")
     public = APIRouter(dependencies=[Depends(login_limiter)])

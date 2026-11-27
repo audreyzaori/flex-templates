@@ -65,6 +65,7 @@ class AppConfig(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://localhost:8080"
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 5
+    trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     model_config = SettingsConfigDict(
         env_file=".secrets/.env",

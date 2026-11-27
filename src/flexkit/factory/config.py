@@ -59,6 +59,7 @@ class FrameworkConfig(BaseSettings):
     # ── Rate limiting ──────────────────────────────────────────────────────
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 10
+    trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     # ── Session ─────────────────────────────────────────────────────────────
     session_enforcement: bool = True

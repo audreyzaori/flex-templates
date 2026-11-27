@@ -61,6 +61,7 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Max requests/min per IP on protected routes |
 | `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Max login attempts/min per IP |
+| `TRUSTED_PROXY` | `false` | Key rate limits on the last `X-Forwarded-For` hop (only behind your own proxy) |
 | `SESSION_ENFORCEMENT` | `true` | `false` → skip revocation check on every request (dev/migration only) |
 | `SINGLE_SESSION_MODE` | `false` | `true` → each login revokes all prior sessions for that user |
 | `SESSION_IDLE_TIMEOUT_MINUTES` | `30` | How long a session can be idle before `/refresh` rejects it |
@@ -133,6 +134,12 @@ login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute)  # login
 ```
 
 When the limit is exceeded the response is `HTTP 429 Too many requests`.
+
+Clients are keyed by `client_key(request)`: the socket peer address (`"unknown"` if
+absent). `X-Forwarded-For` is client-controlled, so it is ignored unless
+`TRUSTED_PROXY=true`; then the right-most hop (the one your proxy appended) is used.
+Enable it only when every request passes through exactly one proxy you control.
+Idle clients are pruned from the in-memory store once per window.
 
 ### Using RateLimiter on a custom endpoint
 
