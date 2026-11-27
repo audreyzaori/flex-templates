@@ -8,7 +8,8 @@ services:
     environment:
       API_ONLY: "true"
       DATABASE_POSTGRES: "postgresql://postgres:postgres@db:5432/flexdb"
-      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-change-me-in-production}"
+      APP_ENV: production
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?set JWT_SECRET_KEY (python -c \"import secrets; print(secrets.token_hex(32))\")}"
       VAULT_MASTER_KEY: "${VAULT_MASTER_KEY:-}"
       VAULT_CONFIRM_KEY: "${VAULT_CONFIRM_KEY:-}"
     depends_on:

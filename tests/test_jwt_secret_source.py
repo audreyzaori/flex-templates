@@ -29,16 +29,16 @@ def _write_env(path, text):
 
 
 def test_secret_read_from_env_file(clean):
-    _write_env(clean, "JWT_SECRET_KEY=from-file-secret\n")
-    assert get_secret() == "from-file-secret"
+    _write_env(clean, "JWT_SECRET_KEY=from-file-secret-0123456789abcdef0123\n")
+    assert get_secret() == "from-file-secret-0123456789abcdef0123"
     token = create_token({"sub": "u1"})
-    assert jwt.decode(token, "from-file-secret", algorithms=["HS256"])["sub"] == "u1"
+    assert jwt.decode(token, "from-file-secret-0123456789abcdef0123", algorithms=["HS256"])["sub"] == "u1"
 
 
 def test_env_var_wins_over_file(clean, monkeypatch):
-    _write_env(clean, "JWT_SECRET_KEY=from-file-secret\n")
-    monkeypatch.setenv("JWT_SECRET_KEY", "from-env-secret")
-    assert get_secret() == "from-env-secret"
+    _write_env(clean, "JWT_SECRET_KEY=from-file-secret-0123456789abcdef0123\n")
+    monkeypatch.setenv("JWT_SECRET_KEY", "from-env-secret-0123456789abcdef01234")
+    assert get_secret() == "from-env-secret-0123456789abcdef01234"
 
 
 def test_default_secret_refused_without_flag(clean):
@@ -59,19 +59,31 @@ def test_dev_secret_allowed_with_flag_and_warns(clean, monkeypatch):
 
 
 def test_forged_dev_secret_token_rejected_when_key_configured(clean):
-    _write_env(clean, "JWT_SECRET_KEY=from-file-secret\n")
+    _write_env(clean, "JWT_SECRET_KEY=from-file-secret-0123456789abcdef0123\n")
     forged = jwt.encode({"sub": "attacker", "is_superuser": True}, _DEV_SECRET, algorithm="HS256")
     with pytest.raises(JWTError):
         decode_token(forged)
 
 
 def test_secret_is_cached(clean, monkeypatch):
-    monkeypatch.setenv("JWT_SECRET_KEY", "first")
-    assert get_secret() == "first"
-    monkeypatch.setenv("JWT_SECRET_KEY", "second")
-    assert get_secret() == "first"  # resolved once per process; tests clear the cache
+    monkeypatch.setenv("JWT_SECRET_KEY", "first-0123456789abcdef0123456789abcdef")
+    assert get_secret() == "first-0123456789abcdef0123456789abcdef"
+    monkeypatch.setenv("JWT_SECRET_KEY", "second-0123456789abcdef0123456789abcdef")
+    assert get_secret() == "first-0123456789abcdef0123456789abcdef"  # resolved once per process; tests clear the cache
 
 
 def test_import_does_not_exit_without_secret(clean):
     # Regression: the old module called sys.exit(1) at import time under strict mode.
     assert hasattr(jwt_handler, "get_secret")
+
+
+@pytest.mark.parametrize("weak", ["short-but-not-default", "x" * 31, "CHANGE-ME-" + "a" * 40])
+def test_weak_secret_refused_without_flag(clean, monkeypatch, weak):
+    monkeypatch.setenv("JWT_SECRET_KEY", weak)
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        get_secret()
+
+
+def test_32_byte_secret_accepted(clean, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "k" * 32)
+    assert get_secret() == "k" * 32

@@ -16,29 +16,36 @@ _ALGORITHM = "HS256"
 _EXPIRY_MINUTES = int(os.environ.get("JWT_EXPIRY_MINUTES", "60"))
 
 
+def _is_weak(key: str) -> bool:
+    """Too short for HS256, or a placeholder copied from .env.example / compose."""
+    return len(key.encode()) < 32 or "change-me" in key.lower()
+
+
 @lru_cache(maxsize=1)
 def get_secret() -> str:
     """Return the signing secret from AppConfig (env > .secrets/.env).
 
-    The public dev default is refused unless ALLOW_DEV_SECRET=true, so a
-    deployment whose key never got read cannot silently sign with a known key.
+    Missing or weak keys (< 32 bytes, "change-me" placeholders, the public dev
+    default) are refused unless ALLOW_DEV_SECRET=true, so a deployment whose
+    key never got read cannot silently sign with a guessable key.
     Resolved once per process; tests call get_secret.cache_clear().
     """
     config = _AppConfig()
     key = config.jwt_secret_key
-    if key and key != _DEV_SECRET:
+    if key and not _is_weak(key):
         return key
     if config.allow_dev_secret:
         warnings.warn(
-            "JWT is signed with the insecure dev secret (ALLOW_DEV_SECRET=true). "
+            "JWT is signed with an insecure secret (ALLOW_DEV_SECRET=true). "
             "Never use this outside a developer machine.",
             stacklevel=2,
         )
-        return _DEV_SECRET
+        return key or _DEV_SECRET
     raise RuntimeError(
-        "JWT_SECRET_KEY is not set (or is the public dev default). Set it in "
-        ".secrets/.env or the environment; for local development only, set "
-        "ALLOW_DEV_SECRET=true."
+        "JWT_SECRET_KEY is not set or is weak (< 32 bytes or a 'change-me' "
+        "placeholder). Set it in .secrets/.env or the environment "
+        "(python -c \"import secrets; print(secrets.token_hex(32))\"); for "
+        "local development only, set ALLOW_DEV_SECRET=true."
     )
 
 

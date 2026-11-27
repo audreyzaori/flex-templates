@@ -238,7 +238,7 @@ FLET_PORT=8550            # used when APP_VIEW=web
 DATABASE_POSTGRES=postgresql://user:pass@localhost/myapp
 
 # Auth
-JWT_SECRET_KEY=your-secret-key
+JWT_SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">  # >= 32 bytes, required
 
 # Email
 EMAIL_SENDER=smtp         # console | smtp
