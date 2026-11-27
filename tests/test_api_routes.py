@@ -16,7 +16,7 @@ from flexkit.api.routes import users as users_routes
 from flexkit.auth.jwt_handler import create_token
 from flexkit.database.base import Base
 from flexkit.database.session import ConnectionRegistry, SessionFactory
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 def _admin_headers() -> dict:
@@ -59,7 +59,7 @@ def api_client(monkeypatch):
 
     app = _v1_app(roles_routes.router, users_routes.router)
 
-    return TestClient(app)
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"]))
 
 
 def test_post_role_creates_role(api_client):
@@ -142,7 +142,7 @@ def test_post_user_without_admin_role_returns_403(api_client):
     """POST /users by a non-admin authenticated user must return 403."""
     player_token = create_token({"sub": "00000000-0000-0000-0000-000000000002", "roles": ["player"]})
     resp = api_client.post("/v1/users", json={
-        "username": "hacker", "email": "h@x.com", "password": "pw",
+        "username": "hacker", "email": "h@x.com", "password": "pw-longpass",
     }, headers={"Authorization": f"Bearer {player_token}"})
     assert resp.status_code == 403
 
@@ -160,7 +160,7 @@ def test_post_user_creates_user(api_client):
     response = api_client.post("/v1/users", json={
         "username": "alice",
         "email": "alice@example.com",
-        "password": "test123",
+        "password": "test123-longpass",
     }, headers=_admin_headers())
     assert response.status_code == 200
     assert response.json()["username"] == "alice"
@@ -171,7 +171,7 @@ def test_get_user_with_roles(api_client):
     create_resp = api_client.post("/v1/users", json={
         "username": "bob",
         "email": "bob@example.com",
-        "password": "test123",
+        "password": "test123-longpass",
     }, headers=_admin_headers())
     user_id = create_resp.json()["id"]
 
@@ -187,11 +187,11 @@ def test_list_users(api_client):
     """GET /users returns every user under the 'users' key."""
     api_client.post("/v1/users", json={
         "username": "u1", "email": "u1@example.com",
-        "password": "test123",
+        "password": "test123-longpass",
     }, headers=_admin_headers())
     api_client.post("/v1/users", json={
         "username": "u2", "email": "u2@example.com",
-        "password": "test123",
+        "password": "test123-longpass",
     }, headers=_admin_headers())
 
     resp = api_client.get("/v1/users")
@@ -203,7 +203,7 @@ def test_delete_user_removes_it(api_client):
     """DELETE /users/{id} removes the user; subsequent GET returns 404."""
     create_resp = api_client.post("/v1/users", json={
         "username": "eve", "email": "eve@example.com",
-        "password": "test123",
+        "password": "test123-longpass",
     }, headers=_admin_headers())
     user_id = create_resp.json()["id"]
 
@@ -224,12 +224,13 @@ def test_stage_user_with_roles(api_client):
     stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "charlie",
         "email": "charlie@example.com",
+        "password": "stagedpass1",
         "role_ids": [role_id],
     })
     assert stage_resp.status_code == 200
     assert "preview" in stage_resp.json()
 
-    confirm_resp = api_client.post("/v1/users/with-roles/confirm")
+    confirm_resp = api_client.post("/v1/users/with-roles/confirm", json={"token": stage_resp.json()["token"]})
     assert confirm_resp.status_code == 200
 
     users = api_client.get("/v1/users").json()
@@ -238,33 +239,15 @@ def test_stage_user_with_roles(api_client):
 
 def test_cancel_staged_user(api_client):
     """POST /users/with-roles/cancel rolls back the staged creation."""
-    api_client.post("/v1/users/with-roles/stage", json={
+    stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "dave",
         "email": "dave@example.com",
+        "password": "stagedpass1",
         "role_ids": [],
     })
 
-    cancel_resp = api_client.post("/v1/users/with-roles/cancel")
+    cancel_resp = api_client.post("/v1/users/with-roles/cancel", json={"token": stage_resp.json()["token"]})
     assert cancel_resp.status_code == 200
 
     users = api_client.get("/v1/users").json()
     assert not any(u["username"] == "dave" for u in users["items"])
-
-
-# ===== USER ROUTES — APPROVAL-REQUIRED OPERATIONS =====
-
-def test_bulk_delete_request_then_approve(api_client):
-    """The approval-required flow: request stages, approve commits."""
-    # Stage a user via the request endpoint (uses requires_approval=True).
-    request_resp = api_client.post("/v1/users/bulk-delete/request", json={
-        "username": "frank",
-        "email": "frank@example.com",
-        "role_ids": [],
-    })
-    assert request_resp.status_code == 200
-    assert "preview" in request_resp.json()
-
-    # Approve commits the staged operation.
-    approve_resp = api_client.post("/v1/users/bulk-delete/approve", json={})
-    assert approve_resp.status_code == 200
-    assert approve_resp.json()["confirmed"] is True

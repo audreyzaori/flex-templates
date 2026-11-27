@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from flexkit.api.routes import caches as caches_routes
 from flexkit.contracts.base import ActionResult
 from flexkit.services.cache_registry import CacheRegistry
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def clean_registry():
 @pytest.fixture
 def client():
     app = _v1_app(caches_routes.router)
-    return TestClient(app)
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"]))
 
 
 # ── /caches/ ───────────────────────────────────────────────────────────────

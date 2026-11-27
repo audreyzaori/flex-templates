@@ -36,7 +36,6 @@ def test_config_reads_env(monkeypatch):
     config = FrameworkConfig()
     assert config.app_title == "MyERP"
     assert config.frontend == "flet"
-    assert config.jwt_secret_key == "test-secret"
     assert config.database_postgres == "sqlite:///:memory:"
 
 
@@ -56,14 +55,11 @@ def test_config_auth_fields(monkeypatch):
     """Test that auth-related fields are loaded correctly."""
     monkeypatch.setenv("JWT_SECRET_KEY", "my-secret-key-32chars-minimum!!")
     monkeypatch.setenv("DATABASE_POSTGRES", "sqlite:///:memory:")
-    monkeypatch.setenv("JWT_ALGORITHM", "HS512")
     monkeypatch.setenv("JWT_EXPIRE_MINUTES", "60")
     monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
     monkeypatch.setenv("JWT_REFRESH_EXPIRE_MINUTES", "20160")
 
     config = FrameworkConfig()
-    assert config.jwt_secret_key == "my-secret-key-32chars-minimum!!"
-    assert config.jwt_algorithm == "HS512"
     assert config.jwt_expire_minutes == 60
     assert config.jwt_refresh_enabled is True
     assert config.jwt_refresh_expire_minutes == 20160
@@ -118,8 +114,6 @@ def test_config_has_required_fields(monkeypatch):
     assert hasattr(config, "port")
     assert hasattr(config, "cors_origins")
     # Auth fields
-    assert hasattr(config, "jwt_secret_key")
-    assert hasattr(config, "jwt_algorithm")
     assert hasattr(config, "jwt_expire_minutes")
     assert hasattr(config, "jwt_refresh_enabled")
     assert hasattr(config, "jwt_refresh_expire_minutes")

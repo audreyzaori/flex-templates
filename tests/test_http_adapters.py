@@ -66,8 +66,8 @@ def test_http_users_list_page2_offset(http_backend, http_factory):
     """Page 2 with page_size=1 returns the second user."""
     from flexkit.services.user_service import UserService
     svc = UserService(http_factory)
-    svc.create_user("user_a", "a@x.com", "pass")
-    svc.create_user("user_b", "b@x.com", "pass")
+    svc.create_user("user_a", "a@x.com", "pass-longpass")
+    svc.create_user("user_b", "b@x.com", "pass-longpass")
     result = http_backend.users.list(page=2, page_size=1)
     assert result["page"] == 2
     assert len(result["items"]) == 1
@@ -76,7 +76,7 @@ def test_http_users_list_page2_offset(http_backend, http_factory):
 def test_http_users_create_returns_dict_with_id(http_backend):
     _inject_admin(http_backend)
     result = http_backend.users.create({
-        "username": "newuser", "email": "new@x.com", "password": "pass",
+        "username": "newuser", "email": "new@x.com", "password": "pass-longpass",
     })
     assert "id" in result
     assert result["username"] == "newuser"
@@ -85,7 +85,7 @@ def test_http_users_create_returns_dict_with_id(http_backend):
 def test_http_users_delete_returns_true(http_backend, http_factory):
     from flexkit.services.user_service import UserService
     _inject_admin(http_backend)
-    user = UserService(http_factory).create_user("todelete", "del@x.com", "pass")
+    user = UserService(http_factory).create_user("todelete", "del@x.com", "pass-longpass")
     result = http_backend.users.delete(user["id"])
     assert result is True
 
@@ -115,17 +115,17 @@ def test_http_roles_delete(http_backend):
     assert result is True
 
 
-def test_http_roles_assign(http_backend, test_user):
+def test_http_roles_assign(http_backend, admin_test_user):
     role = http_backend.roles.create("editor")
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
     result = http_backend.roles.assign(user["id"], role["id"])
     assert result is True
 
 
-def test_http_roles_remove(http_backend, test_user):
+def test_http_roles_remove(http_backend, admin_test_user):
     role = http_backend.roles.create("moderator")
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
     http_backend.roles.assign(user["id"], role["id"])
     result = http_backend.roles.remove(user["id"], role["id"])
@@ -142,15 +142,15 @@ def test_http_scheduler_list_empty(http_backend):
 
 # ── End-to-end: HttpBackendAdapter satisfies IBackendAdapter ──────────────────
 
-def test_http_backend_adapter_end_to_end(http_backend, test_user, http_factory):
+def test_http_backend_adapter_end_to_end(http_backend, admin_test_user, http_factory):
     """All four domains work in sequence through HttpBackendAdapter."""
     from flexkit.adapters.backend_adapter import IBackendAdapter
     assert isinstance(http_backend, IBackendAdapter)
 
     # auth
-    http_backend.auth.login(test_user["username"], test_user["password"])
+    http_backend.auth.login(admin_test_user["username"], admin_test_user["password"])
     user = http_backend.auth.current_user()
-    assert user["username"] == test_user["username"]
+    assert user["username"] == admin_test_user["username"]
 
     # users
     listing = http_backend.users.list()

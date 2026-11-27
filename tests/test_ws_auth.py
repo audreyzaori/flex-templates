@@ -1,0 +1,114 @@
+"""WebSocket hardening: revocation, room authorization, cleanup, token transport."""
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from flexkit.auth.jwt_handler import create_token
+
+
+@pytest.fixture
+def ws_manager():
+    import flexkit.api.routes.ws as ws_module
+    from flexkit.api.websocket.manager import ConnectionManager
+
+    manager = ConnectionManager()
+    ws_module.set_manager(manager)
+    return manager
+
+
+@pytest.fixture
+def client(ws_manager):
+    import flexkit.api.routes.ws as ws_module
+
+    app = FastAPI()
+    app.include_router(ws_module.ws_router, prefix="/ws")
+    return TestClient(app)
+
+
+def test_revoked_token_rejected(client, http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
+
+    ph, salt = hash_password("pw")
+    with http_factory.session() as s:
+        user = User(username="wsuser", email="ws@test.com", password_hash=ph, salt=salt)
+        s.add(user)
+        s.flush()
+        uid = user.id
+    jti = str(uuid.uuid4())
+    repo = SessionRepository(http_factory)
+    repo.create_session(uid, jti, datetime.now(timezone.utc) + timedelta(minutes=30))
+    token = create_token({"sub": str(uid), "roles": [], "jti": jti})
+
+    with client.websocket_connect(f"/ws/user:{uid}?token={token}") as ws:
+        assert ws.receive_json()["type"] == "room.joined"  # live session passes
+
+    repo.revoke(jti)
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect(f"/ws/user:{uid}?token={token}") as ws:
+            ws.receive_json()
+    assert exc.value.code == 4001
+
+
+def test_non_dict_payload_closes_and_cleans_up(client, ws_manager):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/user:u1?token={token}") as ws:
+        ws.receive_json()
+        ws.send_json([1, 2, 3])
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 1003
+    assert ws_manager.room_size("user:u1") == 0
+
+
+def test_cannot_join_foreign_room(client):
+    token = create_token({"sub": "u1", "roles": []})
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect(f"/ws/user:u2?token={token}") as ws:
+            ws.receive_json()
+    assert exc.value.code == 4003
+
+
+def test_can_join_own_room(client):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/user:u1?token={token}") as ws:
+        assert ws.receive_json()["type"] == "room.joined"
+
+
+def test_admin_can_join_any_user_room(client):
+    token = create_token({"sub": "a1", "roles": ["admin"]})
+    with client.websocket_connect(f"/ws/user:u2?token={token}") as ws:
+        assert ws.receive_json()["type"] == "room.joined"
+
+
+def test_token_via_subprotocol(client):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect("/ws/lobby", subprotocols=["bearer", token]) as ws:
+        assert ws.receive_json()["payload"]["user"]["id"] == "u1"
+        assert ws.accepted_subprotocol == "bearer"
+
+
+def test_query_token_logs_deprecation(client, caplog):
+    token = create_token({"sub": "u1", "roles": []})
+    with caplog.at_level("WARNING"):
+        with client.websocket_connect(f"/ws/lobby?token={token}") as ws:
+            ws.receive_json()
+    assert "deprecated" in caplog.text.lower()
+
+
+@pytest.mark.parametrize("inner", [[1], None, "str"])
+def test_non_dict_inner_payload_closes_1003(client, ws_manager, inner):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/user:u1?token={token}") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "x", "payload": inner})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 1003
+    assert ws_manager.room_size("user:u1") == 0

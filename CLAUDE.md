@@ -145,15 +145,20 @@ implementations. Everything else depends on interfaces.
   fastest way to make the view untestable and tightly bound to a concrete
   implementation. Always pull services from `self.props["<service_name>"]`.
 
-## Three Endpoint Types
+## Endpoint Types
 
-Every API operation is one of three types. Choose before writing a route:
+Every API operation is one of two types. Choose before writing a route:
 
 | Type | When | Example |
 |---|---|---|
 | Immediate | Simple CRUD, low risk | `GET /users`, `DELETE /users/{id}` |
-| Staged | Multi-step, has relationships | `POST /users/with-roles/stage -> confirm/cancel` |
-| Approval-required | Bulk ops, irreversible | `POST /users/bulk-delete/request -> approve -> confirm` |
+| Staged | Multi-step, has relationships | `POST /users/with-roles/stage` -> `{"token"}` -> `confirm`/`cancel` with that token |
+
+Staging is per token: each `stage` returns its own `token`, bound to the caller
+who staged it and expiring after a TTL (default 300s). Only that caller can
+confirm or cancel it.
+
+An **approval-required** type (a second person approves before commit) is deliberately not provided: the old `bulk-delete/request|approve` routes staged a create, had no approver check, and were removed. Until a real design exists (approver != requester, dedicated role), use a staged endpoint gated by `@roles(...)`.
 
 See `docs/reference/DECISION_TREES.md` for the full decision logic.
 

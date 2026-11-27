@@ -59,7 +59,7 @@ def test_user_service_simple_create(db_factory):
     service = UserService(db_factory)
     result = service.execute(ActionRequest(
         action="create",
-        data={"username": "alice", "email": "alice@example.com", "password": "test123"}
+        data={"username": "alice", "email": "alice@example.com", "password": "test123-longpass"}
     ))
     assert result.success is True
     assert result.data["username"] == "alice"
@@ -76,6 +76,7 @@ def test_service_ignores_prehashed_input(db_factory):
     svc.execute(ActionRequest(action="create", data={
         "username": "badactor",
         "email": "bad@x.com",
+        "password": "realpassword1",
         "password_hash": "attacker_controlled_hash",
         "salt": "attacker_salt",
     }))
@@ -103,6 +104,7 @@ def test_user_service_create_with_roles_staged(db_factory):
         data={
             "username": "bob",
             "email": "bob@example.com",
+            "password": "stagedpass1",
             "role_ids": [admin_id]
         }
     ))
@@ -111,7 +113,7 @@ def test_user_service_create_with_roles_staged(db_factory):
     assert "new" in result.data["preview"]
 
     # Confirm
-    confirm_result = service.execute(ActionRequest(action="confirm", data={}))
+    confirm_result = service.execute(ActionRequest(action="confirm", data={"token": result.data["token"]}))
     assert confirm_result.success is True
 
     # Verify it's in DB
@@ -134,13 +136,14 @@ def test_user_service_stage_can_cancel(db_factory):
         data={
             "username": "charlie",
             "email": "charlie@example.com",
+            "password": "stagedpass1",
             "role_ids": []
         }
     ))
     assert stage_result.success is True
 
     # Cancel
-    cancel_result = service.execute(ActionRequest(action="cancel", data={}))
+    cancel_result = service.execute(ActionRequest(action="cancel", data={"token": stage_result.data["token"]}))
     assert cancel_result.success is True
 
     # Verify user not created
@@ -155,13 +158,13 @@ def test_create_with_plain_password_hashes_it(db_factory):
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="create", data={
-        "username": "authuser1", "email": "authuser1@test.com", "password": "hunter2",
+        "username": "authuser1", "email": "authuser1@test.com", "password": "hunter2-longpass",
     }))
     assert result.success
     from flexkit.repositories.user_repository import UserRepository
     repo = UserRepository(db_factory)
     users = repo.list(username="authuser1")
-    assert users and verify_password("hunter2", users[0].password_hash)
+    assert users and verify_password("hunter2-longpass", users[0].password_hash)
 
 
 def test_authenticate_success(db_factory):
@@ -170,10 +173,10 @@ def test_authenticate_success(db_factory):
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
-        "username": "authuser2", "email": "authuser2@test.com", "password": "secret",
+        "username": "authuser2", "email": "authuser2@test.com", "password": "secret-longpass",
     }))
     result = service.execute(ActionRequest(action="authenticate", data={
-        "username": "authuser2", "password": "secret",
+        "username": "authuser2", "password": "secret-longpass",
     }))
     assert result.success
     assert result.data["username"] == "authuser2"
@@ -186,7 +189,7 @@ def test_authenticate_wrong_password(db_factory):
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
-        "username": "authuser3", "email": "authuser3@test.com", "password": "correct",
+        "username": "authuser3", "email": "authuser3@test.com", "password": "correct-longpass",
     }))
     result = service.execute(ActionRequest(action="authenticate", data={
         "username": "authuser3", "password": "wrong",
@@ -201,7 +204,7 @@ def test_authenticate_unknown_user(db_factory):
 
     service = UserService(db_factory)
     result = service.execute(ActionRequest(action="authenticate", data={
-        "username": "nobody", "password": "secret",
+        "username": "nobody", "password": "secret-longpass",
     }))
     assert not result.success
 
@@ -212,10 +215,10 @@ def test_authenticate_by_email(db_factory):
 
     service = UserService(db_factory)
     service.execute(ActionRequest(action="create", data={
-        "username": "authuser5", "email": "authuser5@test.com", "password": "emailpass",
+        "username": "authuser5", "email": "authuser5@test.com", "password": "emailpass-longpass",
     }))
     result = service.execute(ActionRequest(action="authenticate", data={
-        "username": "authuser5@test.com", "password": "emailpass",
+        "username": "authuser5@test.com", "password": "emailpass-longpass",
     }))
     assert result.success
     assert result.data["username"] == "authuser5"

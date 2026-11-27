@@ -9,10 +9,23 @@ from flexkit.repositories.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
 from flexkit.repositories.role_repository import RoleRepository
+from flexkit.repositories.session_repository import SessionRepository
 from flexkit.repositories.user_repository import UserRepository
 from flexkit.security.password import hash_password, verify_password
 
 _USER_LIST_FIELDS = frozenset({"id", "username", "email", "status", "is_active", "roles"})
+
+MIN_PASSWORD_LENGTH = 10
+
+# Verified against when the login is unknown, so a miss costs the same bcrypt time as a hit.
+_DUMMY_HASH = hash_password("dummy-password-for-timing")[0]
+
+
+def _check_password(plain: str) -> None:
+    if len(plain or "") < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
+    if len(plain.encode("utf-8")) > 72:  # bcrypt's hard input limit
+        raise ValueError("Password must be at most 72 bytes")
 
 
 class UserService(StagingService):
@@ -58,7 +71,8 @@ class UserService(StagingService):
     def create(self, data: dict) -> dict:
         """Immediate create. Plain 'password' is hashed internally — never accepts pre-hashed credentials."""
         plain = data.get("password", "")
-        password_hash, salt = hash_password(plain) if plain else ("", "")
+        _check_password(plain)
+        password_hash, salt = hash_password(plain)
         repo = UserRepository(self._factory)
         user = repo.create({
             "username": data["username"],
@@ -86,7 +100,8 @@ class UserService(StagingService):
         password = data.get("password", "")
         repo = UserRepository(self._factory)
         user = repo.find_for_auth(login)
-        if user is None or not verify_password(password, user["password_hash"]):
+        stored = user["password_hash"] if user else _DUMMY_HASH
+        if not verify_password(password, stored) or user is None:
             raise ValueError("Invalid credentials")
         if not user["is_active"]:
             raise ValueError("Account is disabled")
@@ -106,7 +121,8 @@ class UserService(StagingService):
         role_repo = uow.repo(RoleRepository)
 
         plain = data.get("password", "")
-        password_hash, salt = hash_password(plain) if plain else ("", "")
+        _check_password(plain)
+        password_hash, salt = hash_password(plain)
 
         user = repo.create({
             "username": data["username"],
@@ -133,7 +149,7 @@ class UserService(StagingService):
         result = self.execute(ActionRequest(action="list", data={}))
         return result.data.get("items", [])
 
-    def create_user(self, username: str, email: str, password: str = "") -> dict:
+    def create_user(self, username: str, email: str, password: str) -> dict:
         result = self.execute(ActionRequest(action="create", data={
             "username": username,
             "email": email,
@@ -146,24 +162,27 @@ class UserService(StagingService):
         result = self.execute(ActionRequest(action="delete", data={"id": user_id_str}))
         return result.success
 
-    def stage_user_with_roles(self, username: str, email: str, role_ids: list[str | uuid.UUID]) -> dict:
-        """Stage user creation with roles for preview before confirm."""
+    def stage_user_with_roles(
+        self, username: str, email: str, password: str, role_ids: list[str | uuid.UUID]
+    ) -> dict:
+        """Stage user creation with roles; the returned dict carries the confirm/cancel token."""
         role_ids_str = [str(rid) for rid in role_ids]
         result = self.execute(ActionRequest(action="stage", data={
             "username": username,
             "email": email,
+            "password": password,
             "role_ids": role_ids_str,
         }))
         return result.data
 
-    def confirm_staged(self) -> bool:
-        """Confirm the staged user creation with roles."""
-        result = self.execute(ActionRequest(action="confirm", data={}))
+    def confirm_staged(self, token: str) -> bool:
+        """Confirm the staged user creation named by the token from stage_user_with_roles."""
+        result = self.execute(ActionRequest(action="confirm", data={"token": token}))
         return result.success
 
-    def cancel_staged(self) -> bool:
-        """Cancel the staged user creation."""
-        result = self.execute(ActionRequest(action="cancel", data={}))
+    def cancel_staged(self, token: str) -> bool:
+        """Cancel the staged user creation named by the token from stage_user_with_roles."""
+        result = self.execute(ActionRequest(action="cancel", data={"token": token}))
         return result.success
 
     def authenticate_user(self, username: str, password: str) -> dict:
@@ -233,22 +252,17 @@ class UserService(StagingService):
         }
 
     def reset_password(self, data: dict) -> dict:
-        """Reset a user's password using a valid reset token. Raises ValueError if invalid/expired."""
-        token_repo = PasswordResetTokenRepository(self._factory)
-        token_row = token_repo.find_valid(data["token"])
-        if token_row is None:
-            raise ValueError("Invalid or expired reset token")
+        """Reset a user's password using a valid reset token. Raises ValueError if invalid/expired.
 
-        if not data.get("new_password"):
-            raise ValueError("new_password is required")
-
-        # Mark token used FIRST — prevents reuse even if password update fails
-        token_repo.mark_used(uuid.UUID(token_row["id"]))
-
+        Token consume, password change and revoking all the user's sessions commit together.
+        """
+        _check_password(data.get("new_password", ""))
         password_hash, salt = hash_password(data["new_password"])
-        user_repo = UserRepository(self._factory)
-        user_repo.update(uuid.UUID(token_row["user_id"]), {
-            "password_hash": password_hash,
-            "salt": salt,
-        })
+        with self._factory.unit_of_work() as uow:
+            user_id = uow.repo(PasswordResetTokenRepository).consume(data["token"])
+            if user_id is None:
+                raise ValueError("Invalid or expired reset token")
+            uow.repo(UserRepository).update(user_id, {"password_hash": password_hash, "salt": salt})
+            uow.repo(SessionRepository).revoke_all_for_user(user_id)
+            uow.commit()
         return {"success": True}

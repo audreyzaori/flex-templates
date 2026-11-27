@@ -467,7 +467,7 @@ class SetupView(BaseView):
 
     def _form_rate_limits(self) -> ft.Control:
         rps_field   = ft.TextField(label="Requests / minute",      value="60",  width=200)
-        login_field = ft.TextField(label="Login attempts / minute", value="10", width=200)
+        login_field = ft.TextField(label="Login attempts / minute", value="5", width=200)
         err = ft.Text(self._error, color=ft.Colors.RED_400, size=11)
         return ft.Column([
             ft.Row([rps_field, login_field], spacing=10),
@@ -477,7 +477,7 @@ class SetupView(BaseView):
                     content=ft.Text("Save & Continue"),
                     on_click=lambda _e: self._save_and_close("save_rate_limits", {
                         "rate_limit_per_minute":       int(rps_field.value or 60),
-                        "rate_limit_login_per_minute": int(login_field.value or 10),
+                        "rate_limit_login_per_minute": int(login_field.value or 5),
                     }),
                 ),
                 ft.TextButton(content=ft.Text("Cancel"), on_click=lambda _e: self._open("rate_limits")),

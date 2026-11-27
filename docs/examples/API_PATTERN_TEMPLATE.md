@@ -338,11 +338,13 @@ def delete_product(product_id: str, service: ProductService = Depends(get_servic
 **Adding staged endpoints — mirrors `users.py`:**
 
 For `StagingService`, the service instance must be reused across `stage` → `confirm`
-because it stores `_pending` (the open unit-of-work) between calls. Cache it by
-factory identity:
+because it stores `_pending` (open units-of-work keyed by token) between calls.
+`stage` returns a `token`; `confirm`/`cancel` must send it, and only the caller who
+staged it may use it (the route sets `_caller_id` from the JWT, overwriting any
+client value). Cache the service by factory identity:
 
 ```python
-# Append to lib/api/routes/products.py
+# Append to src/flexkit/api/routes/products.py
 _service_cache: dict[int, ProductService] = {}
 
 
@@ -355,56 +357,43 @@ def get_service() -> ProductService:  # replaces the simple version above
 
 
 @router.post("/with-tags/stage")
-def stage_product_with_tags(data: dict, service: ProductService = Depends(get_service)):
-    """Stage creation with tags — returns a preview diff, does not commit."""
-    result = service.execute(ActionRequest(action="stage", data=data))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+def stage_product_with_tags(
+    data: dict, service: ProductService = Depends(get_service), caller: Caller = Depends(get_caller),
+):
+    """Stage creation with tags — returns a preview diff and a token, does not commit."""
+    return _staged(service, "stage", data, caller)
 
 
 @router.post("/with-tags/confirm")
-def confirm_product_with_tags(service: ProductService = Depends(get_service)):
-    """Commit the staged product."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+def confirm_product_with_tags(
+    data: dict = Body(default={}), service: ProductService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Commit the staged product named by data["token"]."""
+    return _staged(service, "confirm", data, caller)
 
 
 @router.post("/with-tags/cancel")
-def cancel_product_with_tags(service: ProductService = Depends(get_service)):
-    """Roll back the staged product."""
-    result = service.execute(ActionRequest(action="cancel", data={}))
+def cancel_product_with_tags(
+    data: dict = Body(default={}), service: ProductService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Roll back the staged product named by data["token"]."""
+    return _staged(service, "cancel", data, caller)
+
+
+def _staged(service: ProductService, action: str, data: dict, caller: Caller) -> dict:
+    # _caller_id always comes from the JWT; a client-supplied value is overwritten.
+    result = service.execute(ActionRequest(action=action, data={**data, "_caller_id": caller.id}))
     if not result.success:
         raise HTTPException(400, detail=result.error)
     return result.data
 ```
 
-**Adding approval-required endpoints — mirrors `users.py` bulk-delete:**
-
-Use `requires_approval=True` on the `ActionRequest` to signal to clients that a
-second explicit step is mandatory. The flag does not change service behavior by
-itself — the service or a policy layer checks it and decides what to allow.
-
-```python
-@router.post("/bulk-archive/request")
-def request_bulk_archive(data: dict, service: ProductService = Depends(get_service)):
-    """Stage a bulk archive. Client must call /approve to commit."""
-    result = service.execute(ActionRequest(action="stage", data=data, requires_approval=True))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-
-
-@router.post("/bulk-archive/approve")
-def approve_bulk_archive(service: ProductService = Depends(get_service)):
-    """Approve and commit the staged bulk archive."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-```
+**Approval-required endpoints are not provided.** The old `users.py`
+`bulk-delete/request|approve` example had no approver check and was removed. Until
+a real design exists (approver != requester, dedicated role), gate a staged
+endpoint with `@roles(...)`.
 
 ---
 
@@ -552,19 +541,19 @@ def test_product_service_stage_confirm(db_factory):
     assert stage.success is True
     assert "preview" in stage.data
 
-    confirm = service.execute(ActionRequest(action="confirm", data={}))
+    confirm = service.execute(ActionRequest(action="confirm", data={"token": stage.data["token"]}))
     assert confirm.success is True
 
 
 def test_product_service_stage_cancel(db_factory):
     service = ProductService(db_factory)
 
-    service.execute(ActionRequest(
+    stage = service.execute(ActionRequest(
         action="stage",
         data={"name": "Cancelled Product", "price": 5.00, "tag_ids": []}
     ))
 
-    cancel = service.execute(ActionRequest(action="cancel", data={}))
+    cancel = service.execute(ActionRequest(action="cancel", data={"token": stage.data["token"]}))
     assert cancel.success is True
 
     listed = service.execute(ActionRequest(action="list", data={}))
@@ -681,13 +670,12 @@ Service        →  validates, orchestrates, returns dict
 Repository     →  SQL queries, returns ORM objects
 ```
 
-### 4. Three Operation Types
+### 4. Operation Types
 
 | Type | When to use | HTTP shape | Service method |
 |---|---|---|---|
 | Immediate | Simple CRUD, no side-effect preview | `POST/GET/DELETE /entity` | Named method in `SimpleService` |
-| Staged | Multi-step with relationships, or user needs a diff before committing | `POST /entity/stage`, `POST /entity/confirm`, `POST /entity/cancel` | `_stage_impl()` in `StagingService` |
-| Approval | High-risk or irreversible operations requiring an explicit second confirmation | `POST /entity/action/request`, `POST /entity/action/approve` | `_stage_impl()` with `requires_approval=True` |
+| Staged | Multi-step with relationships, or user needs a diff before committing | `POST /entity/stage` → `{"token"}`, `POST /entity/confirm`, `POST /entity/cancel` (body `{"token"}`) | `_stage_impl()` in `StagingService` |
 
 Use `SimpleService` unless you need staging. Adding `StagingService` to an entity
 that does not need it creates unnecessary complexity.

@@ -20,6 +20,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from flexkit.api.router_registry import mount_routes
+from flexkit.auth.jwt_handler import get_secret
 from flexkit.database.session import ConnectionRegistry
 from flexkit.factory.config import FrameworkConfig
 from flexkit.security.bootstrap import run as bootstrap_run
@@ -65,6 +66,8 @@ def create_app(config: FrameworkConfig) -> FastAPI:
     bootstrap in non-test environments, then wires middlewares and routes.
     Returns the app ready to hand to Uvicorn or TestClient.
     """
+    get_secret()  # fail at startup, not on the first login, if the JWT secret is missing/weak
+
     # ── Database registration ──────────────────────────────────────────────
     if config.database_postgres:
         ConnectionRegistry.register(config.database_postgres, name="postgres")

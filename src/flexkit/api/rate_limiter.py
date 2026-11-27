@@ -14,18 +14,44 @@ Usage:
 from __future__ import annotations
 
 import time
+from typing import Callable
 
 from fastapi import HTTPException, Request
 
 
+def client_key(request: Request, trusted_proxy: bool = False) -> str:
+    """Identify the caller for rate limiting.
+
+    X-Forwarded-For is client-controlled, so it is ignored unless the app sits
+    behind a trusted proxy. Then the right-most entry is used: it is the one
+    our proxy appended; anything to its left may be spoofed.
+    shortcut: assumes exactly one trusted proxy hop, add a hop count if you chain proxies.
+    """
+    if trusted_proxy:
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",")]
+        if hops[-1]:
+            return hops[-1]
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimiter:
-    def __init__(self, limit: int, window: int = 60):
+    def __init__(
+        self,
+        limit: int,
+        window: int = 60,
+        trusted_proxy: bool = False,
+        clock: Callable[[], float] = time.time,
+    ):
         self._limit = limit
         self._window = window
+        self._trusted_proxy = trusted_proxy
+        self._clock = clock
         self._local: dict[str, list[float]] = {}
+        self._next_prune = 0.0
 
     def __call__(self, request: Request) -> None:
-        key = f"rl:{request.client.host}"
+        # limiter identity in the key: login and general limiters share one Redis
+        key = f"rl:{self._limit}:{self._window}:{client_key(request, self._trusted_proxy)}"
         if self._redis_available():
             self._check_redis(key)
         else:
@@ -41,21 +67,18 @@ class RateLimiter:
 
     def _check_redis(self, key: str) -> None:
         from flexkit.services.cache_registry import CacheRegistry
-        r = CacheRegistry.get("redis")._r
-        now = time.time()
-        pipe = r.pipeline()
-        pipe.zadd(key, {str(now): now})
-        pipe.zremrangebyscore(key, 0, now - self._window)
-        pipe.zcard(key)
-        pipe.expire(key, self._window)
-        _, _, count, _ = pipe.execute()
+        redis = CacheRegistry.get("redis")
+        count = redis.hit_window({"key": key, "window": self._window})["count"]
         if count > self._limit:
             raise HTTPException(status_code=429, detail="Too many requests")
 
     def _check_local(self, key: str) -> None:
-        now = time.time()
-        timestamps = self._local.get(key, [])
+        now = self._clock()
         cutoff = now - self._window
+        if now >= self._next_prune:  # sweep idle clients at most once per window
+            self._local = {k: ts for k, ts in self._local.items() if ts[-1] > cutoff}
+            self._next_prune = now + self._window
+        timestamps = self._local.get(key, [])
         timestamps = [t for t in timestamps if t > cutoff]
         timestamps.append(now)
         self._local[key] = timestamps

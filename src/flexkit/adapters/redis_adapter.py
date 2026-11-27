@@ -19,6 +19,7 @@ class RedisAdapter(SimpleService):
     keys(data: {pattern?}) -> {keys}
     expire(data: {key, seconds}) -> {set}
     ttl(data: {key}) -> {ttl}
+    hit_window(data: {key, window}) -> {count}   sliding-window hit counter
     """
 
     @classmethod
@@ -75,3 +76,16 @@ class RedisAdapter(SimpleService):
     def ttl(self, data: dict) -> dict:
         ttl = self._r.ttl(data["key"])
         return {"ttl": ttl}
+
+    def hit_window(self, data: dict) -> dict:
+        """Record a hit now and return hits within the last `window` seconds."""
+        import time
+        key, window = data["key"], data["window"]
+        now = time.time()
+        pipe = self._r.pipeline()
+        pipe.zadd(key, {str(now): now})
+        pipe.zremrangebyscore(key, 0, now - window)
+        pipe.zcard(key)
+        pipe.expire(key, window)
+        _, _, count, _ = pipe.execute()
+        return {"count": count}

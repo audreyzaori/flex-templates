@@ -54,6 +54,8 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 | Variable | Default | Effect |
 |---|---|---|
 | `JWT_SECRET_KEY` | *(none — required)* | Signs and verifies all JWTs. Read from the environment or `.secrets/.env` |
+| `APP_ENV` | `development` | `production` → dev fallbacks (SQLite `dev.db`, `create_tables`) raise at startup instead of warning |
+| `DEV_NAV` | `false` | `true` → show the orange dev-navigation FAB |
 | `ALLOW_DEV_SECRET` | `false` | `true` → permit the public dev secret (developer machine only; warns) |
 | `JWT_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token; `/refresh` endpoint active |
@@ -61,6 +63,7 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Max requests/min per IP on protected routes |
 | `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Max login attempts/min per IP |
+| `TRUSTED_PROXY` | `false` | Key rate limits on the last `X-Forwarded-For` hop (only behind your own proxy) |
 | `SESSION_ENFORCEMENT` | `true` | `false` → skip revocation check on every request (dev/migration only) |
 | `SINGLE_SESSION_MODE` | `false` | `true` → each login revokes all prior sessions for that user |
 | `SESSION_IDLE_TIMEOUT_MINUTES` | `30` | How long a session can be idle before `/refresh` rejects it |
@@ -81,9 +84,11 @@ SESSION_ENFORCEMENT=true
 ## JWT configuration
 
 `src/flexkit/auth/jwt_handler.py` resolves the secret once per process through `AppConfig`
-(environment variable first, then `.secrets/.env`). The public dev default
-(`dev-secret-change-me`) is **always refused** — the API server raises `RuntimeError` at startup —
-unless `ALLOW_DEV_SECRET=true`, which only warns. There is no strict/non-strict switch any more;
+(environment variable first, then `.secrets/.env`). `main.py` and
+`flexkit.factory.app_factory.create_app` call `get_secret()` before mounting routes, so a missing or
+weak key (empty, shorter than 32 bytes, containing `change-me`, or the public dev default
+`dev-secret-change-me`) raises `RuntimeError` **at startup**, not on the first login — unless
+`ALLOW_DEV_SECRET=true`, which only warns and is itself fatal when `APP_ENV=production`. There is no strict/non-strict switch any more;
 `JWT_STRICT` is ignored if still present in an old `.env`.
 
 ### Generating a production secret
@@ -128,11 +133,27 @@ The two limiters created by `make_v1_router`:
 
 ```python
 # lib/api/v1.py
-general_limiter = RateLimiter(limit=config.rate_limit_per_minute)   # protected routes
-login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute)  # login only
+trusted = config.trusted_proxy
+general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted)        # protected routes
+login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted)  # login only
 ```
 
 When the limit is exceeded the response is `HTTP 429 Too many requests`.
+
+Clients are keyed by `client_key(request)`: the socket peer address (`"unknown"` if
+absent). `X-Forwarded-For` is client-controlled, so it is ignored unless
+`TRUSTED_PROXY=true`; then the right-most hop (the one your proxy appended) is used.
+Enable it only when every request passes through exactly one proxy you control.
+
+### Known limits
+
+- **Open WebSockets survive revocation.** The JWT is checked only when the socket connects;
+  logout, password reset and token expiry do not close sockets that are already open.
+- **Non-`user:` WebSocket rooms are open to any authenticated user.** Only `user:<id>[:...]`
+  rooms are restricted (owner, superuser or admin); gate other rooms in your own route.
+- **Staged operations are in-process only.** Staging tokens and their units of work live in
+  the `StagingService` instance, so they are lost on restart and not shared across workers.
+Idle clients are pruned from the in-memory store once per window.
 
 ### Using RateLimiter on a custom endpoint
 
@@ -158,7 +179,7 @@ than `window` seconds are evicted before each check.
 
 ```
 POST /v1/auth/login
-  form: username=alice&password=secret
+  form: username=alice&password=correct-horse
   → 200 {"access_token": "eyJ...", "token_type": "bearer"}
 
 GET /v1/users
@@ -191,6 +212,20 @@ POST /v1/auth/refresh
 The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (session ID).
 `get_caller` in `lib/auth/caller.py` decodes the token, checks revocation when
 `session_enforcement=True`, and returns a typed `Caller` object.
+
+---
+
+### Passwords and reset
+
+- Passwords must be at least `MIN_PASSWORD_LENGTH` (10) characters and at most 72 bytes (bcrypt limit) — enforced on create, staged create,
+  register and reset (`flexkit/services/user_service.py`). Empty passwords are rejected.
+- Login runs a bcrypt check even for unknown usernames (against a dummy hash), so response
+  time does not reveal whether an account exists.
+- A reset token is consumed by one conditional `UPDATE` — a double submit succeeds once.
+  The new password, the token consume and revoking **all** the user's sessions commit in one
+  transaction.
+- `POST /v1/auth/logout` returns 500 if the session row cannot be revoked (DB error), instead
+  of pretending success.
 
 ---
 

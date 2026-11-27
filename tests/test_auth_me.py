@@ -32,7 +32,7 @@ def auth_client(monkeypatch):
     factory.create_tables(Base)
     monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
     svc = UserService(factory)
-    svc.create_user(username="alice", email="alice@example.com", password="pass123")
+    svc.create_user(username="alice", email="alice@example.com", password="pass123-longpass")
     app = _v1_app(auth_routes.router, users_routes.router)
     return TestClient(app)
 
@@ -40,7 +40,7 @@ def auth_client(monkeypatch):
 def test_me_returns_user_profile(auth_client):
     login = auth_client.post(
         "/v1/auth/login",
-        data={"username": "alice", "password": "pass123"},
+        data={"username": "alice", "password": "pass123-longpass"},
     )
     assert login.status_code == 200
     token = login.json()["access_token"]

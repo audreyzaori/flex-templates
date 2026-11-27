@@ -20,6 +20,9 @@ from flexkit.database.session import ConnectionRegistry
 from flexkit.repositories.user_repository import UserRepository
 from flexkit.services.role_service import RoleService
 
+# Every role endpoint is admin-only (applied by router_registry._apply_role_dependencies).
+_REQUIRED_ROLES = ["admin"]
+
 router = APIRouter(prefix="/roles", tags=["roles"])
 
 

@@ -4,13 +4,14 @@ Authentication endpoints — OAuth2 password flow.
 POST /v1/auth/login  accepts application/x-www-form-urlencoded (OAuth2PasswordRequestForm).
 GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer JWT).
 """
-import time
+import logging
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from flexkit.auth.caller import Caller, get_caller
 from flexkit.auth.jwt_handler import JWTError, create_token, decode_token
@@ -18,10 +19,12 @@ from flexkit.contracts.base import ActionRequest
 from flexkit.database.session import ConnectionRegistry
 from flexkit.factory.config import FrameworkConfig
 from flexkit.repositories.session_repository import SessionRepository
+from flexkit.repositories.user_repository import UserRepository
 from flexkit.services.user_service import UserService
 
 _PUBLIC_ROUTER = True  # mount into public sub-router — login needs no Bearer
 router = APIRouter(prefix="/auth", tags=["auth"])
+_log = logging.getLogger(__name__)
 
 # Module-level — set at startup by main.py
 _email_sender = None
@@ -54,7 +57,6 @@ def login(
         data={"username": form.username, "password": form.password},
     ))
     if not result.success:
-        time.sleep(0.5)
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials",
@@ -73,20 +75,18 @@ def login(
     }, expire_minutes=config.jwt_expire_minutes)
 
     refresh_token = None
+    refresh_expires = None
     session_meta = None
     if config.jwt_refresh_enabled:
         refresh_jti = str(_uuid.uuid4())
-        refresh_token = create_token({
-            "sub": user_id,
-            "roles": result.data["roles"],
-            "is_superuser": result.data.get("is_superuser", False),
-            "jti": refresh_jti,
-        }, expire_minutes=config.jwt_refresh_expire_minutes)
+        refresh_expires = datetime.now(timezone.utc) + timedelta(minutes=config.jwt_refresh_expire_minutes)
+        refresh_token = create_token(
+            {"sub": user_id, "jti": refresh_jti},
+            expire_minutes=config.jwt_refresh_expire_minutes,
+            token_type="refresh",
+        )
         session_meta = {
             "refresh_jti": refresh_jti,
-            "refresh_expires_at": (
-                datetime.now(timezone.utc) + timedelta(minutes=config.jwt_refresh_expire_minutes)
-            ).isoformat(),
             "last_activity_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -101,6 +101,7 @@ def login(
             expires_at=access_expires,
             client_ip=client_ip,
             meta=session_meta,
+            refresh_expires_at=refresh_expires,
         )
 
     response = {"access_token": token, "token_type": "bearer"}
@@ -150,13 +151,13 @@ def register(body: _RegisterBody, service: UserService = Depends(_get_service)):
 
 @router.post("/logout")
 def logout(caller: Caller = Depends(get_caller)):
-    """Revoke the current session. Returns 200 even if no session row exists."""
+    """Revoke the current session. 200 even if no session row exists; 500 if the DB fails."""
     if caller.jti:
         try:
-            repo = SessionRepository(ConnectionRegistry.get())
-            repo.revoke(caller.jti)
-        except Exception:
-            pass  # Best-effort — token expires naturally if DB is unavailable
+            SessionRepository(ConnectionRegistry.get()).revoke(caller.jti)
+        except SQLAlchemyError:
+            _log.exception("logout: session revoke failed")
+            raise HTTPException(status_code=500, detail="Logout failed")
     return {"detail": "Logged out"}
 
 
@@ -171,11 +172,14 @@ def refresh(
     body: _RefreshBody,
     config: FrameworkConfig = Depends(_get_config),
 ):
-    """Exchange a valid refresh token for a new access token.
+    """Exchange a valid refresh token for a new access + refresh token pair.
 
-    Only available when jwt_refresh_enabled=True.
-    Returns 401 if the refresh token is invalid, the session was revoked,
-    or the session has been idle longer than session_idle_timeout_minutes.
+    Only available when jwt_refresh_enabled=True. The refresh token is rotated:
+    the old one stops working, and presenting it again revokes the session.
+    Roles and is_superuser are re-read from the database.
+    Returns 401 if the refresh token is invalid or expired, the session was
+    revoked, the user is missing/disabled, or the session has been idle longer
+    than session_idle_timeout_minutes.
     """
     if not config.jwt_refresh_enabled:
         raise HTTPException(status_code=404, detail="Refresh not enabled")
@@ -190,7 +194,7 @@ def refresh(
         )
 
     refresh_jti = payload.get("jti")
-    if not refresh_jti:
+    if not refresh_jti or payload.get("type") != "refresh":
         raise HTTPException(
             status_code=401,
             detail="Invalid refresh token",
@@ -200,6 +204,7 @@ def refresh(
     repo = SessionRepository(ConnectionRegistry.get())
     session = repo.find_by_refresh_jti(refresh_jti)
     if session is None:
+        repo.revoke_if_rotated(refresh_jti)  # replayed old refresh token = theft signal
         raise HTTPException(
             status_code=401,
             detail="Session not found",
@@ -220,17 +225,43 @@ def refresh(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+    user = UserRepository(ConnectionRegistry.get()).get(session["user_id"])
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Account not available",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    now = datetime.now(timezone.utc)
     new_jti = str(_uuid.uuid4())
-    new_expires_at = datetime.now(timezone.utc) + timedelta(minutes=config.jwt_expire_minutes)
+    new_refresh_jti = str(_uuid.uuid4())
+    if not repo.update_access(
+        refresh_jti,
+        new_jti,
+        now + timedelta(minutes=config.jwt_expire_minutes),
+        new_refresh_jti,
+        now + timedelta(minutes=config.jwt_refresh_expire_minutes),
+    ):
+        raise HTTPException(  # lost a race with a concurrent refresh of the same token
+            status_code=401,
+            detail="Session not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user_id = str(session["user_id"])
     new_token = create_token({
-        "sub": str(session["user_id"]),
-        "roles": payload.get("roles", []),
-        "is_superuser": payload.get("is_superuser", False),
+        "sub": user_id,
+        "roles": [r.name for r in user.roles],
+        "is_superuser": user.is_superuser,
         "jti": new_jti,
     }, expire_minutes=config.jwt_expire_minutes)
-
-    repo.update_access(refresh_jti, new_jti, new_expires_at)
-    return {"access_token": new_token, "token_type": "bearer"}
+    new_refresh = create_token(
+        {"sub": user_id, "jti": new_refresh_jti},
+        expire_minutes=config.jwt_refresh_expire_minutes,
+        token_type="refresh",
+    )
+    return {"access_token": new_token, "refresh_token": new_refresh, "token_type": "bearer"}
 
 
 # ── Password reset ────────────────────────────────────────────────────────────

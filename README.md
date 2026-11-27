@@ -96,15 +96,16 @@ Services receive `ActionRequest`, return `ActionResult`. Events flow through `Ev
 
 ---
 
-## Three API Endpoint Types
+## API Endpoint Types
 
-Every route is one of three patterns — pick before writing:
+Every route is one of two patterns — pick before writing:
 
 | Type | When | Example |
 |---|---|---|
 | **Immediate** | Simple CRUD, low risk | `GET /users`, `DELETE /users/{id}` |
-| **Staged** | Multi-step, has side effects | `POST /users/with-roles/stage → /confirm` |
-| **Approval-required** | Bulk ops, irreversible | `POST /users/bulk-delete/request → /approve` |
+| **Staged** | Multi-step, has side effects | `POST /users/with-roles/stage` → `{"token"}` → `/confirm` with that token |
+
+Approval-required (second-person approval) is not provided until a real design exists.
 
 See `docs/reference/DECISION_TREES.md` for the full decision logic.
 
@@ -119,9 +120,13 @@ Any route module that defines `ws_router` gets auto-mounted at `/ws`:
 ws_router = APIRouter()
 
 @ws_router.websocket("/{room_id}")
-async def game_endpoint(room_id: str, ws: WebSocket, token: str = Query(...)):
-    # JWT validated via ?token=<JWT> (browsers can't send Authorization headers on WS upgrade)
+async def game_endpoint(room_id: str, ws: WebSocket):
+    # Browsers can't send Authorization on WS upgrade, so the client offers the JWT as
+    # `Sec-WebSocket-Protocol: bearer, <jwt>` (?token=<jwt> still works but is deprecated).
+    # flexkit/api/routes/ws.py shows the full validation (close 4001 on a bad token).
+    _, token = [p.strip() for p in ws.headers.get("sec-websocket-protocol", "").split(",")]
     claims = decode_token(token)
+    await ws.accept(subprotocol="bearer")  # echo the subprotocol or browsers drop the socket
     await manager.connect(room_id, ws)
     ...
 ```
@@ -159,7 +164,7 @@ Friends connect to `http://your-server:8550`. The FastAPI backend runs separatel
 | `src/flexkit/core/interfaces.py` | Implementing a new service or repository |
 | `src/flexkit/services/user_service.py` | Reference: immediate + staged operations |
 | `src/flexkit/repositories/user_repository.py` | Reference: CRUD + relationship loading |
-| `src/flexkit/api/routes/users.py` | Reference: all three endpoint types |
+| `src/flexkit/api/routes/users.py` | Reference: immediate + staged endpoints |
 | `src/flexkit/api/websocket/manager.py` | Reference: WebSocket room management |
 | `tests/conftest.py` | Test fixtures — in-memory SQLite, HTTP adapters |
 
@@ -237,7 +242,7 @@ FLET_PORT=8550            # used when APP_VIEW=web
 DATABASE_POSTGRES=postgresql://user:pass@localhost/myapp
 
 # Auth
-JWT_SECRET_KEY=your-secret-key
+JWT_SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">  # >= 32 bytes, required
 
 # Email
 EMAIL_SENDER=smtp         # console | smtp

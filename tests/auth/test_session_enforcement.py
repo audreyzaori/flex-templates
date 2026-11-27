@@ -120,16 +120,15 @@ def test_enforcement_false_skips_revocation_check(http_factory, monkeypatch):
     assert r.status_code == 200
 
 
-def test_enforcement_true_token_without_jti_passes(http_factory, monkeypatch):
-    """Legacy token (no jti claim) is accepted even when enforcement=True."""
+def test_enforcement_true_token_without_jti_rejected(http_factory, monkeypatch):
+    """Legacy token (no jti claim) cannot bypass revocation: 401 when enforcement=True."""
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     from datetime import datetime, timedelta, timezone
 
-    from jose import jwt as _jwt
+    import jwt as _jwt
 
-    from flexkit.factory.config import FrameworkConfig
+    from flexkit.auth.jwt_handler import get_secret
 
-    config = FrameworkConfig()
     payload = {
         "sub": str(uuid.uuid4()),
         "roles": [],
@@ -137,9 +136,9 @@ def test_enforcement_true_token_without_jti_passes(http_factory, monkeypatch):
         "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
     }
     # No jti in payload — simulate legacy token issued before session enforcement
-    no_jti_token = _jwt.encode(payload, config.jwt_secret_key, algorithm="HS256")
+    no_jti_token = _jwt.encode(payload, get_secret(), algorithm="HS256")
 
     app = _app_with_protected_route()
     client = TestClient(app, raise_server_exceptions=False)
     r = client.get("/protected", headers={"Authorization": f"Bearer {no_jti_token}"})
-    assert r.status_code == 200
+    assert r.status_code == 401

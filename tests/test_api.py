@@ -17,7 +17,7 @@ from flexkit.api.routes import users as users_routes
 from flexkit.database.base import Base
 from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.repositories.user_repository import UserRepository
-from tests.conftest import _v1_app
+from tests.conftest import _bearer, _v1_app
 
 
 def _shared_memory_factory() -> SessionFactory:
@@ -50,7 +50,7 @@ def api_client(monkeypatch):
     app = _v1_app(users_routes.router)
 
     repo = UserRepository(factory)
-    return TestClient(app), repo
+    return TestClient(app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"])), repo
 
 
 def _make_user(repo, username="alice", email=None):

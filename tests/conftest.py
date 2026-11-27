@@ -156,7 +156,7 @@ def http_backend(http_app):
     from fastapi.testclient import TestClient
 
     from flexkit.adapters.http_backend_adapter import HttpBackendAdapter
-    client = TestClient(http_app)
+    client = TestClient(http_app, headers=_bearer("00000000-0000-0000-0000-000000000001", ["admin"]))
     return HttpBackendAdapter(base_url="http://testserver", _client=client)
 
 
@@ -167,3 +167,38 @@ def test_user(http_factory):
     svc = UserService(http_factory)
     svc.create_user(username="testuser", email="test@example.com", password="testpass123")
     return {"username": "testuser", "password": "testpass123", "email": "test@example.com"}
+
+
+@pytest.fixture
+def admin_test_user(test_user, http_factory):
+    """test_user with the admin role, for tests that log in then call admin routes."""
+    import uuid
+
+    from flexkit.repositories.user_repository import UserRepository
+    from flexkit.services.role_service import RoleService
+    uid = UserRepository(http_factory).find_for_auth(test_user["username"])["id"]
+    rid = RoleService(http_factory).create_role("admin")["id"]
+    UserRepository(http_factory).add_role(uuid.UUID(str(uid)), uuid.UUID(str(rid)))
+    return test_user
+
+
+# ── Auth header fixtures ─────────────────────────────────────────────────────
+
+
+def _bearer(sub: str, roles: list[str]) -> dict:
+    from flexkit.auth.jwt_handler import create_token
+    return {"Authorization": f"Bearer {create_token({'sub': sub, 'roles': roles})}"}
+
+
+@pytest.fixture
+def user_token():
+    """Bearer headers for an authenticated non-admin caller."""
+    import uuid
+    return _bearer(str(uuid.uuid4()), ["viewer"])
+
+
+@pytest.fixture
+def admin_token():
+    """Bearer headers for an authenticated admin caller."""
+    import uuid
+    return _bearer(str(uuid.uuid4()), ["admin"])

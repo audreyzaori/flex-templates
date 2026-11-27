@@ -7,7 +7,7 @@ Priority: environment variables > .env files > defaults.
 Usage:
     from flexkit.factory.config import FrameworkConfig
     config = FrameworkConfig()
-    print(config.app_env, config.jwt_secret_key, config.database_postgres)
+    print(config.app_env, config.jwt_expire_minutes, config.database_postgres)
 
 Environment file search order: .env → .secrets/.env (later files override earlier ones).
 case_sensitive=False means APP_TITLE= env var maps to app_title field.
@@ -39,8 +39,6 @@ class FrameworkConfig(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # ── Auth ───────────────────────────────────────────────────────────────
-    jwt_secret_key: str = "dev-secret-change-me"
-    jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 30
     jwt_refresh_enabled: bool = False
     jwt_refresh_expire_minutes: int = 10080
@@ -58,7 +56,8 @@ class FrameworkConfig(BaseSettings):
 
     # ── Rate limiting ──────────────────────────────────────────────────────
     rate_limit_per_minute: int = 60
-    rate_limit_login_per_minute: int = 10
+    rate_limit_login_per_minute: int = 5
+    trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     # ── Session ─────────────────────────────────────────────────────────────
     session_enforcement: bool = True

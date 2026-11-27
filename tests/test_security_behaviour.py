@@ -39,7 +39,7 @@ def secured_client(monkeypatch):
     app = FastAPI()
     mount_routes(app, config)
     UserService(factory).create_user(
-        username="sectest", email="sec@test.com", password="pass123"
+        username="sectest", email="sec@test.com", password="pass123-longpass"
     )
     return TestClient(app)
 
@@ -47,7 +47,7 @@ def secured_client(monkeypatch):
 def _login(client) -> str:
     """Log in as sectest; return the Bearer token string."""
     resp = client.post(
-        "/v1/auth/login", data={"username": "sectest", "password": "pass123"}
+        "/v1/auth/login", data={"username": "sectest", "password": "pass123-longpass"}
     )
     assert resp.status_code == 200, f"Login failed: {resp.json()}"
     return resp.json()["access_token"]
@@ -84,9 +84,10 @@ def test_protected_route_bad_token_returns_401(secured_client):
 
 
 def test_protected_route_valid_token_returns_200(secured_client):
+    """Authenticated non-admin can read /auth/me but is forbidden from the admin-only user list."""
     token = _login(secured_client)
-    resp = secured_client.get("/v1/users", headers=_bearer(token))
-    assert resp.status_code == 200
+    assert secured_client.get("/v1/auth/me", headers=_bearer(token)).status_code == 200
+    assert secured_client.get("/v1/users", headers=_bearer(token)).status_code == 403
 
 
 # ── Rate limiting ─────────────────────────────────────────────────────────
@@ -94,8 +95,8 @@ def test_protected_route_valid_token_returns_200(secured_client):
 def test_login_rate_limit_triggers_429(secured_client):
     """rate_limit_login_per_minute=3 → 4th request to /v1/auth/login is 429."""
     for _ in range(3):
-        secured_client.post("/v1/auth/login", data={"username": "x", "password": "x"})
-    resp = secured_client.post("/v1/auth/login", data={"username": "x", "password": "x"})
+        secured_client.post("/v1/auth/login", data={"username": "x", "password": "x-longpass1"})
+    resp = secured_client.post("/v1/auth/login", data={"username": "x", "password": "x-longpass1"})
     assert resp.status_code == 429
     assert resp.json()["detail"] == "Too many requests"
 

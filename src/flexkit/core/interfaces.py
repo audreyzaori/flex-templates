@@ -1,3 +1,6 @@
+import secrets
+import threading
+import time
 from abc import ABC, abstractmethod
 
 from flexkit.contracts.base import ActionRequest, ActionResult
@@ -51,9 +54,15 @@ class StagingService(SimpleService):
     """Base for services that need preview-before-commit (multi-step forms, order confirmations).
 
     Views always call the same three actions regardless of which service:
-        action="stage"   → stages changes, returns {"preview": diff, **custom_data}
-        action="confirm" → commits
-        action="cancel"  → rolls back (idempotent)
+        action="stage"   → stages changes, returns {"token": str, "preview": diff, **custom_data}
+        action="confirm" → commits; data must carry {"token": <token from stage>}
+        action="cancel"  → rolls back; data must carry the token (idempotent)
+
+    Every stage() gets its own token, so concurrent callers never clobber each
+    other. The token is bound to data["_caller_id"] at stage time and only that
+    caller may confirm/cancel it. Routes set `_caller_id` from the authenticated
+    caller and must overwrite any client-supplied value. Tokens expire after
+    `ttl_seconds`; expired work is rolled back.
 
     Services only override _stage_impl(uow, data) which returns a dict.
 
@@ -68,44 +77,84 @@ class StagingService(SimpleService):
     ActionResult(success=False, error=...) automatically.
     """
 
-    def __init__(self, factory):
+    def __init__(self, factory, ttl_seconds: float = 300, clock=time.monotonic):
         self._factory = factory
-        self._pending = None
+        self._ttl = ttl_seconds
+        self._clock = clock
+        self._pending: dict[str, tuple] = {}  # token -> (uow, caller_id, expires_at)
+        self._lock = threading.Lock()  # sync routes run in a thread pool
 
     def _stage_impl(self, uow, data: dict) -> dict:
         """Override this. Use uow.repo(MyRepo) to stage work.
         Returned dict is merged into ActionResult.data."""
         raise NotImplementedError
 
+    @staticmethod
+    def _release(uow) -> None:
+        uow.rollback()
+        uow.close()
+
+    def _pop_expired(self, now: float) -> list:
+        """Remove expired entries and return their UoWs. Caller holds self._lock."""
+        stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
+        return [self._pending.pop(t)[0] for t in stale]
+
+    def _claim(self, data: dict):
+        """Atomically remove and return the caller's live UoW; None if unknown/expired.
+
+        Raises if the token is missing or belongs to another caller (entry kept).
+        """
+        token = data.get("token")
+        if not token:
+            raise ValueError("Missing staging token — pass the token returned by stage")
+        now = self._clock()
+        with self._lock:
+            expired = self._pop_expired(now)
+            entry = self._pending.get(token)
+            if entry is not None and entry[1] != data.get("_caller_id"):
+                raise PermissionError("Staging token belongs to another caller")
+            if entry is not None:
+                del self._pending[token]
+        for uow in expired:  # DB work outside the lock
+            self._release(uow)
+        return entry[0] if entry else None
+
     def stage(self, data: dict) -> dict:
-        if self._pending:
-            self._pending.rollback()
-            self._pending.close()
-            self._pending = None
+        caller_id = data.get("_caller_id")
+        payload = {k: v for k, v in data.items() if k != "_caller_id"}
         uow = self._factory.unit_of_work()
-        result = self._stage_impl(uow, data)
-        diff = uow.stage()
-        self._pending = uow
-        return {"preview": diff, **result}
+        try:
+            result = self._stage_impl(uow, payload)
+            diff = uow.stage()
+        except Exception:
+            self._release(uow)
+            raise
+        token = secrets.token_urlsafe(16)
+        now = self._clock()
+        with self._lock:
+            expired = self._pop_expired(now)  # abandoned stages must not hold UoWs forever
+            self._pending[token] = (uow, caller_id, now + self._ttl)
+        for stale_uow in expired:  # DB work outside the lock
+            self._release(stale_uow)
+        return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:
-        if self._pending is None:
-            raise RuntimeError("Nothing to confirm — call stage first")
+        uow = self._claim(data)
+        if uow is None:
+            raise RuntimeError("Nothing to confirm — token unknown or expired, call stage again")
         try:
-            self._pending.commit()
+            uow.commit()
             return {"confirmed": True}
         except Exception as e:
-            self._pending.rollback()
+            uow.rollback()
             raise RuntimeError(f"Commit failed: {e}") from e
         finally:
-            self._pending.close()
-            self._pending = None
+            uow.close()
 
     def cancel(self, data: dict) -> dict:
-        if self._pending:
-            self._pending.rollback()
-            self._pending.close()
-            self._pending = None
+        uow = self._claim(data)
+        if uow is not None:
+            self._release(uow)
         return {"cancelled": True}
 
 
