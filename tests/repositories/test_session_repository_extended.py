@@ -121,21 +121,24 @@ def test_update_access_rotates_jti_and_updates_last_activity(db_factory):
                         meta={"refresh_jti": rjti, "last_activity_at": old_activity})
 
     new_expires = datetime.now(timezone.utc) + timedelta(minutes=30)
-    result = repo.update_access(rjti, new_jti, new_expires)
+    new_rjti = str(uuid.uuid4())
+    result = repo.update_access(rjti, new_jti, new_expires,
+                                new_rjti, datetime.now(timezone.utc) + timedelta(days=7))
     assert result is True
 
-    session = repo.find_by_refresh_jti(rjti)
+    assert repo.find_by_refresh_jti(rjti) is None  # refresh rotated out
+    session = repo.find_by_refresh_jti(new_rjti)
     assert session is not None
     assert session["jti"] == new_jti
-    assert session["meta"]["refresh_jti"] == rjti  # unchanged
     assert session["meta"]["last_activity_at"] != old_activity
 
 
 def test_update_access_returns_false_for_unknown_refresh_jti(db_factory):
     from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(db_factory)
-    result = repo.update_access("nonexistent", str(uuid.uuid4()),
-                                datetime.now(timezone.utc) + timedelta(minutes=30))
+    later = datetime.now(timezone.utc) + timedelta(minutes=30)
+    result = repo.update_access("nonexistent", str(uuid.uuid4()), later,
+                                str(uuid.uuid4()), later)
     assert result is False
 
 

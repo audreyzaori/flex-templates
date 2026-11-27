@@ -17,6 +17,8 @@ class UserSession(Base, AuditMixin):
     )
     jti: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Refresh-token lifetime; NULL on legacy/no-refresh rows (fall back to expires_at).
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)

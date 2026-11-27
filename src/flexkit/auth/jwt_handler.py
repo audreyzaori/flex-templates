@@ -42,14 +42,19 @@ def get_secret() -> str:
     )
 
 
-def create_token(payload: dict, expire_minutes: int = _EXPIRY_MINUTES) -> str:
-    """Return a signed JWT. payload must include 'sub' (user id string)."""
-    data = {
-        **payload,
-        "jti": payload.get("jti", str(_uuid.uuid4())),
+def create_token(data: dict, expire_minutes: int = _EXPIRY_MINUTES, token_type: str = "access") -> str:
+    """Return a signed JWT. data must include 'sub' (user id string).
+
+    token_type ("access" | "refresh") lands in the "type" claim so a refresh
+    token can never be presented as an access token.
+    """
+    claims = {
+        **data,
+        "jti": data.get("jti", str(_uuid.uuid4())),
+        "type": token_type,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=expire_minutes),
     }
-    return jwt.encode(data, get_secret(), algorithm=_ALGORITHM)
+    return jwt.encode(claims, get_secret(), algorithm=_ALGORITHM)
 
 
 def decode_token(token: str) -> dict:

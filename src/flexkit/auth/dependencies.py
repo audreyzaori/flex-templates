@@ -25,7 +25,7 @@ def get_ws_user(token: str) -> dict:
     """
     try:
         payload = decode_token(token)
-        if not payload.get("sub"):
+        if not payload.get("sub") or payload.get("type", "access") != "access":
             raise WebSocketDisconnect(code=4001)
         return {
             "id": payload["sub"],

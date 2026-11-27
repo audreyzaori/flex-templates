@@ -95,8 +95,21 @@ def _build_caller(payload: dict, config) -> Caller:
             detail="Invalid token: missing subject",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Missing "type" = token minted before typed tokens existed; treated as access.
+    if payload.get("type", "access") != "access":
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token type",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     jti = payload.get("jti")
-    if config.session_enforcement and jti:
+    if config.session_enforcement and not jti:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token: missing session id",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if config.session_enforcement:
         try:
             from flexkit.database.session import ConnectionRegistry
             from flexkit.repositories.session_repository import SessionRepository

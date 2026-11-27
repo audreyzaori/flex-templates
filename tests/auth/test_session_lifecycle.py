@@ -188,14 +188,15 @@ def test_refresh_idle_timeout_returns_401(http_factory, monkeypatch):
     expires = datetime.now(timezone.utc) + timedelta(minutes=60)
     repo = SessionRepository(http_factory)
     repo.create_session(user_id, access_jti, expires,
-                        meta={"refresh_jti": rjti, "last_activity_at": stale_time})
+                        meta={"refresh_jti": rjti, "last_activity_at": stale_time},
+                        refresh_expires_at=datetime.now(timezone.utc) + timedelta(days=7))
 
     refresh_token = create_token({
         "sub": str(user_id),
         "roles": [],
         "is_superuser": False,
         "jti": rjti,
-    }, expire_minutes=10080)
+    }, expire_minutes=10080, token_type="refresh")
 
     app = _auth_app(http_factory)
     client = TestClient(app)
