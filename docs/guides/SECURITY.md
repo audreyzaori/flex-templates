@@ -456,7 +456,7 @@ when that matters.
 |---|---|
 | Vault file | Ciphertext only. Useless without the vault key. |
 | Vault key (`VAULT_MASTER_KEY`) | Nothing without the vault file. |
-| `JWT_SECRET_KEY` | Can sign tokens, but each access token must carry a `jti` matching a live, unrevoked server-side session row (`session_enforcement`, default on). Forged tokens are rejected. |
+| `JWT_SECRET_KEY` | Can sign tokens, but each access token must carry a `jti` matching a live, unrevoked server-side session row (`session_enforcement`, default on) whose `user_id` equals the token's `sub`. A forged token therefore needs a live session **and** the same user id as that session. **Residual:** roles and `is_superuser` are still read from the token, so the secret plus one live session of a user lets that user's token claim any roles (e.g. admin). Follow-up: load roles from the DB at request time. |
 | DB dump | User rows with bcrypt password hashes (offline cracking only) and session rows (`jti` values, not signed tokens). Cannot mint a usable token without the JWT secret. |
 | Refresh token | One session, until its next rotation. Replaying an already-rotated refresh token revokes the whole session (`SessionRepository`, reuse detection). |
 
@@ -464,9 +464,13 @@ when that matters.
 
 `get_secret()` reads the key from `AppConfig` (env, then `.secrets/.env`) at startup, with no
 vault involved. The exception is
-acceptable only because the secret is not sufficient on its own: `_build_caller` rejects tokens
-without a `jti` and tokens whose session is revoked or expired, so an attacker also needs a
-live session row. `get_secret()` additionally refuses weak or placeholder keys
+acceptable (project decision) because the secret is not sufficient on its own: `_build_caller`
+rejects tokens without a `jti`, tokens whose session is revoked or expired, and tokens whose `sub`
+differs from the session's `user_id`, so an attacker also needs a live session row of the user they
+impersonate. It is not a full defence: roles and `is_superuser` come from the token claims, so the
+secret plus any live session lets that session's user be granted any roles, including admin.
+Treat a leaked `JWT_SECRET_KEY` as a privilege-escalation incident (rotate it, revoke all sessions)
+until roles are loaded from the database. `get_secret()` additionally refuses weak or placeholder keys
 (under 32 bytes) unless `ALLOW_DEV_SECRET=true`, which is forbidden when `APP_ENV=production`.
 
 ### `session_enforcement=False`

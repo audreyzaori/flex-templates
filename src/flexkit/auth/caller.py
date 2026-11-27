@@ -114,7 +114,8 @@ def _build_caller(payload: dict, config) -> Caller:
             from flexkit.database.session import ConnectionRegistry
             from flexkit.repositories.session_repository import SessionRepository
             repo = SessionRepository(ConnectionRegistry.get())
-            if repo.is_revoked(jti):
+            # Bind the token to its session's owner: a valid jti alone must not let sub name another user.
+            if repo.live_user_id(jti) != str(user_id):
                 raise HTTPException(
                     status_code=401,
                     detail="Session revoked or expired",
