@@ -96,15 +96,16 @@ Services receive `ActionRequest`, return `ActionResult`. Events flow through `Ev
 
 ---
 
-## Three API Endpoint Types
+## API Endpoint Types
 
-Every route is one of three patterns — pick before writing:
+Every route is one of two patterns — pick before writing:
 
 | Type | When | Example |
 |---|---|---|
 | **Immediate** | Simple CRUD, low risk | `GET /users`, `DELETE /users/{id}` |
-| **Staged** | Multi-step, has side effects | `POST /users/with-roles/stage → /confirm` |
-| **Approval-required** | Bulk ops, irreversible | `POST /users/bulk-delete/request → /approve` |
+| **Staged** | Multi-step, has side effects | `POST /users/with-roles/stage` → `{"token"}` → `/confirm` with that token |
+
+Approval-required (second-person approval) is not provided until a real design exists.
 
 See `docs/reference/DECISION_TREES.md` for the full decision logic.
 
@@ -159,7 +160,7 @@ Friends connect to `http://your-server:8550`. The FastAPI backend runs separatel
 | `src/flexkit/core/interfaces.py` | Implementing a new service or repository |
 | `src/flexkit/services/user_service.py` | Reference: immediate + staged operations |
 | `src/flexkit/repositories/user_repository.py` | Reference: CRUD + relationship loading |
-| `src/flexkit/api/routes/users.py` | Reference: all three endpoint types |
+| `src/flexkit/api/routes/users.py` | Reference: immediate + staged endpoints |
 | `src/flexkit/api/websocket/manager.py` | Reference: WebSocket room management |
 | `tests/conftest.py` | Test fixtures — in-memory SQLite, HTTP adapters |
 

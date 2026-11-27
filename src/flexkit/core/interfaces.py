@@ -1,3 +1,5 @@
+import secrets
+import time
 from abc import ABC, abstractmethod
 
 from flexkit.contracts.base import ActionRequest, ActionResult
@@ -51,9 +53,15 @@ class StagingService(SimpleService):
     """Base for services that need preview-before-commit (multi-step forms, order confirmations).
 
     Views always call the same three actions regardless of which service:
-        action="stage"   → stages changes, returns {"preview": diff, **custom_data}
-        action="confirm" → commits
-        action="cancel"  → rolls back (idempotent)
+        action="stage"   → stages changes, returns {"token": str, "preview": diff, **custom_data}
+        action="confirm" → commits; data must carry {"token": <token from stage>}
+        action="cancel"  → rolls back; data must carry the token (idempotent)
+
+    Every stage() gets its own token, so concurrent callers never clobber each
+    other. The token is bound to data["_caller_id"] at stage time and only that
+    caller may confirm/cancel it. Routes set `_caller_id` from the authenticated
+    caller and must overwrite any client-supplied value. Tokens expire after
+    `ttl_seconds`; expired work is rolled back.
 
     Services only override _stage_impl(uow, data) which returns a dict.
 
@@ -68,44 +76,70 @@ class StagingService(SimpleService):
     ActionResult(success=False, error=...) automatically.
     """
 
-    def __init__(self, factory):
+    def __init__(self, factory, ttl_seconds: float = 300, clock=time.monotonic):
         self._factory = factory
-        self._pending = None
+        self._ttl = ttl_seconds
+        self._clock = clock
+        self._pending: dict[str, tuple] = {}  # token -> (uow, caller_id, expires_at)
 
     def _stage_impl(self, uow, data: dict) -> dict:
         """Override this. Use uow.repo(MyRepo) to stage work.
         Returned dict is merged into ActionResult.data."""
         raise NotImplementedError
 
+    def _discard(self, token: str) -> None:
+        uow = self._pending.pop(token)[0]
+        uow.rollback()
+        uow.close()
+
+    def _owned(self, data: dict) -> str | None:
+        """Return the caller's live token, None if unknown/expired; raise if not theirs."""
+        now = self._clock()
+        for stale in [t for t, (_, _, exp) in self._pending.items() if exp <= now]:
+            self._discard(stale)
+        token = data.get("token")
+        if not token:
+            raise ValueError("Missing staging token — pass the token returned by stage")
+        entry = self._pending.get(token)
+        if entry is None:
+            return None
+        if entry[1] != data.get("_caller_id"):
+            raise PermissionError("Staging token belongs to another caller")
+        return token
+
     def stage(self, data: dict) -> dict:
-        if self._pending:
-            self._pending.rollback()
-            self._pending.close()
-            self._pending = None
+        caller_id = data.get("_caller_id")
+        payload = {k: v for k, v in data.items() if k != "_caller_id"}
         uow = self._factory.unit_of_work()
-        result = self._stage_impl(uow, data)
-        diff = uow.stage()
-        self._pending = uow
-        return {"preview": diff, **result}
+        try:
+            result = self._stage_impl(uow, payload)
+            diff = uow.stage()
+        except Exception:
+            uow.rollback()
+            uow.close()
+            raise
+        token = secrets.token_urlsafe(16)
+        self._pending[token] = (uow, caller_id, self._clock() + self._ttl)
+        return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:
-        if self._pending is None:
-            raise RuntimeError("Nothing to confirm — call stage first")
+        token = self._owned(data)
+        if token is None:
+            raise RuntimeError("Nothing to confirm — token unknown or expired, call stage again")
+        uow = self._pending.pop(token)[0]
         try:
-            self._pending.commit()
+            uow.commit()
             return {"confirmed": True}
         except Exception as e:
-            self._pending.rollback()
+            uow.rollback()
             raise RuntimeError(f"Commit failed: {e}") from e
         finally:
-            self._pending.close()
-            self._pending = None
+            uow.close()
 
     def cancel(self, data: dict) -> dict:
-        if self._pending:
-            self._pending.rollback()
-            self._pending.close()
-            self._pending = None
+        token = self._owned(data)
+        if token is not None:
+            self._discard(token)
         return {"cancelled": True}
 
 

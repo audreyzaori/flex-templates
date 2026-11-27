@@ -81,7 +81,7 @@ def test_staging_service_full_flow(db_factory):
     assert "user_id" in result.data
     assert len(result.data["preview"]["new"]) == 1
 
-    confirm_result = service.execute(ActionRequest(action="confirm", data={}))
+    confirm_result = service.execute(ActionRequest(action="confirm", data={"token": result.data["token"]}))
     assert confirm_result.success
     fetched = UserRepository(db_factory).get(result.data["user_id"])
     assert fetched.username == "grace"
@@ -89,7 +89,7 @@ def test_staging_service_full_flow(db_factory):
 
 def test_confirm_without_stage_fails(db_factory):
     service = OrderServiceExample(db_factory)
-    result = service.execute(ActionRequest(action="confirm", data={}))
+    result = service.execute(ActionRequest(action="confirm", data={"token": "never-staged"}))
     assert not result.success
     assert "Nothing to confirm" in result.error
 
@@ -102,23 +102,25 @@ def test_staging_service_cancel(db_factory):
     ))
     assert result.success
 
-    cancel_result = service.execute(ActionRequest(action="cancel", data={}))
+    cancel_result = service.execute(ActionRequest(action="cancel", data={"token": result.data["token"]}))
     assert cancel_result.success
     fetched = UserRepository(db_factory).get(result.data["user_id"])
     assert fetched is None
 
 
-def test_second_stage_cancels_previous(db_factory):
+def test_second_stage_gets_own_token(db_factory):
     service = OrderServiceExample(db_factory)
-    service.execute(ActionRequest(
+    ivan = service.execute(ActionRequest(
         action="stage",
         data={"username": "ivan", "email": "i@ex.com", "password_hash": "h9", "salt": "s9"}
     ))
-    service.execute(ActionRequest(
+    assert service.execute(ActionRequest(action="cancel", data={"token": ivan.data["token"]})).success
+    jane = service.execute(ActionRequest(
         action="stage",
         data={"username": "jane", "email": "j@ex.com", "password_hash": "h10", "salt": "s10"}
     ))
-    confirm_result = service.execute(ActionRequest(action="confirm", data={}))
+    assert ivan.data["token"] != jane.data["token"]
+    confirm_result = service.execute(ActionRequest(action="confirm", data={"token": jane.data["token"]}))
     assert confirm_result.success
     # SQLite reuses IDs after rollback, so check by username rather than by ID.
     # The invariant is: only jane's data was committed; ivan's was rolled back.
@@ -129,8 +131,9 @@ def test_second_stage_cancels_previous(db_factory):
 
 def test_cancel_idempotent(db_factory):
     service = OrderServiceExample(db_factory)
-    service.execute(ActionRequest(action="stage", data={"username": "kate", "email": "k@ex.com", "password_hash": "h11", "salt": "s11"}))
-    result1 = service.execute(ActionRequest(action="cancel", data={}))
-    result2 = service.execute(ActionRequest(action="cancel", data={}))
+    staged = service.execute(ActionRequest(action="stage", data={"username": "kate", "email": "k@ex.com", "password_hash": "h11", "salt": "s11"}))
+    token = staged.data["token"]
+    result1 = service.execute(ActionRequest(action="cancel", data={"token": token}))
+    result2 = service.execute(ActionRequest(action="cancel", data={"token": token}))
     assert result1.success
     assert result2.success

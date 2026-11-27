@@ -1,0 +1,150 @@
+"""Per-token staging: each stage() gets its own token, bound to the caller, with a TTL."""
+import pytest
+from fastapi.testclient import TestClient
+
+from flexkit.api.routes import users as users_routes
+from flexkit.contracts.base import ActionRequest
+from flexkit.core.interfaces import StagingService
+from flexkit.database.base import Base
+from flexkit.database.session import ConnectionRegistry
+from flexkit.repositories.user_repository import UserRepository
+from tests.conftest import _bearer, _v1_app
+from tests.test_api_routes import _shared_memory_factory
+
+ALICE = "00000000-0000-0000-0000-00000000000a"
+BOB = "00000000-0000-0000-0000-00000000000b"
+
+
+class _UserStager(StagingService):
+    def _stage_impl(self, uow, data: dict) -> dict:
+        user = uow.repo(UserRepository).create(data)
+        return {"user_id": user.id}
+
+
+def _user(name: str) -> dict:
+    return {"username": name, "email": f"{name}@ex.com", "password_hash": "h", "salt": "s"}
+
+
+def _usernames(factory) -> set[str]:
+    return {u.username for u in UserRepository(factory).list()}
+
+
+@pytest.fixture
+def factory():
+    f = _shared_memory_factory()
+    f.create_tables(Base)
+    yield f
+    f.dispose()
+
+
+def _stage(service, name, caller):
+    result = service.execute(ActionRequest(action="stage", data={**_user(name), "_caller_id": caller}))
+    assert result.success, result.error
+    return result.data["token"]
+
+
+class _FakeUoW:
+    """Records outcome. Concurrent staging needs one DB connection per UoW, which the
+    shared-connection in-memory SQLite used by tests cannot give — so fake it here."""
+
+    def __init__(self):
+        self.state = "open"
+
+    def stage(self):
+        return {"new": [], "modified": [], "deleted": []}
+
+    def commit(self):
+        self.state = "committed"
+
+    def rollback(self):
+        self.state = "rolled_back"
+
+    def close(self):
+        pass
+
+
+class _FakeFactory:
+    def __init__(self):
+        self.uows: list[_FakeUoW] = []
+
+    def unit_of_work(self):
+        self.uows.append(_FakeUoW())
+        return self.uows[-1]
+
+
+class _NoopStager(StagingService):
+    def _stage_impl(self, uow, data: dict) -> dict:
+        return {}
+
+
+def test_two_users_stage_independently():
+    factory = _FakeFactory()
+    service = _NoopStager(factory)
+    alice_token = _stage(service, "alice", ALICE)
+    bob_token = _stage(service, "bob", BOB)
+    assert alice_token != bob_token
+    alice_uow, bob_uow = factory.uows
+    assert alice_uow.state == bob_uow.state == "open"  # Bob's stage did not clobber Alice's
+
+    assert service.execute(ActionRequest(action="cancel", data={"token": bob_token, "_caller_id": BOB})).success
+    assert service.execute(ActionRequest(action="confirm", data={"token": alice_token, "_caller_id": ALICE})).success
+    assert (alice_uow.state, bob_uow.state) == ("committed", "rolled_back")
+
+
+def test_confirm_requires_token():
+    factory = _FakeFactory()
+    service = _NoopStager(factory)
+    _stage(service, "alice", ALICE)
+    result = service.execute(ActionRequest(action="confirm", data={"_caller_id": ALICE}))
+    assert not result.success
+    assert "token" in result.error.lower()
+    assert factory.uows[0].state == "open"
+
+
+def test_other_user_cannot_confirm_my_token(factory):
+    service = _UserStager(factory)
+    token = _stage(service, "alice", ALICE)
+    for action in ("confirm", "cancel"):
+        result = service.execute(ActionRequest(action=action, data={"token": token, "_caller_id": BOB}))
+        assert not result.success
+        assert "another caller" in result.error
+    # The rightful owner can still confirm afterwards.
+    assert service.execute(ActionRequest(action="confirm", data={"token": token, "_caller_id": ALICE})).success
+    assert _usernames(factory) == {"alice"}
+
+
+def test_stage_token_expires(factory):
+    now = [1000.0]
+    service = _UserStager(factory, ttl_seconds=300, clock=lambda: now[0])
+    token = _stage(service, "alice", ALICE)
+    now[0] += 301
+    result = service.execute(ActionRequest(action="confirm", data={"token": token, "_caller_id": ALICE}))
+    assert not result.success
+    assert "expired" in result.error
+    assert _usernames(factory) == set()
+
+
+def test_route_binds_token_to_caller_not_body(factory, monkeypatch):
+    """A client-supplied _caller_id is ignored; the JWT subject owns the token."""
+    monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
+    monkeypatch.setattr(users_routes, "_service_cache", {})
+    app = _v1_app(users_routes.router)
+    alice = TestClient(app, headers=_bearer(ALICE, ["admin"]))
+    bob = TestClient(app, headers=_bearer(BOB, ["admin"]))
+
+    resp = alice.post("/v1/users/with-roles/stage", json={
+        "username": "carol", "email": "carol@ex.com", "role_ids": [], "_caller_id": BOB,
+    })
+    assert resp.status_code == 200
+    token = resp.json()["token"]
+
+    denied = bob.post("/v1/users/with-roles/confirm", json={"token": token, "_caller_id": ALICE})
+    assert denied.status_code == 400
+    assert "another caller" in denied.json()["detail"]
+    assert alice.post("/v1/users/with-roles/confirm", json={"token": token}).status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/v1/users/bulk-delete/request", "/v1/users/bulk-delete/approve"])
+def test_bulk_delete_routes_removed(path):
+    client = TestClient(_v1_app(users_routes.router), headers=_bearer(ALICE, ["admin"]))
+    assert client.post(path, json={}).status_code == 404

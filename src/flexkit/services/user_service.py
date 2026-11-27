@@ -147,7 +147,7 @@ class UserService(StagingService):
         return result.success
 
     def stage_user_with_roles(self, username: str, email: str, role_ids: list[str | uuid.UUID]) -> dict:
-        """Stage user creation with roles for preview before confirm."""
+        """Stage user creation with roles; the returned dict carries the confirm/cancel token."""
         role_ids_str = [str(rid) for rid in role_ids]
         result = self.execute(ActionRequest(action="stage", data={
             "username": username,
@@ -156,14 +156,14 @@ class UserService(StagingService):
         }))
         return result.data
 
-    def confirm_staged(self) -> bool:
-        """Confirm the staged user creation with roles."""
-        result = self.execute(ActionRequest(action="confirm", data={}))
+    def confirm_staged(self, token: str) -> bool:
+        """Confirm the staged user creation named by the token from stage_user_with_roles."""
+        result = self.execute(ActionRequest(action="confirm", data={"token": token}))
         return result.success
 
-    def cancel_staged(self) -> bool:
-        """Cancel the staged user creation."""
-        result = self.execute(ActionRequest(action="cancel", data={}))
+    def cancel_staged(self, token: str) -> bool:
+        """Cancel the staged user creation named by the token from stage_user_with_roles."""
+        result = self.execute(ActionRequest(action="cancel", data={"token": token}))
         return result.success
 
     def authenticate_user(self, username: str, password: str) -> dict:

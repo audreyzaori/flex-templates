@@ -111,7 +111,7 @@ def test_user_service_create_with_roles_staged(db_factory):
     assert "new" in result.data["preview"]
 
     # Confirm
-    confirm_result = service.execute(ActionRequest(action="confirm", data={}))
+    confirm_result = service.execute(ActionRequest(action="confirm", data={"token": result.data["token"]}))
     assert confirm_result.success is True
 
     # Verify it's in DB
@@ -140,7 +140,7 @@ def test_user_service_stage_can_cancel(db_factory):
     assert stage_result.success is True
 
     # Cancel
-    cancel_result = service.execute(ActionRequest(action="cancel", data={}))
+    cancel_result = service.execute(ActionRequest(action="cancel", data={"token": stage_result.data["token"]}))
     assert cancel_result.success is True
 
     # Verify user not created

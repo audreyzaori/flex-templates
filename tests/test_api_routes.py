@@ -229,7 +229,7 @@ def test_stage_user_with_roles(api_client):
     assert stage_resp.status_code == 200
     assert "preview" in stage_resp.json()
 
-    confirm_resp = api_client.post("/v1/users/with-roles/confirm")
+    confirm_resp = api_client.post("/v1/users/with-roles/confirm", json={"token": stage_resp.json()["token"]})
     assert confirm_resp.status_code == 200
 
     users = api_client.get("/v1/users").json()
@@ -238,33 +238,14 @@ def test_stage_user_with_roles(api_client):
 
 def test_cancel_staged_user(api_client):
     """POST /users/with-roles/cancel rolls back the staged creation."""
-    api_client.post("/v1/users/with-roles/stage", json={
+    stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "dave",
         "email": "dave@example.com",
         "role_ids": [],
     })
 
-    cancel_resp = api_client.post("/v1/users/with-roles/cancel")
+    cancel_resp = api_client.post("/v1/users/with-roles/cancel", json={"token": stage_resp.json()["token"]})
     assert cancel_resp.status_code == 200
 
     users = api_client.get("/v1/users").json()
     assert not any(u["username"] == "dave" for u in users["items"])
-
-
-# ===== USER ROUTES — APPROVAL-REQUIRED OPERATIONS =====
-
-def test_bulk_delete_request_then_approve(api_client):
-    """The approval-required flow: request stages, approve commits."""
-    # Stage a user via the request endpoint (uses requires_approval=True).
-    request_resp = api_client.post("/v1/users/bulk-delete/request", json={
-        "username": "frank",
-        "email": "frank@example.com",
-        "role_ids": [],
-    })
-    assert request_resp.status_code == 200
-    assert "preview" in request_resp.json()
-
-    # Approve commits the staged operation.
-    approve_resp = api_client.post("/v1/users/bulk-delete/approve", json={})
-    assert approve_resp.status_code == 200
-    assert approve_resp.json()["confirmed"] is True

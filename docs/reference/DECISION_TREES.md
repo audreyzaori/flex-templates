@@ -20,7 +20,7 @@ Pattern selection guide. Answers the five questions developers ask most often.
 | Question | Answer |
 |---|---|
 | Should my service extend `SimpleService` or `StagingService`? | One-shot operations → `SimpleService`. Operations that span a transaction and benefit from a preview diff → `StagingService`. |
-| Should this endpoint be immediate, staged, or approval-required? | No side-effects to preview → immediate. Complex transaction user should review before commit → staged. Destructive / irreversible → approval. |
+| Should this endpoint be immediate or staged? | No side-effects to preview → immediate. Complex transaction user should review before commit → staged. Destructive / irreversible → staged and gated with `@roles(...)` (approval-required is not provided yet). |
 | Should I emit an `Event`? | Other parts of the app need to react (UI, adapter, another service) → yes. Caller already holds the result and no other layer cares → no. |
 | Should I create a new service or add a method to an existing one? | Different repository (different ORM model) → new service. Same data domain → add a method. |
 | Should this be a `SimpleService` or a custom `execute()` with `match`? | Default → `SimpleService`. Action names collide with properties, or every branch returns custom `events=[...]` → custom `execute()`. |
@@ -28,7 +28,7 @@ Pattern selection guide. Answers the five questions developers ask most often.
 Jump to any section:
 
 - [Tree 1 — SimpleService vs StagingService](#tree-1--simpleservice-vs-stagingservice)
-- [Tree 2 — Immediate vs Staged vs Approval endpoints](#tree-2--immediate-vs-staged-vs-approval-endpoints)
+- [Tree 2 — Immediate vs Staged endpoints](#tree-2--immediate-vs-staged-endpoints)
 - [Tree 3 — When to emit an Event](#tree-3--when-to-emit-an-event)
 - [Tree 4 — New service vs new method](#tree-4--new-service-vs-new-method)
 - [Tree 5 — SimpleService vs custom execute()](#tree-5--simpleservice-vs-custom-execute)
@@ -135,13 +135,13 @@ class UserService(StagingService):
         return {"user_id": str(user.id), "role_count": len(user.roles)}
 ```
 
-Calling `service.execute(ActionRequest(action="stage", data={...}))` opens a unit-of-work and runs `_stage_impl`. The transaction stays open. Calling `confirm` commits; calling `cancel` rolls back.
+Calling `service.execute(ActionRequest(action="stage", data={...}))` opens a unit-of-work and runs `_stage_impl`. The transaction stays open. `stage` returns a `token`; calling `confirm` with that token commits, `cancel` rolls back. Tokens are bound to the caller who staged them and expire after a TTL.
 
 **Rule of thumb:** If you find yourself writing `with session:` and making multiple `repo.create()` calls inside a single service method, that is a staged operation.
 
 ---
 
-## Tree 2 — Immediate vs Staged vs Approval endpoints
+## Tree 2 — Immediate vs Staged endpoints
 
 ```
 Is the HTTP operation a simple read (GET)?
@@ -159,15 +159,7 @@ previewed before commit (e.g. creates records across multiple tables)?
         YES                                                        Immediate endpoint.
          │                                                         POST /resource
          ▼                                                         DELETE /resource/{id}
-Is the operation destructive, irreversible, or a bulk change
-that carries significant risk if made in error?
-         │
-        YES ──────────────────────────────────────────────────────────────────►
-         │                                                                     │
-        NO                                                          Approval-required.
-         │                                                          POST /resource/action/request
-         ▼                                                          POST /resource/action/approve
-Staged endpoint.
+Staged endpoint (destructive / bulk ones: also gate with @roles(...)).
 POST /resource/with-{detail}/stage
 POST /resource/with-{detail}/confirm
 POST /resource/with-{detail}/cancel
@@ -199,59 +191,39 @@ def delete_role(role_id: str, service: RoleService = Depends(get_service)):
 Creating a `User` with roles must be atomic — either both the user row and the `user_roles` rows land together, or neither does. The client previews the diff before committing.
 
 ```python
-# lib/api/routes/users.py (staged section)
+# src/flexkit/api/routes/users.py (staged section)
 @router.post("/with-roles/stage", tags=["staged"])
-def stage_user_with_roles(data: dict, service: UserService = Depends(get_service)):
-    """Stage creation of a user with roles. Returns a preview diff."""
-    result = service.execute(ActionRequest(action="stage", data=data))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+@roles("admin")
+def stage_user_with_roles(
+    data: dict, service: UserService = Depends(get_service), caller: Caller = Depends(get_caller),
+):
+    """Stage creation of a user with roles. Returns a preview diff and a token."""
+    return _staged(service, "stage", data, caller)
 
 @router.post("/with-roles/confirm", tags=["staged"])
-def confirm_user_with_roles(service: UserService = Depends(get_service)):
-    """Commit the staged user-with-roles creation."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+@roles("admin")
+def confirm_user_with_roles(
+    data: dict = Body(default={}), service: UserService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Commit the staged user-with-roles creation named by data["token"]."""
+    return _staged(service, "confirm", data, caller)
 
-@router.post("/with-roles/cancel", tags=["staged"])
-def cancel_user_with_roles(service: UserService = Depends(get_service)):
-    """Roll back the staged user-with-roles creation."""
-    result = service.execute(ActionRequest(action="cancel", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-```
+# /with-roles/cancel is the same with action "cancel".
 
-Note the service cache: `UserService` keeps the in-flight unit-of-work in `self._pending` between the `stage` and `confirm` calls. A fresh service instance per request would lose that state. Route files that use `StagingService` use a module-level `_service_cache` keyed by the factory identity.
-
-### Example — Approval: POST /users/bulk-delete/request + approve
-
-Deleting many users is irreversible. The `requires_approval=True` flag on the `ActionRequest` signals to the client that an explicit confirmation step is mandatory before the data is gone.
-
-```python
-# lib/api/routes/users.py (approval section)
-@router.post("/bulk-delete/request", tags=["approval"])
-def request_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Stage a bulk delete — preview only, does NOT commit."""
-    request = ActionRequest(action="stage", data=data, requires_approval=True)
-    result = service.execute(request)
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-
-@router.post("/bulk-delete/approve", tags=["approval"])
-def approve_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Approve and commit the previously staged bulk delete."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
+def _staged(service: UserService, action: str, data: dict, caller: Caller) -> dict:
+    # _caller_id always comes from the JWT; a client-supplied value is overwritten.
+    result = service.execute(ActionRequest(action=action, data={**data, "_caller_id": caller.id}))
     if not result.success:
         raise HTTPException(400, detail=result.error)
     return result.data
 ```
 
-`requires_approval=True` does not change how `StagingService` processes the request at the framework level — it is a signal for client code and policy layers to enforce a second explicit step before calling `confirm`.
+Note the service cache: `UserService` keeps in-flight units-of-work in `self._pending` (keyed by token) between the `stage` and `confirm` calls. A fresh service instance per request would lose that state. Route files that use `StagingService` use a module-level `_service_cache` keyed by the factory identity.
+
+### Approval-required — not provided
+
+An earlier `POST /users/bulk-delete/request + approve` pair was removed: it staged a create (not a delete) and "approve" had no approver check, so it was a false safety feature. A real approval flow (approver != requester, dedicated role) needs its own design. Until then, use a staged endpoint gated with `@roles(...)`.
 
 **Endpoint naming convention:**
 
@@ -259,7 +231,6 @@ def approve_bulk_delete(data: dict, service: UserService = Depends(get_service))
 |---|---|---|
 | Immediate | `POST /resource`, `GET /resource/{id}`, `DELETE /resource/{id}` | `["immediate"]` |
 | Staged | `POST /resource/with-{detail}/stage`, `.../confirm`, `.../cancel` | `["staged"]` |
-| Approval | `POST /resource/action/request`, `.../approve` | `["approval"]` |
 
 ---
 
@@ -532,7 +503,7 @@ Do not refactor `NavigationService` or `VaultService` to `SimpleService` — the
 | `SimpleService` and `StagingService` interfaces | [CONVENTIONS.md §4, §9](../core/CONVENTIONS.md) |
 | Full action reference for every built-in service | [CONVENTIONS.md §7](../core/CONVENTIONS.md) |
 | Step-by-step guide for adding a new entity | [API_PATTERN_TEMPLATE.md](../examples/API_PATTERN_TEMPLATE.md) |
-| Live example of all three endpoint types | `lib/api/routes/users.py` |
+| Live example of both endpoint types | `src/flexkit/api/routes/users.py` |
 | Live example of `SimpleService` | `lib/services/role_service.py` |
 | Live example of `StagingService` | `lib/services/user_service.py` |
 | Live example of custom `execute()` | `lib/services/navigation_service.py` |

@@ -1,5 +1,5 @@
 """
-REST endpoints for the User resource — demonstrates all three operation styles.
+REST endpoints for the User resource — demonstrates both operation styles.
 
 The User resource is the canonical example of the framework's API architecture:
 
@@ -8,18 +8,18 @@ The User resource is the canonical example of the framework's API architecture:
 
 2. STAGED operations (/users/with-roles/stage|confirm|cancel)
    For multi-step work that benefits from a preview. `stage` returns a diff and
-   keeps the unit-of-work open; `confirm` commits it, `cancel` rolls back.
+   a `token`, keeping the unit-of-work open; `confirm`/`cancel` take that token
+   and only the caller who staged it may use it (tokens expire after a TTL).
 
-3. APPROVAL-REQUIRED operations (/users/bulk-delete/request|approve)
-   The same staged flow, but flagged with `requires_approval=True` so callers
-   (UI / clients) know an explicit second step is mandatory before commit.
+An approval-required style (second person approves) is not provided: the old
+bulk-delete/request|approve routes had no approver check and were removed.
 
 All endpoints go through UserService.execute(ActionRequest(...)). Errors come
 back as ActionResult(success=False, error=...) and are translated to 4xx HTTP.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from flexkit.auth.caller import Caller, get_caller
 from flexkit.auth.roles import roles
@@ -30,9 +30,10 @@ from flexkit.services.user_service import UserService
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-# UserService is a *StagingService* — it carries the in-flight unit-of-work in
-# `self._pending` between stage() and confirm()/cancel(). The staged flow only
-# works if the same instance handles the whole stage→confirm pair, so we cache
+# UserService is a *StagingService* — it carries in-flight units-of-work in
+# `self._pending` (keyed by token) between stage() and confirm()/cancel(). The
+# staged flow only works if the same instance handles the whole stage→confirm
+# pair, so we cache
 # one instance per registered factory rather than building a fresh service on
 # every request the way a stateless service (e.g. RoleService) could.
 _service_cache: dict[int, UserService] = {}
@@ -105,55 +106,36 @@ def delete_user(user_id: str, service: UserService = Depends(get_service)):
 
 @router.post("/with-roles/stage", tags=["staged"])
 @roles("admin")
-def stage_user_with_roles(data: dict, service: UserService = Depends(get_service)):
-    """Stage creation of a user with roles. Returns a preview diff."""
-    result = service.execute(ActionRequest(action="stage", data=data))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+def stage_user_with_roles(
+    data: dict, service: UserService = Depends(get_service), caller: Caller = Depends(get_caller),
+):
+    """Stage creation of a user with roles. Returns a preview diff and a token."""
+    return _staged(service, "stage", data, caller)
 
 
 @router.post("/with-roles/confirm", tags=["staged"])
 @roles("admin")
-def confirm_user_with_roles(service: UserService = Depends(get_service)):
-    """Commit the currently staged user-with-roles creation."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+def confirm_user_with_roles(
+    data: dict = Body(default={}), service: UserService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Commit the staged user-with-roles creation named by data["token"]."""
+    return _staged(service, "confirm", data, caller)
 
 
 @router.post("/with-roles/cancel", tags=["staged"])
 @roles("admin")
-def cancel_user_with_roles(service: UserService = Depends(get_service)):
-    """Cancel the currently staged user-with-roles creation."""
-    result = service.execute(ActionRequest(action="cancel", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+def cancel_user_with_roles(
+    data: dict = Body(default={}), service: UserService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Cancel the staged user-with-roles creation named by data["token"]."""
+    return _staged(service, "cancel", data, caller)
 
 
-# ===== APPROVAL-REQUIRED OPERATIONS =====
-
-@router.post("/bulk-delete/request", tags=["approval"])
-def request_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Stage a bulk delete with requires_approval=True — preview only, no commit."""
-    request = ActionRequest(action="stage", data=data, requires_approval=True)
-    result = service.execute(request)
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-
-
-@router.post("/bulk-delete/approve", tags=["approval"])
-def approve_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Approve and commit a previously staged bulk delete.
-
-    In production the approval_key carried in `data` would be verified
-    cryptographically before confirming. The route here demonstrates the shape
-    of the flow — the safety check itself lives in the service / policy layer.
-    """
-    result = service.execute(ActionRequest(action="confirm", data={}))
+def _staged(service: UserService, action: str, data: dict, caller: Caller) -> dict:
+    # _caller_id always comes from the JWT; a client-supplied value is overwritten.
+    result = service.execute(ActionRequest(action=action, data={**data, "_caller_id": caller.id}))
     if not result.success:
         raise HTTPException(400, detail=result.error)
     return result.data

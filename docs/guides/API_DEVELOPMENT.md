@@ -724,20 +724,25 @@ def list_products(
     return result.data
 ```
 
-### Staged and approval-required operations
+### Staged operations
 
-Some operations are too complex or risky to commit in one step. The framework
-provides two multi-step patterns:
+Some operations are too complex to commit in one step. `StagingService` gives a
+preview → confirm-or-cancel flow:
 
-**Staged (preview → confirm or cancel):**
+- `stage` opens a unit-of-work, returns `{"token": ..., "preview": diff, ...}`.
+- `confirm` / `cancel` must send `{"token": ...}`. A missing token, an unknown or
+  expired token (TTL, default 300s, `StagingService(factory, ttl_seconds=...)`), or a
+  token staged by **another caller** gives `ActionResult(success=False)` → HTTP 400.
+- Each `stage` gets its own token, so concurrent callers never clobber each other.
+- The route binds the token to the caller by setting `data["_caller_id"]` from the
+  JWT, overwriting any client-supplied value. Never trust `_caller_id` from a body.
 
 ```python
-# lib/api/routes/users.py  — staged user creation with roles
+# src/flexkit/api/routes/users.py  — staged user creation with roles
 
-# The service carries open unit-of-work between stage and confirm.
+# The service keeps pending units-of-work (keyed by token) between stage and confirm.
 # Cache one instance per factory so both calls hit the same object.
-# Note: For multi-worker deployments, use a database or Redis-backed store instead of module-level dicts.
-# This pattern is safe for development/single-process deployments.
+# Note: pending state is in-process; multi-worker deployments need a shared store.
 _service_cache: dict[int, UserService] = {}
 
 
@@ -749,128 +754,73 @@ def get_service() -> UserService:
     return _service_cache[key]
 
 
-@router.post("/with-roles/stage")
-def stage_user_with_roles(data: dict, service: UserService = Depends(get_service)):
-    """Stage creation — returns a preview diff. Nothing is committed yet."""
-    result = service.execute(ActionRequest(action="stage", data=data))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data   # {"preview": {"new": [...], "modified": [...], "deleted": []}, ...}
+@router.post("/with-roles/stage", tags=["staged"])
+@roles("admin")
+def stage_user_with_roles(
+    data: dict, service: UserService = Depends(get_service), caller: Caller = Depends(get_caller),
+):
+    """Stage creation — returns a preview diff and a token. Nothing is committed yet."""
+    return _staged(service, "stage", data, caller)
 
 
-@router.post("/with-roles/confirm")
-def confirm_user_with_roles(service: UserService = Depends(get_service)):
-    """Commit the staged operation."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+@router.post("/with-roles/confirm", tags=["staged"])
+@roles("admin")
+def confirm_user_with_roles(
+    data: dict = Body(default={}), service: UserService = Depends(get_service),
+    caller: Caller = Depends(get_caller),
+):
+    """Commit the staged operation named by data["token"]."""
+    return _staged(service, "confirm", data, caller)
 
 
-@router.post("/with-roles/cancel")
-def cancel_user_with_roles(service: UserService = Depends(get_service)):
-    """Roll back the staged operation."""
-    result = service.execute(ActionRequest(action="cancel", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-```
-
-**Approval-required (same shape, different signal):**
-
-Use `requires_approval=True` on the `ActionRequest` to tell clients that an
-explicit second step is mandatory before commit. The flag does not change service
-behavior on its own — the service or a policy layer enforces it:
-
-```python
-@router.post("/bulk-delete/request")
-def request_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Stage a bulk delete. Requires explicit approval before it commits."""
-    result = service.execute(
-        ActionRequest(action="stage", data=data, requires_approval=True)
-    )
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
+# /with-roles/cancel is identical with action "cancel".
 
 
-@router.post("/bulk-delete/approve")
-def approve_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Approve and commit the staged bulk delete."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
+def _staged(service: UserService, action: str, data: dict, caller: Caller) -> dict:
+    # _caller_id always comes from the JWT; a client-supplied value is overwritten.
+    result = service.execute(ActionRequest(action=action, data={**data, "_caller_id": caller.id}))
     if not result.success:
         raise HTTPException(400, detail=result.error)
     return result.data
 ```
+
+An **approval-required** type (a second person approves before commit) is deliberately not provided: the old `bulk-delete/request|approve` routes staged a create, had no approver check, and were removed. Until a real design exists (approver != requester, dedicated role), use a staged endpoint gated by `@roles(...)`.
 
 **Testing the staged flow:**
 
 ```python
 def test_stage_user_with_roles(api_client):
-    """stage returns preview; confirm commits."""
+    """stage returns preview + token; confirm with that token commits."""
     role_resp = api_client.post("/v1/roles", json={"name": "admin", "description": "Admin"})
     role_id = role_resp.json()["id"]
 
     stage_resp = api_client.post("/v1/users/with-roles/stage", json={
         "username": "charlie",
         "email": "charlie@example.com",
-        "password_hash": "hash",
-        "salt": "salt",
         "role_ids": [role_id],
     })
     assert stage_resp.status_code == 200
     assert "preview" in stage_resp.json()
 
-    confirm_resp = api_client.post("/v1/users/with-roles/confirm")
+    confirm_resp = api_client.post(
+        "/v1/users/with-roles/confirm", json={"token": stage_resp.json()["token"]}
+    )
     assert confirm_resp.status_code == 200
-
-    users_resp = api_client.get("/v1/users")
-    assert any(u["username"] == "charlie" for u in users_resp.json()["users"])
-
-
-def test_cancel_staged_user_does_not_persist(api_client):
-    """stage followed by cancel leaves the database unchanged."""
-    api_client.post("/v1/users/with-roles/stage", json={
-        "username": "dave",
-        "email": "dave@example.com",
-        "password_hash": "hash",
-        "salt": "salt",
-        "role_ids": [],
-    })
-
-    cancel_resp = api_client.post("/v1/users/with-roles/cancel")
-    assert cancel_resp.status_code == 200
-
-    users_resp = api_client.get("/v1/users")
-    assert not any(u["username"] == "dave" for u in users_resp.json()["users"])
-
-
-def test_approval_required_request_then_approve(api_client):
-    """approval flow: request stages, approve commits."""
-    request_resp = api_client.post("/v1/users/bulk-delete/request", json={
-        "username": "frank",
-        "email": "frank@example.com",
-        "password_hash": "hash",
-        "salt": "salt",
-        "role_ids": [],
-    })
-    assert request_resp.status_code == 200
-    assert "preview" in request_resp.json()
-
-    approve_resp = api_client.post("/v1/users/bulk-delete/approve", json={})
-    assert approve_resp.status_code == 200
-    assert approve_resp.json()["confirmed"] is True
 ```
+
+Token binding, expiry (inject `clock=` instead of sleeping) and concurrent staging
+are covered in `tests/test_staging.py`.
 
 ---
 
-## Three Operation Types at a Glance
+## Operation Types at a Glance
 
 | Type | When to use | HTTP shape | Service base |
 |---|---|---|---|
 | Immediate | Simple CRUD, no preview needed | `POST/GET/DELETE /entity` | `SimpleService` |
-| Staged | Multi-step with relationships, user needs a diff before committing | `POST /entity/stage`, `POST /entity/confirm`, `POST /entity/cancel` | `StagingService` |
-| Approval | High-risk or irreversible — explicit second confirmation required | `POST /entity/action/request`, `POST /entity/action/approve` | `StagingService` with `requires_approval=True` |
+| Staged | Multi-step with relationships, user needs a diff before committing | `POST /entity/stage` → `{"token"}`, `POST /entity/confirm`, `POST /entity/cancel` (body `{"token"}`) | `StagingService` |
+
+Approval-required is not provided (see above).
 
 ---
 
