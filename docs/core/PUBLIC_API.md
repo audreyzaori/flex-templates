@@ -39,6 +39,9 @@ Every path in the Tier 1 and Tier 2 tables is checked by `tests/test_public_api.
 | `flexkit.core.manifest.describe_service` | List a service's actions as `ActionSpec`s |
 | `flexkit.core.manifest.service_actions` | Public action handlers by name |
 | `flexkit.core.manifest.ActionSpec` | Action name, summary, input schema |
+| `flexkit.agents.tools.to_tool_specs` | Service actions as Anthropic tool specs (in-process, trusted) |
+| `flexkit.agents.tools.call_tool` | Dispatch a `<service>__<action>` tool call to an `ActionResult` |
+| `flexkit.agents.mcp_server.serve_mcp` | MCP stdio server over those tools (extra `[mcp]`) |
 | `flexkit.auth.permissions.requires` | Permission dependency |
 | `flexkit.auth.roles.roles` | Role dependency |
 | `flexkit.auth.caller.get_caller` | Resolve the authenticated caller |

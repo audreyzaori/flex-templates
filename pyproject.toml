@@ -39,7 +39,8 @@ dev = [
 redis = ["redis>=5.0"]
 files = ["pandas>=2.0"]
 scheduler = ["apscheduler>=3.10"]
-all = ["flex-templates[redis,files,scheduler]"]
+mcp = ["mcp>=1.0"]
+all = ["flex-templates[redis,files,scheduler,mcp]"]
 
 [project.scripts]
 flex-encrypt = "flexkit.config.cli:flex_encrypt"
