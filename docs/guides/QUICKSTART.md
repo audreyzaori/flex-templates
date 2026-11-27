@@ -34,7 +34,9 @@ agent_priority: medium
 └─────────────────────────────────────────┘
 ```
 
-**Everything is injected via a DI container** — no hardcoded imports, no global singletons.
+**Everything is injected — but there's no DI container class.** `main.py` constructs services
+directly and hands them to views via a `props` dict and to FastAPI routes via `Depends`. No
+hardcoded imports across layers, no global singletons.
 
 ---
 
@@ -123,24 +125,30 @@ View sends ActionRequest
            return ActionResult(success=True, data=result)
    ```
 
-2. **Add the FastAPI route** (api/routes/my_route.py)
+2. **Add the FastAPI route** (api/routes/my_route.py) — a plain function builds the service;
+   FastAPI's `Depends` calls it per-request. Stateless services (most of them) build a fresh
+   instance every call. Stateful ones (`UserService`, a `StagingService` that holds an in-flight
+   unit-of-work between `stage()` and `confirm()`) cache one instance per connection instead —
+   see `src/flexkit/api/routes/users.py` for that pattern.
    ```python
-   @router.post("/my-endpoint")
-   @inject
-   async def my_endpoint(
-       data: dict,
-       service = Depends(Provide[Container.my_service])
-   ):
+   from fastapi import APIRouter, Depends
+   from flexkit.database.session import ConnectionRegistry
+
+   router = APIRouter(prefix="/my-thing", tags=["my-thing"])
+
+   def get_service() -> MyService:
+       factory = ConnectionRegistry.get()
+       return MyService(factory)
+
+   @router.post("")
+   def my_endpoint(data: dict, service: MyService = Depends(get_service)):
        result = service.execute(ActionRequest(action="do_something", data=data))
        if not result.success:
            raise HTTPException(400, detail=result.error)
        return result.data
    ```
 
-3. **Wire in the container** (container.py)
-   ```python
-   my_service = providers.Factory(MyService, repo=my_repo, event_bus=event_bus)
-   ```
+3. **Drop the file in `src/flexkit/api/routes/`** — auto-discovered at startup, no registration.
 
 ### Add a new Flet view
 
@@ -148,36 +156,39 @@ View sends ActionRequest
    ```python
    def view(page, props):
        service = props["my_service"]
-       
+
        def on_click(e):
            result = service.execute(ActionRequest(action="...", data={...}))
            if result.success:
                # update UI
                pass
-       
+
        return ft.Column([...])
    ```
 
-2. **The router automatically loads it** (ui/router.py handles `/my_view` → views/my_view.py)
+2. **The router automatically loads it** — `FletRouter` maps `/my_view` → `views/my_view.py`'s
+   `view(page, props)` function. Drop the file in `src/flexkit/views/`, no registration needed.
 
-3. **Wire services to views** (ui/router.py)
+3. **Wire the service into `props`** (`main.py`, once, at startup):
    ```python
-   props = {
-       "my_service": container.my_service(),
-       "other_service": container.other_service(),
-   }
+   router.set_props_factory(lambda: {
+       "my_service": my_service,
+       "other_service": other_service,
+   })
    ```
+   Every view receives whatever this factory returns, plus `params` (URL path params) and
+   `query` (query string), added by the router per-navigation.
 
 ### Add a service
 
 1. **Create the repository** (repositories/my_repository.py)
    ```python
-   from lib.core.interfaces import IRepository
-   
+   from flexkit.core.interfaces import IRepository
+
    class MyRepository(IRepository):
        def __init__(self, session):
            self.session = session
-       
+
        def create(self, data: dict):
            # DB work
            obj = MyORM(...)
@@ -188,14 +199,14 @@ View sends ActionRequest
 
 2. **Create the service** (services/my_service.py)
    ```python
-   from lib.core.interfaces import IService
-   from lib.contracts.base import ActionRequest, ActionResult
-   
+   from flexkit.core.interfaces import IService
+   from flexkit.contracts.base import ActionRequest, ActionResult
+
    class MyService(IService):
        def __init__(self, repository, event_bus):
            self.repo = repository
            self.event_bus = event_bus
-       
+
        def execute(self, request: ActionRequest) -> ActionResult:
            if request.action == "create":
                obj = self.repo.create(request.data)
@@ -203,11 +214,11 @@ View sends ActionRequest
                return ActionResult(success=True, data={...})
    ```
 
-3. **Wire it** (container.py)
+3. **Wire it in `main.py`** — the one file allowed to name concrete classes:
 
    ```python
-   my_repo = providers.Factory(MyRepository, session=db_session_factory.provided.session())
-   my_service = providers.Factory(MyService, repository=my_repo, event_bus=event_bus)
+   my_repo = MyRepository(session=factory)
+   my_service = MyService(repository=my_repo, event_bus=event_bus)
    ```
 
 ### Test a service (no database needed)
@@ -216,22 +227,22 @@ View sends ActionRequest
 # tests/test_my_service.py
 
 from unittest.mock import Mock
-from lib.services.my_service import MyService
-from lib.core.events import EventBus
-from lib.contracts.base import ActionRequest
+from flexkit.services.my_service import MyService
+from flexkit.core.events import EventBus
+from flexkit.contracts.base import ActionRequest
 
 def test_create_my_obj():
     # Setup — manually wire with mocks
     mock_repo = Mock()
     mock_repo.create.return_value = Mock(id=1, name="test")
     event_bus = EventBus()
-    
+
     service = MyService(repository=mock_repo, event_bus=event_bus)
-    
+
     # Execute
     request = ActionRequest(action="create", data={"name": "test"})
     result = service.execute(request)
-    
+
     # Assert
     assert result.success == True
     assert result.data["id"] == 1
@@ -242,7 +253,7 @@ def test_create_my_obj():
 ## File Organization Cheat Sheet
 
 ```
-lib/
+src/flexkit/
 ├── contracts/              # Pydantic models — no imports except pydantic
 │   ├── base.py            # ActionRequest, ActionResult, Event
 │   ├── user.py            # UserIn, UserOut, UserCreate
@@ -279,7 +290,7 @@ lib/
 │
 ├── api/                   # FastAPI layer
 │   ├── server.py          # BackendServer (Uvicorn lifecycle)
-│   ├── router_registry.py # Auto-discovers route modules
+│   ├── router_registry.py # mount_routes(app, config, packages=[...])
 │   └── routes/
 │       ├── users.py       # /users endpoints
 │       └── ...
@@ -287,7 +298,7 @@ lib/
 ├── ui/                    # Flet layer
 │   ├── adapter.py         # FletNavigationAdapter (binds page to service)
 │   ├── error_handler.py   # FletErrorAdapter (shows errors)
-│   ├── router.py          # FletRouter (URL → view lazy-import)
+│   ├── router.py          # FletRouter(nav_service, views_packages=[...])
 │   ├── components/        # LEGO pieces
 │   │   ├── base.py        # FlexComponent ABC
 │   │   ├── nav_bar.py     # NavBar
@@ -296,45 +307,51 @@ lib/
 │   └── layouts/
 │       └── st_view.py     # StView (sidebar + navbar + content)
 │
-├── views/                 # Flet page modules
-│   ├── home.py            # def view(page, props): ...
-│   ├── login.py
-│   └── ...
-│
-├── container.py           # DI container (only file naming concretes)
-└── main.py                # Boot sequence
+└── views/                 # Flet page modules
+    ├── home.py            # def view(page, props): ...
+    ├── login.py
+    └── ...
+
+main.py                    # boot sequence — the only file naming concrete classes
 ```
 
 ---
 
-## DI Container Pattern
+## The Wiring Pattern (No DI Container)
 
-**Rule: container.py is the only file that says concrete class names.**
+**Rule: `main.py` is the only file that says concrete class names.** Everything downstream
+depends on interfaces (`IService`, `IRepository`) or receives already-built instances.
 
 ```python
-# container.py — everything gets wired here
+# main.py — everything gets wired here, by hand, once at startup
 
-class Container(containers.DeclarativeContainer):
-    # Singletons (one instance forever)
-    config = providers.Singleton(AppConfig)
-    event_bus = providers.Singleton(EventBus)
-    
-    # Factories (new instance per call)
-    user_repo = providers.Factory(UserRepository, ...)
-    user_service = providers.Factory(UserService, ...)
+factory = SessionFactory(ConnectionRegistry.get())
+event_bus = EventBus()
+
+user_repo = UserRepository(factory)
+user_service = UserService(factory)
 ```
 
-**Using it in FastAPI:**
+**Using it in FastAPI** — a plain function + `Depends`, no framework-specific container:
 ```python
-@inject
-async def my_endpoint(service = Depends(Provide[Container.user_service])):
-    # FastAPI calls container.user_service() and passes the result
+def get_service() -> UserService:
+    factory = ConnectionRegistry.get()
+    return UserService(factory)
+
+@router.post("/users")
+def create_user(data: dict, service: UserService = Depends(get_service)):
+    result = service.execute(ActionRequest(action="create_user", data=data))
+    ...
+```
+
+**Using it in Flet** — a `props` dict built once and handed to every view:
+```python
+router.set_props_factory(lambda: {"user_service": user_service, ...})
 ```
 
 **Using it in tests:**
 ```python
-# Tests do NOT use the container
-# Tests manually wire mocks
+# Tests wire dependencies manually — no router, no Depends
 mock_repo = Mock()
 service = UserService(repository=mock_repo, event_bus=EventBus())
 ```
@@ -422,14 +439,13 @@ def on_click(e):
 
 ```python
 @router.post("/users")
-@inject
-async def create_user(username: str, service = Depends(...)):
+def create_user(username: str, service: UserService = Depends(get_service)):
     # Convert HTTP input to contract
     request = ActionRequest(action="create_user", data={"username": username})
-    
+
     # Call service
     result = service.execute(request)
-    
+
     # Convert contract to HTTP output
     if not result.success:
         raise HTTPException(400, detail=result.error)
@@ -444,8 +460,8 @@ async def create_user(username: str, service = Depends(...)):
 2. **Repositories don't know about contracts — they return ORM objects**
 3. **Views don't import services directly — they receive via props**
 4. **API endpoints don't know about ORM — they use service results**
-5. **The container is the only place concrete types are named**
-6. **Tests wire dependencies manually, never use the container**
+5. **`main.py` is the only place concrete types are named**
+6. **Tests wire dependencies manually — never via the router or `Depends`**
 7. **Contracts only import pydantic and stdlib — nothing else**
 8. **EventBus is how services notify listeners without coupling**
 
@@ -454,27 +470,31 @@ async def create_user(username: str, service = Depends(...)):
 ## Debugging Checklist
 
 **Service not getting called?**
-- Is it wired in container.py?
+- Is it wired in `main.py` (or, for a route, does `get_service()` build it correctly)?
 - Is the action name matching? (case sensitive)
 
 **Data shape wrong?**
 - Check the contract definition (contracts/*.py)
 - Use Pydantic validation: `Model.model_validate(data)` to catch errors early
 
-**DI injection not working?**
-- Is @inject decorator on the function?
-- Is container.wire() called in main.py?
-- Check the provider name in Depends(Provide[...])
+**Service missing from a view's `props`?**
+- Is it in the dict returned by `router.set_props_factory(...)` in `main.py`?
+- Check the key name matches what the view reads (`props["my_service"]`)
+
+**Service missing from a FastAPI route?**
+- Is the endpoint parameter typed `= Depends(get_service)`?
+- Does `get_service()` actually return an instance (not `None`)?
 
 **View not rendering?**
 - Is the view function signature `def view(page, props):`?
-- Is the view module in lib/views/?
+- Is the view module in `src/flexkit/views/` (or your own package, if you passed
+  `views_packages=[...]` to `FletRouter`)?
 - Does the filename match the URL? (/login → views/login.py)
 
 **Test failing?**
-- Don't use the container in tests — wire manually
-- Use Mock() from unittest.mock for repositories
-- Check ActionRequest.action name matches service logic
+- Wire manually — don't rely on `main.py`'s wiring or FastAPI's `Depends` in a unit test
+- Use `Mock()` from `unittest.mock` for repositories
+- Check `ActionRequest.action` name matches service logic
 
 ---
 
@@ -482,5 +502,5 @@ async def create_user(username: str, service = Depends(...)):
 
 1. **[Read ARCHITECTURE.md](../core/ARCHITECTURE.md)** — System overview and architecture decisions
 2. **[Read ADDING_STUFF.md](ADDING_STUFF.md)** — Step-by-step recipes for common tasks
-3. **[Read TESTING.md](../reference/TESTING.md)** — How to test, common failures, 5 quick fixes
+3. **[Read TESTING.md](../reference/TESTING.md)** — How to test, common failures, quick fixes
 4. **[Read CONVENTIONS.md](../core/CONVENTIONS.md)** — Naming, structure, and full action reference

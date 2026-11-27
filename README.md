@@ -1,6 +1,10 @@
 # FlexTemplates 2.0
 
+[![Tests](https://github.com/rodwlz/flex-templates/actions/workflows/test.yml/badge.svg)](https://github.com/rodwlz/flex-templates/actions/workflows/test.yml)
+
 A LEGO-style Python framework combining **Flet** (UI), **FastAPI** (REST + WebSocket), and **SQLAlchemy** (ORM) in a single process. Every layer communicates through three Pydantic contracts — `ActionRequest`, `ActionResult`, `Event` — so any component is swappable without touching the rest.
+
+The framework itself is the `flexkit` package (`src/flexkit/`); this repo also ships a runnable demo app (`main.py`, `run.py`) that consumes it, so you can boot something working before you build your own.
 
 **Use it as a starting point** for desktop apps, browser-served apps, real-time multiplayer games, dashboards, or any project that needs auth, a database, and a UI out of the box.
 
@@ -9,10 +13,30 @@ A LEGO-style Python framework combining **Flet** (UI), **FastAPI** (REST + WebSo
 ## Quick Start
 
 ```bash
-pip install -e .
-python main.py        # desktop window + API on localhost:8080
-pytest tests/ -q      # 631 tests, ~80% coverage
+pip install -e .              # base install (SQLite + console email — no extras)
+python run.py                 # desktop window + API on localhost:8080
+pytest tests/ -q               # run the test suite
 ```
+
+First launch routes to `/setup` and runs the setup wizard; every launch after that goes to `/`.
+Run `python scripts/seed_dev.py` once to get a sample admin user (`admin` / `admin123`) and six
+sample products to explore. Always run `run.py`, not `main.py` directly — `main.py` has no
+setup-check logic.
+
+### Extras
+
+The base install only needs SQLite and the console email sender. Enable optional backends as needed:
+
+| Extra | Adds | Install |
+|---|---|---|
+| `redis` | `RedisAdapter` cache backend | `pip install -e ".[redis]"` |
+| `files` | `FileAdapter` (pandas-backed CSV/Excel import-export) | `pip install -e ".[files]"` |
+| `scheduler` | `TaskScheduler` (APScheduler-backed background jobs) | `pip install -e ".[scheduler]"` |
+| `all` | all three of the above | `pip install -e ".[all]"` |
+| `dev` | pytest, ruff, fakeredis, build — everything needed to run this repo's own test suite | `pip install -e ".[dev,all]"` |
+
+Importing a module that needs an extra you didn't install raises an `ImportError` naming the
+missing extra — nothing crashes silently at package-import time.
 
 ---
 
@@ -20,48 +44,48 @@ pytest tests/ -q      # 631 tests, ~80% coverage
 
 | Feature | Location |
 |---|---|
-| Flet UI (desktop or web browser) | `lib/views/`, `lib/ui/` |
-| FastAPI REST backend (auto-discovered routes) | `lib/api/routes/` |
-| WebSocket rooms with JWT auth | `lib/api/routes/ws.py`, `lib/api/websocket/` |
-| SQLAlchemy ORM + Alembic migrations | `lib/database/`, `lib/models/` |
-| User & role management | `lib/services/user_service.py` |
-| JWT auth (login, protected routes, WS handshake) | `lib/auth/` |
-| Encrypted secrets vault (two-key design) | `lib/security/` |
-| Email (console or SMTP, swappable) | `lib/services/email_service.py` |
-| Unit of Work (preview → confirm flows) | `lib/database/uow.py` |
-| EventBus (pub/sub, in-process) | `lib/core/events.py` |
-| HTTP backend adapter (Flet → FastAPI) | `lib/adapters/http_backend_adapter.py` |
-| AppConfig (env vars + `.secrets/.env`) | `lib/config/settings.py` |
+| Flet UI (desktop or web browser) | `src/flexkit/views/`, `src/flexkit/ui/` |
+| FastAPI REST backend (auto-discovered routes) | `src/flexkit/api/routes/` |
+| WebSocket rooms with JWT auth | `src/flexkit/api/routes/ws.py`, `src/flexkit/api/websocket/` |
+| SQLAlchemy ORM + Alembic migrations | `src/flexkit/database/`, `src/flexkit/models/` |
+| User & role management | `src/flexkit/services/user_service.py` |
+| JWT auth (login, protected routes, WS handshake) | `src/flexkit/auth/` |
+| Encrypted secrets vault (two-key design) | `src/flexkit/security/` |
+| Email (console or SMTP, swappable) | `src/flexkit/services/email_service.py` |
+| Unit of Work (preview → confirm flows) | `src/flexkit/database/uow.py` |
+| EventBus (pub/sub, in-process) | `src/flexkit/core/events.py` |
+| HTTP backend adapter (Flet → FastAPI) | `src/flexkit/adapters/http_backend_adapter.py` |
+| AppConfig (env vars + `.secrets/.env`) | `src/flexkit/config/settings.py` |
 
 ---
 
 ## Architecture
 
 ```
-main.py              ← only file that names concrete classes; wires everything
+main.py                    ← only file that names concrete classes; wires everything
   │
-  ├── lib/views/     ← Flet pages; receive services via props dict
-  ├── lib/api/       ← FastAPI routes (REST) + WebSocket endpoint
+  ├── src/flexkit/views/   ← Flet pages; receive services via props dict
+  ├── src/flexkit/api/     ← FastAPI routes (REST) + WebSocket endpoint
   │
-  ├── lib/services/  ← business logic (SimpleService / StagingService)
-  ├── lib/repositories/ ← CRUD on ORM models
-  ├── lib/models/    ← SQLAlchemy tables
-  ├── lib/database/  ← SessionFactory, ConnectionRegistry, UnitOfWork
+  ├── src/flexkit/services/     ← business logic (SimpleService / StagingService)
+  ├── src/flexkit/repositories/ ← CRUD on ORM models
+  ├── src/flexkit/models/       ← SQLAlchemy tables
+  ├── src/flexkit/database/     ← SessionFactory, ConnectionRegistry, UnitOfWork
   │
-  ├── lib/auth/      ← JWT encode/decode, login route
-  ├── lib/security/  ← Vault (Fernet-encrypted secrets)
-  ├── lib/config/    ← AppConfig (pydantic-settings)
-  └── lib/core/      ← IService, SimpleService, StagingService, EventBus
+  ├── src/flexkit/auth/     ← JWT encode/decode, login route
+  ├── src/flexkit/security/ ← Vault (Fernet-encrypted secrets)
+  ├── src/flexkit/config/   ← AppConfig (pydantic-settings)
+  └── src/flexkit/core/     ← IService, SimpleService, StagingService, EventBus
 ```
 
-**One rule:** `main.py` is the only file allowed to name concrete implementations. Everything else depends on interfaces.
+**One rule:** `main.py` is the only file allowed to name concrete implementations. Everything else depends on interfaces. There is no DI container class — `main.py` constructs services directly and hands them to the router via a `props` dict (Flet views) or FastAPI `Depends` (API routes).
 
 ---
 
 ## Three Contracts (The LEGO Plugs)
 
 ```python
-# lib/contracts/base.py
+# src/flexkit/contracts/base.py
 
 ActionRequest(action="create_user", data={"username": "alice", "email": "..."})
 ActionResult(success=True, data={"id": "abc", "username": "alice"})
@@ -91,7 +115,7 @@ See `docs/reference/DECISION_TREES.md` for the full decision logic.
 Any route module that defines `ws_router` gets auto-mounted at `/ws`:
 
 ```python
-# lib/api/routes/my_game.py
+# src/flexkit/api/routes/my_game.py
 ws_router = APIRouter()
 
 @ws_router.websocket("/{room_id}")
@@ -131,12 +155,12 @@ Friends connect to `http://your-server:8550`. The FastAPI backend runs separatel
 | File | Read when |
 |---|---|
 | `main.py` | Understanding startup / changing DI wiring |
-| `lib/contracts/base.py` | Writing any new service or route |
-| `lib/core/interfaces.py` | Implementing a new service or repository |
-| `lib/services/user_service.py` | Reference: immediate + staged operations |
-| `lib/repositories/user_repository.py` | Reference: CRUD + relationship loading |
-| `lib/api/routes/users.py` | Reference: all three endpoint types |
-| `lib/api/websocket/manager.py` | Reference: WebSocket room management |
+| `src/flexkit/contracts/base.py` | Writing any new service or route |
+| `src/flexkit/core/interfaces.py` | Implementing a new service or repository |
+| `src/flexkit/services/user_service.py` | Reference: immediate + staged operations |
+| `src/flexkit/repositories/user_repository.py` | Reference: CRUD + relationship loading |
+| `src/flexkit/api/routes/users.py` | Reference: all three endpoint types |
+| `src/flexkit/api/websocket/manager.py` | Reference: WebSocket room management |
 | `tests/conftest.py` | Test fixtures — in-memory SQLite, HTTP adapters |
 
 ---
@@ -144,10 +168,10 @@ Friends connect to `http://your-server:8550`. The FastAPI backend runs separatel
 ## Adding a New Feature
 
 ### REST endpoint (30 seconds)
-Drop a file in `lib/api/routes/` — it's auto-discovered. No registration needed.
+Drop a file in `src/flexkit/api/routes/` — it's auto-discovered. No registration needed.
 
 ```python
-# lib/api/routes/products.py
+# src/flexkit/api/routes/products.py
 router = APIRouter(prefix="/products", tags=["products"])
 
 @router.get("/{id}")
@@ -156,10 +180,10 @@ def get_product(id: uuid.UUID):
 ```
 
 ### Flet view (30 seconds)
-Drop a file in `lib/views/` — navigating to `/products` routes there automatically.
+Drop a file in `src/flexkit/views/` — navigating to `/products` routes there automatically.
 
 ```python
-# lib/views/products.py
+# src/flexkit/views/products.py
 def view(page: ft.Page, props: dict):
     service = props["product_service"]  # injected by router
     ...
@@ -167,10 +191,10 @@ def view(page: ft.Page, props: dict):
 ```
 
 ### WebSocket endpoint
-Drop a file in `lib/api/routes/` with a `ws_router`:
+Drop a file in `src/flexkit/api/routes/` with a `ws_router`:
 
 ```python
-# lib/api/routes/game_ws.py
+# src/flexkit/api/routes/game_ws.py
 ws_router = APIRouter()
 
 @ws_router.websocket("/{room_id}")
@@ -180,6 +204,17 @@ async def game_ws(room_id: str, ws: WebSocket, token: str = Query(...)):
 
 ### New entity (model → repo → service → route)
 See `docs/examples/API_PATTERN_TEMPLATE.md` for the full step-by-step.
+
+### Discovering routes/views from your own package
+
+Both `mount_routes()` and `FletRouter` accept a `packages` list, later entries winning on a
+same-named module collision. The demo app in this repo only ever passes `flexkit`'s own packages
+(`main.py`), but a consuming app can add its own:
+
+```python
+mount_routes(api_app, config, packages=["flexkit.api.routes", "myapp.api.routes"])
+FletRouter(nav_service, views_packages=["flexkit.views", "myapp.views"])
+```
 
 ---
 
@@ -219,11 +254,11 @@ VAULT_CONFIRM_KEY=...
 ## Testing
 
 ```bash
-pytest tests/ -q                          # 631 tests
-pytest tests/test_websocket.py -v         # WebSocket tests
-pytest tests/test_api_routes.py -v        # API route tests
-pytest tests/test_http_adapters.py -v     # HTTP adapter tests
-pytest --cov=lib --cov-report=term-missing  # with coverage
+pytest tests/ -q                              # full suite
+pytest tests/test_websocket.py -v             # WebSocket tests
+pytest tests/test_api_routes.py -v            # API route tests
+pytest tests/test_http_adapters.py -v         # HTTP adapter tests
+pytest --cov=flexkit --cov-report=term-missing  # with coverage
 ```
 
 Tests use in-memory SQLite — no external database needed. WebSocket tests use FastAPI's `TestClient` — no server needed.
@@ -248,8 +283,8 @@ Tests use in-memory SQLite — no external database needed. WebSocket tests use 
 1. **LEGO architecture** — each component has one job and clean interfaces; swap parts without touching the rest
 2. **`main.py` is the only wiring file** — all concrete class names live there; everything else depends on interfaces
 3. **Contracts, not direct calls** — services speak `ActionRequest`/`ActionResult`; WebSocket messages use `{"type": "...", "payload": {...}}`
-4. **Auto-discovery** — drop a file in `lib/api/routes/` or `lib/views/` and it appears; no registration
-5. **Testability first** — in-memory SQLite, no mocking required; all 631 tests run without external dependencies
+4. **Auto-discovery** — drop a file in `src/flexkit/api/routes/` or `src/flexkit/views/` and it appears; no registration
+5. **Testability first** — in-memory SQLite, no mocking required; the whole suite runs without external dependencies
 6. **Secrets stay in `.secrets/.env`** — never the project root; `AppConfig` reads from there automatically
 
 ---

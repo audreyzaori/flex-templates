@@ -12,7 +12,9 @@ agent_priority: low
 
 **Time: ~1 hour to go from zero to understanding**
 
-This guide walks you through running the app, understanding the architecture, and making your first changes.
+This guide walks you through running the demo app in this repo, understanding the architecture,
+and making your first change. It assumes you're working directly in this repo (not consuming
+`flexkit` as an installed dependency in your own project).
 
 ---
 
@@ -21,12 +23,16 @@ This guide walks you through running the app, understanding the architecture, an
 ### Clone & install
 ```bash
 cd flex-templates
-pip install -e .
+pip install -e ".[dev,all]"
 ```
+
+`dev` brings in pytest/ruff/fakeredis; `all` brings in the redis/pandas/apscheduler-backed
+adapters the demo app touches. A bare `pip install -e .` also works — you just won't be able to
+run the full test suite or exercise those adapters.
 
 ### Verify the install
 ```bash
-python -c "from lib.services.user_service import UserService; print('✓ Ready to go')"
+python -c "from flexkit.services.user_service import UserService; print('Ready to go')"
 ```
 
 ---
@@ -80,7 +86,7 @@ Log in with `admin / admin123` to see auth-gated features like the product edit 
 ### Trace a button click
 
 ```
-lib/views/users.py:
+src/flexkit/views/users.py:
   on_click(e):
     # Step 1: Build the request
     request = ActionRequest(
@@ -93,7 +99,7 @@ lib/views/users.py:
     if result.success:
         page.update()  # refresh UI
 
-lib/services/user_service.py:
+src/flexkit/services/user_service.py:
   execute(request):  # receives ActionRequest
     if request.action == "create_user":
         # Step 4: Call repository
@@ -105,7 +111,7 @@ lib/services/user_service.py:
             data={"id": user.id, "username": user.username}
         )
 
-lib/repositories/user_repository.py:
+src/flexkit/repositories/user_repository.py:
   create(data):
     # Step 6: Database work
     user = User(username=data["username"], email=data["email"])
@@ -115,13 +121,13 @@ lib/repositories/user_repository.py:
     return user
 ```
 
-**Key insight:** Each layer only talks to the next. Views don't import repositories. Services don't import ORM models directly (they get them from repos). Everything is injected.
+**Key insight:** Each layer only talks to the next. Views don't import repositories. Services don't import ORM models directly (they get them from repos). Everything is injected — there is no DI container class; `main.py` constructs services directly and hands them to views via a `props` dict, and to FastAPI routes via `Depends`.
 
 ---
 
 ## Step 4: Use the Wrapper Methods (5 minutes)
 
-We just added convenience wrappers to make things easier. Compare:
+Most services expose convenience wrappers on top of the raw `execute(ActionRequest)` dispatch. Compare:
 
 ### Old way (still works):
 ```python
@@ -169,21 +175,13 @@ success = role_service.delete_role(role_id)
 pytest tests/ -v --co
 ```
 
-Shows all 142 tests.
-
 ### Run all tests
 ```bash
-pytest tests/ -v
+pytest tests/ -q
 ```
 
-All pass. You'll see:
-```
-test_user_service.py::test_create_user PASSED
-test_user_service.py::test_get_user PASSED
-test_api.py::test_post_create_user PASSED
-...
-142 passed in 3.45s
-```
+All pass — this repo's own CI (`.github/workflows/test.yml`) runs the same command across
+Python 3.10–3.13 on both Ubuntu and Windows.
 
 ### Run one test
 ```bash
@@ -192,10 +190,8 @@ pytest tests/test_services.py::TestUserService::test_create_user -v
 
 ### Run with coverage
 ```bash
-pytest tests/ --cov=lib --cov-report=term-missing
+pytest tests/ --cov=flexkit --cov-report=term-missing
 ```
-
-Shows ~77% coverage. Good sign — not testing infrastructure, only logic.
 
 ---
 
@@ -205,7 +201,7 @@ Shows ~77% coverage. Good sign — not testing infrastructure, only logic.
 
 1. **Open the UserService**
 ```bash
-# lib/services/user_service.py
+# src/flexkit/services/user_service.py
 ```
 
 2. **Add the wrapper method** (before the closing `class` bracket)
@@ -221,8 +217,8 @@ def get_user_by_email(self, email: str) -> dict | None:
 
 3. **Test it** (in Python REPL or a test file)
 ```python
-from lib.database.session import SessionFactory
-from lib.services.user_service import UserService
+from flexkit.database.session import SessionFactory
+from flexkit.services.user_service import UserService
 
 factory = SessionFactory("sqlite:///dev.db")
 service = UserService(factory)
@@ -233,7 +229,7 @@ print(user)  # {"id": "...", "username": "...", "email": "alice@example.com"}
 
 4. **Use it in a view**
 ```python
-# lib/views/users.py (find where you check email)
+# src/flexkit/views/users.py (find where you check email)
 user = user_service.get_user_by_email(email_input.value)
 if user:
     show_snackbar(f"Found {user['username']}")
@@ -245,7 +241,7 @@ else:
 
 ## Step 7: Understand the Key Files (10 minutes)
 
-### 1. Contracts (lib/contracts/base.py)
+### 1. Contracts (src/flexkit/contracts/base.py)
 ```python
 # This is how everything talks
 class ActionRequest(BaseModel):
@@ -260,24 +256,25 @@ class ActionResult(BaseModel):
 
 **Why:** Both Flet and FastAPI use the same contracts. Same business logic, different UI.
 
-### 2. Container (lib/container.py)
+### 2. main.py (repo root)
 ```python
-# This is where EVERYTHING gets wired
-class Container(containers.DeclarativeContainer):
-    config = providers.Singleton(AppConfig)
-    user_repo = providers.Factory(UserRepository, ...)
-    user_service = providers.Factory(UserService, user_repo=user_repo, ...)
+# This is where EVERYTHING gets wired — the only file allowed to name concrete classes
+factory = SessionFactory(...)
+user_repo = UserRepository(factory)
+user_service = UserService(factory)
+...
+props = {"user_service": user_service, ...}  # handed to Flet views
 ```
 
-**Why:** Only one place to change. Want to swap UserRepository for a different one? Change one line here.
+**Why:** Only one place to change. Want to swap `UserRepository` for a different one? Change it here — nothing downstream cares.
 
-### 3. Services (lib/services/)
+### 3. Services (src/flexkit/services/)
 ```python
 # Business logic lives here
 class UserService(SimpleService):
     def __init__(self, factory: SessionFactory):
         self._factory = factory
-    
+
     def create(self, data: dict) -> dict:
         # Your business logic
         repo = UserRepository(self._factory)
@@ -287,12 +284,12 @@ class UserService(SimpleService):
 
 **Why:** Easy to test — just mock the factory, call the service.
 
-### 4. Repositories (lib/repositories/)
+### 4. Repositories (src/flexkit/repositories/)
 ```python
 # Data access lives here
 class UserRepository(AbstractRepository):
     model = User
-    
+
     def create(self, data: dict) -> User:
         # Your ORM logic
         user = User(**data)
@@ -318,12 +315,12 @@ user = user_service.get_user_by_email("alice@example.com")
 
 1. **Does the method exist?**
 ```bash
-grep -n "def get_user_by_email" lib/services/user_service.py
+grep -n "def get_user_by_email" src/flexkit/services/user_service.py
 ```
 
-2. **Is it wired in the container?**
+2. **Is it wired where you're calling it from?**
 ```bash
-grep -n "user_service" lib/container.py
+grep -n "user_service" main.py
 ```
 
 3. **What's actually being called?**
@@ -349,8 +346,8 @@ def get_user_by_email(self, email: str):
 5. **Check the repository**
 ```bash
 # Did list() actually return users?
-from lib.repositories.user_repository import UserRepository
-from lib.database.session import SessionFactory
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.database.session import SessionFactory
 
 factory = SessionFactory("sqlite:///dev.db")
 repo = UserRepository(factory)
@@ -366,11 +363,11 @@ for u in all_users:
 
 In this order:
 
-1. **[lib/contracts/base.py](../lib/contracts/base.py)** — The contracts (ActionRequest, ActionResult)
-2. **[lib/services/user_service.py](../lib/services/user_service.py)** — A complete service example
-3. **[lib/repositories/user_repository.py](../lib/repositories/user_repository.py)** — A repository example
-4. **[lib/api/routes/users.py](../lib/api/routes/users.py)** — API endpoints using the service
-5. **[lib/views/home.py](../lib/views/home.py)** — A Flet view using the service
+1. **[src/flexkit/contracts/base.py](../../src/flexkit/contracts/base.py)** — The contracts (ActionRequest, ActionResult)
+2. **[src/flexkit/services/user_service.py](../../src/flexkit/services/user_service.py)** — A complete service example
+3. **[src/flexkit/repositories/user_repository.py](../../src/flexkit/repositories/user_repository.py)** — A repository example
+4. **[src/flexkit/api/routes/users.py](../../src/flexkit/api/routes/users.py)** — API endpoints using the service
+5. **[src/flexkit/views/home.py](../../src/flexkit/views/home.py)** — A Flet view using the service
 
 Each is ~100 lines. See how they talk to each other.
 
@@ -395,10 +392,10 @@ Test the new endpoint with httpx.AsyncClient.
 ## Common Questions at This Point
 
 **Q: Where does `user_service` come from in the view?**
-A: It's in `props`. The router injects it. See [lib/ui/router.py](../lib/ui/router.py).
+A: It's in `props`. The router injects it. See [src/flexkit/ui/router.py](../../src/flexkit/ui/router.py).
 
 **Q: What if I want to add a field to User?**
-A: 1) Edit `lib/models/user.py` 2) Run `alembic revision --autogenerate -m "add field"` 3) Run `alembic upgrade head`
+A: 1) Edit `src/flexkit/models/user.py` 2) Run `alembic revision --autogenerate -m "add field"` 3) Run `alembic upgrade head`
 
 **Q: Can I use this for web apps (Flask, Django)?**
 A: Yes! The services and repositories work anywhere. The contracts are framework-agnostic.
@@ -407,7 +404,12 @@ A: Yes! The services and repositories work anywhere. The contracts are framework
 A: For dev: yes (SQLite). For prod: switch to PostgreSQL (change one connection string).
 
 **Q: How do I deploy this?**
-A: Flet: package with `flet build` → exe/dmg. FastAPI: docker + gunicorn. See [docs/DEPLOYMENT.md](ONBOARDING_DEPLOYMENT.md).
+A: Flet: package with `flet build` → exe/dmg. FastAPI: docker + gunicorn. See [ONBOARDING_DEPLOYMENT.md](ONBOARDING_DEPLOYMENT.md).
+
+**Q: How do I use flexkit in my own project instead of forking this repo?**
+A: `pip install flex-templates` (with whichever extras you need), then pass your own package(s)
+to `mount_routes(..., packages=[...])` and `FletRouter(..., views_packages=[...])` alongside or
+instead of `flexkit`'s own. This repo's `main.py` is the reference for how to wire that up.
 
 ---
 
@@ -422,6 +424,6 @@ You now understand:
 - ✅ How to debug (traces, print statements, repo checks)
 - ✅ Where to find examples (the code itself)
 
-**Next:** Read [docs/API_PATTERN_TEMPLATE.md](../examples/API_PATTERN_TEMPLATE.md) to learn how to add a whole new entity from scratch.
+**Next:** Read [docs/examples/API_PATTERN_TEMPLATE.md](../examples/API_PATTERN_TEMPLATE.md) to learn how to add a whole new entity from scratch.
 
-**Questions?** Check [docs/QUICKSTART.md](QUICKSTART.md) — it's a cheat sheet.
+**Questions?** Check [QUICKSTART.md](QUICKSTART.md) — it's a cheat sheet.
