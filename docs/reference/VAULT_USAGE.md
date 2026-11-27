@@ -16,8 +16,8 @@ The vault is an encrypted secrets manager built into the framework. Use it to st
 **Retrieve a secret from any service:**
 
 ```python
-from lib.contracts.base import ActionRequest
-from lib.security import vault_service
+from flexkit.contracts.base import ActionRequest
+from flexkit.security import vault_service
 
 result = vault_service.execute(
     ActionRequest(action="get", data={"key": "db_password"})
@@ -33,7 +33,7 @@ else:
 **Simple example: Print POSTGRES_USER from vault**
 
 ```python
-from lib.contracts.base import ActionRequest
+from flexkit.contracts.base import ActionRequest
 
 # Assuming you have vault_service (passed via props or injected)
 result = vault_service.execute(
@@ -53,10 +53,10 @@ else:
 **Test it in a view:**
 
 ```python
-# lib/views/test_vault.py
+# src/flexkit/views/vault_test.py
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
-from lib.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
 
 class TestVaultView(BaseView):
     title = "Test Vault"
@@ -224,9 +224,9 @@ Use this to check if the vault is ready before operations.
 ### Database Connection Service
 
 ```python
-# lib/services/database_service.py
-from lib.contracts.base import ActionRequest, ActionResult
-from lib.core.interfaces import IService
+# src/flexkit/services/database_service.py
+from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.core.interfaces import IService
 
 class DatabaseService(IService):
     def __init__(self, vault_service, db_type="postgres"):
@@ -287,9 +287,9 @@ class DatabaseService(IService):
 ### API Client Service
 
 ```python
-# lib/services/slack_service.py
-from lib.contracts.base import ActionRequest, ActionResult
-from lib.core.interfaces import IService
+# src/flexkit/services/slack_service.py
+from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.core.interfaces import IService
 import requests
 
 class SlackService(IService):
@@ -323,9 +323,9 @@ class SlackService(IService):
 ### In a View (React to User Input)
 
 ```python
-# lib/views/my_view.py
-from lib.ui.layouts.base_view import BaseView
-from lib.contracts.base import ActionRequest
+# src/flexkit/views/my_view.py
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
 
 class MyView(BaseView):
     def __init__(self, page, props):

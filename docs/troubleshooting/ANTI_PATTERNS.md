@@ -36,7 +36,7 @@ Importing a service class directly inside another service, burning the dependenc
 
 ```python
 # WRONG — hardcoded import
-from lib.services.user_service import UserService
+from flexkit.services.user_service import UserService
 
 class RoleService(SimpleService):
     def assign_role_to_user(self, data: dict) -> dict:
@@ -111,7 +111,7 @@ A service creates or imports another service directly, instead of using the inje
 
 ```python
 # WRONG — service creates another service internally
-from lib.services.role_service import RoleService
+from flexkit.services.role_service import RoleService
 
 class UserService(SimpleService):
     def __init__(self, factory: SessionFactory):
@@ -205,8 +205,8 @@ A service talks directly to the ORM, skipping the repository layer:
 ```python
 # WRONG — service touches ORM directly
 from sqlalchemy import select
-from lib.database.session import SessionFactory
-from lib.models.user import User
+from flexkit.database.session import SessionFactory
+from flexkit.models.user import User
 
 class UserService(SimpleService):
     def __init__(self, factory: SessionFactory):
@@ -455,8 +455,8 @@ class UserService(SimpleService):
         """Find admins who haven't logged in for 30 days."""
         with self._factory.session() as s:
             from datetime import datetime, timedelta
-            from lib.models.user import User
-            from lib.models.role import Role
+            from flexkit.models.user import User
+            from flexkit.models.role import Role
             
             threshold = datetime.utcnow() - timedelta(days=30)
             users = s.query(User)\
@@ -472,7 +472,7 @@ class UserService(SimpleService):
     def get_user_summary(self, data: dict) -> dict:
         """Get user and role count."""
         with self._factory.session() as s:
-            from lib.models.user import User
+            from flexkit.models.user import User
             
             user = s.get(User, data["id"])
             if not user:
@@ -866,7 +866,7 @@ class UserRepository(AbstractRepository[User]):
     def list_by_role(self, role_name: str) -> list[User]:
         """List all users with a specific role."""
         with self._factory.session() as s:
-            from lib.models.role import Role
+            from flexkit.models.role import Role
             return s.query(self.model)\
                 .join(Role, self.model.roles)\
                 .filter(Role.name == role_name)\
@@ -946,8 +946,8 @@ A view imports a service and creates an instance, instead of receiving it via pr
 
 ```python
 # WRONG — view imports service directly
-from lib.services.user_service import UserService
-from lib.database.session import ConnectionRegistry
+from flexkit.services.user_service import UserService
+from flexkit.database.session import ConnectionRegistry
 import flet as ft
 
 class UserListView(BaseView):
@@ -984,7 +984,7 @@ Services come via the `props` dict:
 ```python
 # CORRECT — service injected via props
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
+from flexkit.ui.layouts.base_view import BaseView
 
 class UserListView(BaseView):
     title = "Users"
@@ -1013,7 +1013,7 @@ def main():
     factory = ConnectionRegistry.get()
     user_service = UserService(factory)
     
-    router = FletRouter(nav_service, views_package="lib.views")
+    router = FletRouter(nav_service, views_package="flexkit.views")
     router.set_props_factory(lambda: {
         "user_service": user_service,
         "role_service": role_service,
@@ -1027,8 +1027,8 @@ def main():
 
 ```python
 # OK — registries are read-only lookups
-from lib.database.session import ConnectionRegistry
-from lib.services.cache_registry import CacheRegistry
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.cache_registry import CacheRegistry
 
 class SettingsView(BaseView):
     def build_content(self):
@@ -1107,8 +1107,8 @@ Use a service injected via props; it handles HTTP, errors, and retries:
 ```python
 # CORRECT — service handles HTTP
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
-from lib.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
 
 class LoginView(BaseView):
     title = "Login"
@@ -1149,7 +1149,7 @@ Service handles HTTP and errors:
 
 ```python
 import httpx
-from lib.core.interfaces import SimpleService
+from flexkit.core.interfaces import SimpleService
 
 class LoginService(SimpleService):
     def __init__(self, api_url: str = "http://localhost:8000"):
@@ -1172,7 +1172,7 @@ For async operations, use threading to avoid blocking:
 ```python
 # If the service is truly asynchronous, wrap it
 import threading
-from lib.core.interfaces import SimpleService
+from flexkit.core.interfaces import SimpleService
 
 class AsyncLoginView(BaseView):
     title = "Login"
@@ -1276,8 +1276,8 @@ Wrap handlers in try/except and show error messages:
 ```python
 # CORRECT — error handling with user feedback
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
-from lib.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
 
 class OrderView(BaseView):
     title = "Orders"
@@ -1424,8 +1424,8 @@ Use services; they handle async internally if needed. The view stays synchronous
 ```python
 # CORRECT — service handles async/sync complexity
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
-from lib.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
 import threading
 
 class DataView(BaseView):
@@ -1468,7 +1468,7 @@ Service handles async internally:
 
 ```python
 import httpx
-from lib.core.interfaces import SimpleService
+from flexkit.core.interfaces import SimpleService
 
 class DataService(SimpleService):
     def __init__(self, api_url: str = "http://localhost:8000"):
@@ -1505,9 +1505,9 @@ One service imports and instantiates another service directly, instead of receiv
 
 ```python
 # WRONG — service imports service
-from lib.services.user_service import UserService
-from lib.services.email_service import EmailService
-from lib.core.interfaces import SimpleService
+from flexkit.services.user_service import UserService
+from flexkit.services.email_service import EmailService
+from flexkit.core.interfaces import SimpleService
 
 class OnboardingService(SimpleService):
     def __init__(self, factory):
@@ -1537,8 +1537,8 @@ Inject the dependencies explicitly:
 
 ```python
 # CORRECT — all dependencies injected
-from lib.core.interfaces import SimpleService
-from lib.contracts.base import ActionRequest
+from flexkit.core.interfaces import SimpleService
+from flexkit.contracts.base import ActionRequest
 
 class OnboardingService(SimpleService):
     def __init__(self, factory, user_service: UserService, email_service: EmailService):
@@ -1624,8 +1624,8 @@ Different parts of the code create different service instances or factories:
 
 ```python
 # WRONG — multiple service instances
-from lib.database.session import SessionFactory
-from lib.services.user_service import UserService
+from flexkit.database.session import SessionFactory
+from flexkit.services.user_service import UserService
 
 # In main.py
 def main():
@@ -1634,16 +1634,16 @@ def main():
     # ... pass to router
 
 # In a routes file
-from lib.database.session import SessionFactory
-from lib.services.user_service import UserService
+from flexkit.database.session import SessionFactory
+from flexkit.services.user_service import UserService
 
 def get_user_service():
     factory = SessionFactory()  # Creates a DIFFERENT factory
     return UserService(factory)  # Different instance
 
 # In a view
-from lib.services.user_service import UserService
-from lib.database.session import SessionFactory
+from flexkit.services.user_service import UserService
+from flexkit.database.session import SessionFactory
 
 user_service2 = UserService(SessionFactory())  # Yet another instance
 ```
@@ -1671,7 +1671,7 @@ def main():
     email_service = EmailService()
     
     # Pass to router
-    router = FletRouter(nav_service, views_package="lib.views")
+    router = FletRouter(nav_service, views_package="flexkit.views")
     router.set_props_factory(lambda: {
         "factory": factory,
         "user_service": user_service,
@@ -1766,8 +1766,8 @@ Production code includes branches for testing, or imports test fixtures:
 
 ```python
 # WRONG — test mocks in production
-from lib.core.interfaces import SimpleService
-from lib.database.session import SessionFactory
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
 
 class UserService(SimpleService):
     def __init__(self, factory: SessionFactory, use_test_mode: bool = False):
@@ -1785,7 +1785,7 @@ class UserService(SimpleService):
 
 # Or worse: importing test helpers
 try:
-    from lib.tests.fixtures import mock_factory  # Test code in imports
+    from flexkit.tests.fixtures import mock_factory  # Test code in imports
 except ImportError:
     mock_factory = None
 
@@ -1808,8 +1808,8 @@ Keep test code completely separate; never branch on test mode:
 
 ```python
 # CORRECT — clean separation
-from lib.core.interfaces import SimpleService
-from lib.database.session import SessionFactory
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
 
 class UserService(SimpleService):
     def __init__(self, factory: SessionFactory):
@@ -1828,8 +1828,8 @@ Test code is completely separate:
 # In tests/services/test_user_service.py
 import pytest
 from unittest.mock import patch
-from lib.services.user_service import UserService
-from lib.contracts.base import ActionRequest
+from flexkit.services.user_service import UserService
+from flexkit.contracts.base import ActionRequest
 
 class MockUserRepository:
     """Test double — not in production."""
@@ -1847,7 +1847,7 @@ def test_user_service_create():
     service = UserService(MockFactory())
     
     # Use unittest.mock.patch() — properly rebinds the module namespace
-    with patch("lib.services.user_service.UserRepository", MockUserRepository):
+    with patch("flexkit.services.user_service.UserRepository", MockUserRepository):
         result = service.execute(ActionRequest(
             action="create",
             data={"username": "alice"}
@@ -1861,15 +1861,15 @@ Or better yet, use a test factory that creates real services with a test databas
 ```python
 # In tests/conftest.py
 import pytest
-from lib.database.session import SessionFactory
-from lib.services.user_service import UserService
+from flexkit.database.session import SessionFactory
+from flexkit.services.user_service import UserService
 
 @pytest.fixture
 def test_db_factory():
     """Create a real in-memory database for testing."""
     factory = SessionFactory(url="sqlite:///:memory:")
     # Create all tables
-    from lib.models.base import DeclarativeBase
+    from flexkit.models.base import DeclarativeBase
     with factory.session() as s:
         DeclarativeBase.metadata.create_all(s.connection())
     return factory

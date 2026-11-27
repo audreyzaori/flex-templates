@@ -18,21 +18,21 @@ each one does, how to configure it, and how to extend it.
 ## How routes are protected
 
 Every `/v1/` route passes through one of two sub-routers built by `make_v1_router(config)` in
-`lib/api/v1.py`:
+`src/flexkit/api/v1.py`:
 
 | Sub-router | Who uses it | Enforces |
 |---|---|---|
-| `public` | `lib/api/routes/auth.py` only | Login rate limit |
+| `public` | `src/flexkit/api/routes/auth.py` only | Login rate limit |
 | `protected` | Every other route module | General rate limit + Bearer JWT |
 
-**The default is protected.** A new file dropped in `lib/api/routes/` is automatically in the
+**The default is protected.** A new file dropped in `src/flexkit/api/routes/` is automatically in the
 `protected` sub-router — no `Depends(get_current_user)` required. The only way to opt out is
 to add `_PUBLIC_ROUTER = True` at the top of the module.
 
 ### Making a route public
 
 ```python
-# lib/api/routes/webhooks.py
+# src/flexkit/api/routes/webhooks.py
 
 _PUBLIC_ROUTER = True          # ← this one line moves the whole module to the public router
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -122,7 +122,7 @@ the preflight. Specify explicit origins instead.
 
 ## Rate limiting
 
-`lib/api/rate_limiter.py` implements a sliding-window rate limiter keyed by client IP.
+`src/flexkit/api/rate_limiter.py` implements a sliding-window rate limiter keyed by client IP.
 
 - **Redis backend** — used automatically when `CacheRegistry` has a `"redis"` adapter
   registered. Uses a sorted-set pipeline (atomic, safe for multi-process deployments).
@@ -132,7 +132,7 @@ the preflight. Specify explicit origins instead.
 The two limiters created by `make_v1_router`:
 
 ```python
-# lib/api/v1.py
+# src/flexkit/api/v1.py
 trusted = config.trusted_proxy
 general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted)        # protected routes
 login_limiter   = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted)  # login only
@@ -159,7 +159,7 @@ Idle clients are pruned from the in-memory store once per window.
 
 ```python
 from fastapi import Depends
-from lib.api.rate_limiter import RateLimiter
+from flexkit.api.rate_limiter import RateLimiter
 
 _strict_limiter = RateLimiter(limit=10, window=60)  # 10 req/min
 
@@ -210,7 +210,7 @@ POST /v1/auth/refresh
 ```
 
 The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (session ID).
-`get_caller` in `lib/auth/caller.py` decodes the token, checks revocation when
+`get_caller` in `src/flexkit/auth/caller.py` decodes the token, checks revocation when
 `session_enforcement=True`, and returns a typed `Caller` object.
 
 ---
@@ -235,7 +235,7 @@ The JWT payload contains `sub` (user UUID), `roles`, `is_superuser`, and `jti` (
 `get_current_user` dict dependency and the removed `require_roles` factory.
 
 ```python
-from lib.auth.caller import Caller, get_caller, get_optional_caller
+from flexkit.auth.caller import Caller, get_caller, get_optional_caller
 ```
 
 ### Properties
@@ -310,7 +310,7 @@ def list_orders(self, caller):
 
 ### Backward compat: `get_current_user`
 
-`get_current_user` in `lib/auth/dependencies.py` remains as a thin alias. It delegates to
+`get_current_user` in `src/flexkit/auth/dependencies.py` remains as a thin alias. It delegates to
 `get_caller` and returns the same dict it always did:
 
 ```python
@@ -338,7 +338,7 @@ login                → UserSession row created (jti = access token ID)
   └─ token expires   → cleanup_expired() removes the row after a grace period
 ```
 
-`UserSession` lives in `lib/models/session.py`. Its `meta` JSON column holds refresh state:
+`UserSession` lives in `src/flexkit/models/session.py`. Its `meta` JSON column holds refresh state:
 `{"refresh_jti": "...", "refresh_expires_at": "...", "last_activity_at": "..."}`.
 
 ### Configuration
@@ -403,14 +403,14 @@ The nightly cleanup runs inside `create_app` via `TaskScheduler` (APScheduler). 
 | `expired_grace_days` | 1 | `expires_at < now - 1 day` |
 | `revoked_grace_days` | 7 | `is_revoked=True AND updated_at < now - 7 days` |
 
-To tighten or loosen these, override `_register_cleanup_scheduler` in `lib/factory/app_factory.py`
+To tighten or loosen these, override `_register_cleanup_scheduler` in `src/flexkit/factory/app_factory.py`
 or pass different arguments when calling `repo.cleanup_expired()`:
 
 ```python
 # Aggressive cleanup: expired rows gone same day, revoked within 24 hours
 def _cleanup_job():
-    from lib.database.session import ConnectionRegistry
-    from lib.repositories.session_repository import SessionRepository
+    from flexkit.database.session import ConnectionRegistry
+    from flexkit.repositories.session_repository import SessionRepository
     repo = SessionRepository(ConnectionRegistry.get())
     repo.cleanup_expired(expired_grace_days=0, revoked_grace_days=1)
 ```
@@ -482,7 +482,7 @@ matching `UserSession` row (e.g. a token minted directly with `create_token`), t
 gets 401. Either go through the login endpoint or create the row directly:
 
 ```python
-from lib.repositories.session_repository import SessionRepository
+from flexkit.repositories.session_repository import SessionRepository
 from datetime import datetime, timedelta, timezone
 
 repo = SessionRepository(http_factory)

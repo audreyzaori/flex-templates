@@ -13,7 +13,8 @@ no layer reaches across to another layer's internal types.
 ## Architecture (30 seconds)
 
 ```
-main.py            <- wires everything (the only file that names concrete types)
+src/flexkit/ is the package; paths below are relative to it.
+main.py            <- demo app: wires everything (the only file that names concrete types)
   |
   +-- views/       <- Flet pages; receive services via props dict
   +-- api/routes/  <- FastAPI endpoints; receive services via Depends
@@ -41,12 +42,12 @@ implementations. Everything else depends on interfaces.
 | File | Purpose |
 |---|---|
 | `main.py` | Only place that wires concrete classes — change DI here |
-| `lib/contracts/base.py` | `ActionRequest`, `ActionResult`, `Event` — the plugs |
-| `lib/core/interfaces.py` | `IService`, `IRepository`, `SimpleService`, `StagingService` |
-| `lib/database/session.py` | `SessionFactory` + `ConnectionRegistry` |
-| `lib/services/user_service.py` | Reference implementation (immediate + staged ops) |
-| `lib/repositories/user_repository.py` | Reference repository (CRUD + relationships) |
-| `lib/api/routes/users.py` | Reference API routes (3 endpoint types) |
+| `src/flexkit/contracts/base.py` | `ActionRequest`, `ActionResult`, `Event` — the plugs |
+| `src/flexkit/core/interfaces.py` | `IService`, `IRepository`, `SimpleService`, `StagingService` |
+| `src/flexkit/database/session.py` | `SessionFactory` + `ConnectionRegistry` |
+| `src/flexkit/services/user_service.py` | Reference implementation (immediate + staged ops) |
+| `src/flexkit/repositories/user_repository.py` | Reference repository (CRUD + relationships) |
+| `src/flexkit/api/routes/users.py` | Reference API routes (3 endpoint types) |
 | `tests/conftest.py` | Test fixtures — in-memory SQLite, service factories |
 
 ## Documentation Map
@@ -78,7 +79,7 @@ implementations. Everything else depends on interfaces.
   wrong key and the connection silently never registers at startup.
 
 - **Views must not import services — services arrive via the `props` dict.**
-  Doing `from lib.services.user_service import UserService` in a view is a
+  Doing `from flexkit.services.user_service import UserService` in a view is a
   layering violation. The router injects services through `self.props`. The
   *only* exemption is `ConnectionRegistry` and `CacheRegistry`, which are
   class-level lookup tables, not stateful services.
@@ -96,36 +97,27 @@ implementations. Everything else depends on interfaces.
   (NavigationService) or you need argument coercion before dispatch.
 
 - **API routes and view files are auto-discovered by filename — no central registration.**
-  Drop a file in `lib/api/routes/` and the URL appears on startup; drop one in
-  `lib/views/` and `/filename` routes to it. The flip side: filenames *are* the
+  Drop a file in `src/flexkit/api/routes/` (or any package passed to `mount_routes(packages=[...])`)
+  and the URL appears on startup; drop one in `src/flexkit/views/` (or a `views_packages` entry)
+  and `/filename` routes to it. The flip side: filenames *are* the
   contract, so renaming `users.py` changes the URL.
 
-## Forking This Template — Known Gotchas
+## Consuming FlexKit
 
-- **`lib/` must stay a namespace package — never add `lib/__init__.py`.**
-  `flex-templates/lib/` has no `__init__.py` (namespace package, PEP 420).
-  Your consumer project's `lib/` must also have no `__init__.py`. Python 3 then
-  merges both `lib/` trees automatically when both roots are on `sys.path`.
-  Add `PYTHONPATH="$PWD:$PWD/flex-templates"` (or `pythonpath = [".", "flex-templates"]`
-  in `pyproject.toml`) and all `lib.*` imports resolve across both trees.
-  If either side adds `__init__.py`, the namespace merge breaks and the consumer
-  `lib/` silently shadows the framework's. See `docs/guides/DOCKER_INTEGRATION.md`.
+The framework is the `flexkit` package (`src/flexkit/`); `main.py` and `games/` are the demo app.
 
-- **`lib/repositories/__init__.py` shadows the base package.**
-  When a fork adds its own `lib/repositories/__init__.py`, Python uses that file
-  as the package root. Any new repository added to flex-templates' `lib/repositories/`
-  after the fork will be invisible to the fork unless explicitly imported there.
-  Keep the fork's `__init__.py` minimal (empty or re-exporting `*`) and add new
-  repositories to both the template and the fork.
-
+- **Install it:** `pip install flex-templates`, then import `flexkit.*`. There is no
+  namespace merge and no `PYTHONPATH` juggling — your app is its own package.
+- **Entry points live in your `main.py`:** build services there (the only place that names
+  concrete classes) and hand them to the framework.
+- **Add your own routes/views:** `mount_routes(app, packages=["flexkit.api.routes", "myapp.routes"])`
+  and `FletRouter(nav_service, views_packages=["flexkit.views", "myapp.views"])`.
 - **`BackendServer.wait()` is the correct way to block on the server thread.**
-  Do not access `server._thread.join()` directly — use the public `server.wait()`
-  method instead. `server._thread` is private and may change.
-
+  Do not access `server._thread.join()` directly.
 - **`RedisAdapter` uses a dict-based API, not standard redis-py.**
-  All method arguments are dicts: `redis.get({"key": "..."})` not `redis.get("key")`.
-  This is intentional — it keeps RedisAdapter compatible with the `ActionRequest`
-  contract. Any new code (or fork code) must follow this convention.
+  `redis.get({"key": "..."})` not `redis.get("key")`, to stay compatible with `ActionRequest`.
+
+See `docs/guides/DOCKER_INTEGRATION.md` for container builds.
 
 ## Top 3 Anti-Patterns to Avoid
 
@@ -141,7 +133,7 @@ implementations. Everything else depends on interfaces.
   factory.session()` block.
 
 - **Views importing services directly (Anti-Pattern 9).**
-  `from lib.services.user_service import UserService` inside a view file is the
+  `from flexkit.services.user_service import UserService` inside a view file is the
   fastest way to make the view untestable and tightly bound to a concrete
   implementation. Always pull services from `self.props["<service_name>"]`.
 

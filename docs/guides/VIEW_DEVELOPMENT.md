@@ -44,11 +44,11 @@ A complete view that calls a service and displays results with error handling.
 This is the canonical shape every view in the codebase follows.
 
 ```python
-# lib/views/users.py
+# src/flexkit/views/users.py
 import flet as ft
 
-from lib.contracts.base import ActionRequest
-from lib.ui.layouts.base_view import BaseView
+from flexkit.contracts.base import ActionRequest
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class UsersView(BaseView):
@@ -97,7 +97,7 @@ Three things every view does:
 
 The four steps inside `build_content` — call, check `success`, handle empty, render — show up in 90% of views. Internalize that shape before reaching for anything fancier.
 
-See [`lib/views/home.py`](../lib/views/home.py), [`lib/views/products.py`](../lib/views/products.py), and [`lib/views/admin/databases.py`](../lib/views/admin/databases.py) for live examples in the codebase.
+See [`src/flexkit/views/home.py`](../../src/flexkit/views/home.py), [`src/flexkit/views/products.py`](../../src/flexkit/views/products.py), and [`src/flexkit/views/admin/databases.py`](../../src/flexkit/views/admin/databases.py) for live examples in the codebase.
 
 ---
 
@@ -140,7 +140,7 @@ class SecurityView(BaseView):
         self._vault_service = props["vault_service"]
 ```
 
-That's the pattern in [`lib/views/security.py`](../lib/views/security.py).
+That's the pattern in [`src/flexkit/views/security.py`](../../src/flexkit/views/security.py).
 
 ### 2.2 What's Available in Props
 
@@ -187,7 +187,7 @@ should reach for `self.props`. Compare:
 
 ```python
 # WRONG — views must never import services directly
-from lib.services.user_service import UserService
+from flexkit.services.user_service import UserService
 
 class UsersView(BaseView):
     def build_content(self):
@@ -217,7 +217,7 @@ enumerate names, as `admin/databases.py` does:
 
 ```python
 # OK — registries are global lookup tables, not stateful services
-from lib.database.session import ConnectionRegistry
+from flexkit.database.session import ConnectionRegistry
 
 names = ConnectionRegistry.list()
 ```
@@ -230,7 +230,7 @@ Views that require login subclass `ProtectedView` instead of `BaseView`. The
 redirect to `/login` is automatic — no manual check needed in `build_content`:
 
 ```python
-from lib.ui.layouts.protected_view import ProtectedView
+from flexkit.ui.layouts.protected_view import ProtectedView
 
 class ManageUsersView(ProtectedView):    # auth check is automatic
     title = "Manage Users"
@@ -268,7 +268,7 @@ Services speak one language: `service.execute(ActionRequest(...))` returns an
 
 ```python
 from pydantic import BaseModel
-from lib.contracts.base import ActionRequest
+from flexkit.contracts.base import ActionRequest
 
 class UserDetailView(BaseView):
     class Params(BaseModel):
@@ -298,7 +298,7 @@ The shape is always the same:
 3. Check `result.success`.
 4. Read `result.data` on success, `result.error` on failure.
 
-`ActionResult` is defined in [`lib/contracts/base.py`](../lib/contracts/base.py):
+`ActionResult` is defined in [`src/flexkit/contracts/base.py`](../../src/flexkit/contracts/base.py):
 
 ```python
 class ActionResult(BaseModel):
@@ -424,7 +424,7 @@ def _on_delete(self, user_id):
 ```
 
 Helper lives on `BaseView` subclasses or any view — see
-[`lib/views/security.py`](../lib/views/security.py) `_show_snackbar` for the
+[`src/flexkit/views/security.py`](../../src/flexkit/views/security.py) `_show_snackbar` for the
 working version.
 
 ---
@@ -611,7 +611,7 @@ self._content_container.content = self._build_unlocked()
 self._content_container.update()
 ```
 
-That's how [`security.py`](../lib/views/security.py) swaps between locked /
+That's how [`security.py`](../../src/flexkit/views/security.py) swaps between locked /
 unlocked / show-keys states without rebuilding the whole view.
 
 ---
@@ -769,7 +769,7 @@ class UsersListView(BaseView):
 ```
 
 For card-style lists, the pattern is the same but with `Card` components from
-`lib/ui/components/`. See [`lib/views/products.py`](../lib/views/products.py).
+`src/flexkit/ui/components/`. See [`src/flexkit/views/products.py`](../../src/flexkit/views/products.py).
 
 ### 5.3 Navigation
 
@@ -784,7 +784,7 @@ ft.ElevatedButton("Go Home", on_click=lambda e: self.nav.go("/"))
 **`NavButton` component** — declarative, reusable:
 
 ```python
-from lib.ui.components.nav_button import NavButton
+from flexkit.ui.components.nav_button import NavButton
 
 NavButton("Open Login", "/login", self.nav_service)
 ```
@@ -806,7 +806,7 @@ class ProductDetailView(BaseView):
 
 The router merges `props["params"]` (path) and `props["query"]` (query string)
 into `self.params` if you set a `Params` class. See
-[`lib/views/product_detail.py`](../lib/views/product_detail.py).
+[`src/flexkit/views/product_detail.py`](../../src/flexkit/views/product_detail.py).
 
 To navigate **with** query params, build the URL yourself:
 
@@ -817,14 +817,14 @@ self.nav.go(f"/products/{product_id}?tab=stock")
 To register a parameterized route, edit `main.py`:
 
 ```python
-router.register("/products/{id}", "lib.views.product_detail")
+router.register("/products/{id}", "flexkit.views.product_detail")
 ```
 
 ### 5.4 Loading States
 
 For slow work, render placeholders first, then refresh once the data arrives.
-The pattern lives in [`admin/databases.py`](../lib/views/admin/databases.py)
-and [`admin/caches.py`](../lib/views/admin/caches.py):
+The pattern lives in [`admin/databases.py`](../../src/flexkit/views/admin/databases.py)
+and [`admin/caches.py`](../../src/flexkit/views/admin/caches.py):
 
 ```python
 class DashboardView(BaseView):
@@ -939,7 +939,7 @@ class ManageUsersView(ProtectedView):
 - Non-admin views (`HomeView`, `ProductsView`) continue using individual service props
 - Guard against `backend is None` if the primary DB might be unavailable at startup
 
-**Interface:** `IBackendAdapter` is defined in `lib/adapters/backend_adapter.py`.
+**Interface:** `IBackendAdapter` is defined in `src/flexkit/adapters/backend_adapter.py`.
 To add a new backend operation (e.g. `pause_job`), add it to the ABC and implement
 it in `ServiceBackendAdapter` — view code is unchanged.
 
@@ -1009,9 +1009,9 @@ This differs from `ProtectedView` (which redirects to `/login` if not authentica
 The minimum view module:
 
 ```python
-# lib/views/<page>.py
+# src/flexkit/views/<page>.py
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class MyView(BaseView):
@@ -1026,11 +1026,11 @@ def view(page: ft.Page, props: dict) -> ft.View:
 ```
 
 A view file is reached automatically by URL — `/my-page` loads
-`lib/views/my_page.py`. No route registration needed unless you have path
+`src/flexkit/views/my_page.py`. No route registration needed unless you have path
 params, in which case add one line to `main.py`:
 
 ```python
-router.register("/users/{id}", "lib.views.user_detail")
+router.register("/users/{id}", "flexkit.views.user_detail")
 ```
 
 Class-level toggles you can override:
@@ -1052,7 +1052,7 @@ Overridable methods:
 | `build_sidebar()` | Custom sidebar (defaults to `SideBar` with `SIDEBAR_ITEMS`). |
 | `build_bottombar()` | Bottom nav. |
 
-Read [`lib/ui/layouts/base_view.py`](../lib/ui/layouts/base_view.py) — the
+Read [`src/flexkit/ui/layouts/base_view.py`](../../src/flexkit/ui/layouts/base_view.py) — the
 whole base class is 127 lines.
 
 ---
@@ -1070,11 +1070,11 @@ whole base class is 127 lines.
 
 If you're stuck, the reference implementations are:
 
-- Simple read view: [`lib/views/home.py`](../lib/views/home.py)
-- Form + navigation: [`lib/views/login.py`](../lib/views/login.py)
-- List with detail: [`lib/views/products.py`](../lib/views/products.py) → [`lib/views/product_detail.py`](../lib/views/product_detail.py)
-- Stateful view with multiple modes: [`lib/views/security.py`](../lib/views/security.py)
-- Async loading + class-level cache: [`lib/views/admin/databases.py`](../lib/views/admin/databases.py)
+- Simple read view: [`src/flexkit/views/home.py`](../../src/flexkit/views/home.py)
+- Form + navigation: [`src/flexkit/views/login.py`](../../src/flexkit/views/login.py)
+- List with detail: [`src/flexkit/views/products.py`](../../src/flexkit/views/products.py) → [`src/flexkit/views/product_detail.py`](../../src/flexkit/views/product_detail.py)
+- Stateful view with multiple modes: [`src/flexkit/views/security.py`](../../src/flexkit/views/security.py)
+- Async loading + class-level cache: [`src/flexkit/views/admin/databases.py`](../../src/flexkit/views/admin/databases.py)
 
 That's the whole pattern. Build a view, wire its service into `main.py`, and
 let the router pick it up by filename.

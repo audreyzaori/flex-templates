@@ -73,7 +73,7 @@ runs with `APP_ENV=production`, where `ALLOW_DEV_SECRET=true` is also fatal.
 `AppConfig` reads the `API_ONLY` environment variable (default `false`):
 
 ```python
-# lib/config/settings.py
+# src/flexkit/config/settings.py
 api_only: bool = False   # Set API_ONLY=true to skip Flet UI
 ```
 

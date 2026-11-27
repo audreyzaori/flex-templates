@@ -74,10 +74,10 @@ Does the operation write one record but also modify a relationship
 `Role` has no relationships. Every operation is one query. Use `SimpleService`.
 
 ```python
-# lib/services/role_service.py
-from lib.core.interfaces import SimpleService
-from lib.database.session import SessionFactory
-from lib.repositories.role_repository import RoleRepository
+# src/flexkit/services/role_service.py
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.role_repository import RoleRepository
 import uuid
 
 class RoleService(SimpleService):
@@ -104,11 +104,11 @@ class RoleService(SimpleService):
 Creating a `User` with roles touches two tables atomically (`users` + `user_roles`). The caller needs to see what will be written before committing. Use `StagingService`.
 
 ```python
-# lib/services/user_service.py
-from lib.core.interfaces import StagingService
-from lib.database.session import SessionFactory
-from lib.repositories.user_repository import UserRepository
-from lib.repositories.role_repository import RoleRepository
+# src/flexkit/services/user_service.py
+from flexkit.core.interfaces import StagingService
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.repositories.role_repository import RoleRepository
 import uuid
 
 class UserService(StagingService):
@@ -170,7 +170,7 @@ POST /resource/with-{detail}/cancel
 `Role` is a simple record. No relationships, no risk of partial writes. All four endpoints are immediate.
 
 ```python
-# lib/api/routes/roles.py
+# src/flexkit/api/routes/roles.py
 @router.post("")
 def create_role(data: dict, service: RoleService = Depends(get_service)):
     result = service.execute(ActionRequest(action="create", data=data))
@@ -270,8 +270,8 @@ Is this a side effect that could recur from many places
 `NavigationService` has no knowledge of Flet. When a route changes, it cannot call `page.go()` directly — that would couple the service to the UI layer. Instead it emits an event; `FletNavigationAdapter` subscribes and calls `page.go()`.
 
 ```python
-# lib/services/navigation_service.py (simplified)
-from lib.contracts.base import ActionResult, Event
+# src/flexkit/services/navigation_service.py (simplified)
+from flexkit.contracts.base import ActionResult, Event
 
 class NavigationService(IService):
     def _visit(self, url: str) -> ActionResult:
@@ -286,7 +286,7 @@ class NavigationService(IService):
 ```
 
 ```python
-# lib/ui/adapter.py — the subscriber
+# src/flexkit/ui/adapter.py — the subscriber
 class FletNavigationAdapter:
     def __init__(self, navigation_service):
         navigation_service._event_bus.subscribe("nav.route_changed", self._on_route_changed)
@@ -305,7 +305,7 @@ class FletNavigationAdapter:
 When a role is deleted, the caller (the API route) already has the result and displays it immediately. No other layer needs to react asynchronously. Emitting an event here would add noise with no subscriber.
 
 ```python
-# lib/services/role_service.py
+# src/flexkit/services/role_service.py
 def delete(self, data: dict) -> dict:
     repo = RoleRepository(self._factory)
     deleted = repo.delete(uuid.UUID(data["id"]))
@@ -330,8 +330,8 @@ than the models the existing service already uses?
         YES ──────────────────────────────────────────────────────────────────►
          │                                                                     │
         NO                                                           Create a new service.
-         │                                                    lib/services/<domain>_service.py
-         ▼                                                    lib/repositories/<model>_repository.py
+         │                                                    src/flexkit/services/<domain>_service.py
+         ▼                                                    src/flexkit/repositories/<model>_repository.py
 Does the new behaviour belong to the same conceptual domain
 as an existing service?
          │
@@ -350,7 +350,7 @@ as an existing service?
 `list_by_role` queries the `User` table via `UserRepository`, which `UserService` already owns. The behaviour is still about users. Add a method.
 
 ```python
-# lib/services/user_service.py — new method added
+# src/flexkit/services/user_service.py — new method added
 def list_by_role(self, data: dict) -> dict:
     """Return all users that carry a given role name."""
     repo = UserRepository(self._factory)
@@ -367,10 +367,10 @@ No new file. No new class. The action is called via `service.execute(ActionReque
 Orders live in an `orders` table, served by `OrderRepository`. They are a different conceptual domain from users. Create `OrderService`.
 
 ```python
-# lib/services/order_service.py — new file, new service
-from lib.core.interfaces import SimpleService
-from lib.database.session import SessionFactory
-from lib.repositories.order_repository import OrderRepository
+# src/flexkit/services/order_service.py — new file, new service
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.order_repository import OrderRepository
 import uuid
 
 class OrderService(SimpleService):
@@ -387,13 +387,13 @@ class OrderService(SimpleService):
         return {"orders": [{"id": str(o.id)} for o in repo.list()]}
 ```
 
-Wire it in `container.py` and drop `lib/api/routes/orders.py` — the router auto-discovers it.
+Wire it in `main.py` and drop `src/flexkit/api/routes/orders.py` — the router auto-discovers it.
 
 ### Boundary rules
 
 | Indicator | Decision |
 |---|---|
-| New ORM model (`lib/models/*.py`) | New service + new repository |
+| New ORM model (`src/flexkit/models/*.py`) | New service + new repository |
 | New query on an existing model | New method on existing repository |
 | New business action on existing records | New method on existing service |
 | Business action that spans two existing models | Decide by primary domain; the service can instantiate both repositories |
@@ -440,7 +440,7 @@ before dispatch (e.g. int(data.get("steps", 1)))?
 No property collisions. No custom events. No argument coercion. Use `SimpleService`.
 
 ```python
-# lib/services/role_service.py
+# src/flexkit/services/role_service.py
 class RoleService(SimpleService):
     def create(self, data: dict) -> dict:
         ...                     # return a plain dict — auto-wrapped
@@ -461,9 +461,9 @@ Calling `service.execute(ActionRequest(action="list", data={}))` routes to `list
 Additionally, every branch returns `ActionResult` with `events=[...]` directly, and several actions need `int(data.get("steps", 1))` coercion. All three reasons apply: use a custom `execute()`.
 
 ```python
-# lib/services/navigation_service.py (simplified)
-from lib.contracts.base import ActionRequest, ActionResult, Event
-from lib.core.interfaces import IService
+# src/flexkit/services/navigation_service.py (simplified)
+from flexkit.contracts.base import ActionRequest, ActionResult, Event
+from flexkit.core.interfaces import IService
 
 class NavigationService(IService):
     @property
@@ -504,9 +504,9 @@ Do not refactor `NavigationService` or `VaultService` to `SimpleService` — the
 | Full action reference for every built-in service | [CONVENTIONS.md §7](../core/CONVENTIONS.md) |
 | Step-by-step guide for adding a new entity | [API_PATTERN_TEMPLATE.md](../examples/API_PATTERN_TEMPLATE.md) |
 | Live example of both endpoint types | `src/flexkit/api/routes/users.py` |
-| Live example of `SimpleService` | `lib/services/role_service.py` |
-| Live example of `StagingService` | `lib/services/user_service.py` |
-| Live example of custom `execute()` | `lib/services/navigation_service.py` |
+| Live example of `SimpleService` | `src/flexkit/services/role_service.py` |
+| Live example of `StagingService` | `src/flexkit/services/user_service.py` |
+| Live example of custom `execute()` | `src/flexkit/services/navigation_service.py` |
 | EventBus subscribe/publish mechanics | [ARCHITECTURE.md — EventBus section](../core/ARCHITECTURE.md) |
 | Import boundary rules | [CONVENTIONS.md §6](../core/CONVENTIONS.md) |
 | Test patterns for each service type | [TESTING.md](TESTING.md) |

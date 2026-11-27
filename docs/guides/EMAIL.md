@@ -19,9 +19,9 @@ How to send email from services — configure the sender, swap implementations, 
 Email transport follows the same pluggable pattern as every other framework component: one abstract interface, two built-in implementations, wired in `main.py`.
 
 ```
-IEmailSender                   ← lib/core/interfaces.py
-  ├── ConsoleSender             ← lib/email/console_sender.py  (dev default)
-  └── SmtpSender                ← lib/email/smtp_sender.py     (production)
+IEmailSender                   ← src/flexkit/core/interfaces.py
+  ├── ConsoleSender             ← src/flexkit/email/console_sender.py  (dev default)
+  └── SmtpSender                ← src/flexkit/email/smtp_sender.py     (production)
 ```
 
 The active sender is chosen at startup from `AppConfig.email_sender` (`"console"` or `"smtp"`) and injected into every service and route module that needs to send mail. Views never touch the sender directly.
@@ -37,7 +37,7 @@ class UserService(StagingService):
     def __init__(self, factory: SessionFactory, email_sender=None):
         super().__init__(factory)
         if email_sender is None:
-            from lib.email.console_sender import ConsoleSender  # lazy dev fallback
+            from flexkit.email.console_sender import ConsoleSender  # lazy dev fallback
             email_sender = ConsoleSender()
         self._email_sender = email_sender
 
@@ -101,7 +101,7 @@ Reset your password at: http://localhost:8080/reset?token=abc123
 Route modules that build services with email use a module-level setter function — the same pattern as `set_scheduler()` in the scheduler routes:
 
 ```python
-# lib/api/routes/auth.py
+# src/flexkit/api/routes/auth.py
 _email_sender = None
 
 def set_email_sender(sender) -> None:
@@ -118,10 +118,10 @@ def _get_service() -> UserService:
 
 ## Adding a Custom Sender
 
-Implement `IEmailSender` from `lib/core/interfaces.py`:
+Implement `IEmailSender` from `src/flexkit/core/interfaces.py`:
 
 ```python
-from lib.core.interfaces import IEmailSender
+from flexkit.core.interfaces import IEmailSender
 
 class SendGridSender(IEmailSender):
     def __init__(self, api_key: str):
@@ -142,7 +142,7 @@ class SendGridSender(IEmailSender):
 Wire it in `main.py` (the only file that names concrete implementations):
 
 ```python
-from lib.email.sendgrid_sender import SendGridSender
+from flexkit.email.sendgrid_sender import SendGridSender
 
 email_sender = SendGridSender(api_key=config.sendgrid_api_key)
 ```
@@ -186,7 +186,7 @@ def test_reset_email_contains_token(capture_svc):
 For API-level tests, override the FastAPI dependency:
 
 ```python
-from lib.api.routes import auth as auth_routes
+from flexkit.api.routes import auth as auth_routes
 
 @pytest.fixture
 def auth_client(app, monkeypatch):

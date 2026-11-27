@@ -36,14 +36,14 @@ in one place. This is the canonical shape every endpoint in the codebase follows
 ### The route
 
 ```python
-# lib/api/routes/roles.py
+# src/flexkit/api/routes/roles.py
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib.contracts.base import ActionRequest
-from lib.database.session import ConnectionRegistry
-from lib.services.role_service import RoleService
+from flexkit.contracts.base import ActionRequest
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.role_service import RoleService
 
 router = APIRouter(prefix="/v1/roles", tags=["roles"])
 
@@ -72,10 +72,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.api.routes import roles as roles_routes
-from lib.api.routes import users as users_routes
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
+from flexkit.api.routes import roles as roles_routes
+from flexkit.api.routes import users as users_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
 
 
 def _shared_memory_factory() -> SessionFactory:
@@ -132,7 +132,7 @@ constraints, define a Pydantic model as the body type instead. FastAPI validates
 before the handler runs — no boilerplate needed.
 
 ```python
-# lib/api/routes/products.py
+# src/flexkit/api/routes/products.py
 from pydantic import BaseModel, Field
 
 
@@ -230,7 +230,7 @@ return `ActionResult(success=False, error=str(exc))`. Route handlers never need 
 catch exceptions from `service.execute()`:
 
 ```python
-# lib/services/role_service.py  — raises ValueError on missing entity
+# src/flexkit/services/role_service.py  — raises ValueError on missing entity
 def get(self, data: dict) -> dict:
     repo = RoleRepository(self._factory)
     role = repo.get(uuid.UUID(data["id"]))
@@ -239,7 +239,7 @@ def get(self, data: dict) -> dict:
     return {"id": str(role.id), "name": role.name, "description": role.description}
 
 
-# lib/api/routes/roles.py  — reads result.success, never catches
+# src/flexkit/api/routes/roles.py  — reads result.success, never catches
 @router.get("/{role_id}")
 def get_role(role_id: str, service: RoleService = Depends(get_service)):
     result = service.execute(ActionRequest(action="get", data={"id": role_id}))
@@ -296,8 +296,8 @@ For errors that happen before the service runs — a missing query parameter, a
 registered resource not found in a registry — raise `HTTPException` directly:
 
 ```python
-# lib/api/routes/caches.py
-from lib.services.cache_registry import CacheRegistry
+# src/flexkit/api/routes/caches.py
+from flexkit.services.cache_registry import CacheRegistry
 
 def _get_or_404(name: str):
     try:
@@ -336,10 +336,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.api.routes import roles as roles_routes
-from lib.api.routes import users as users_routes
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
+from flexkit.api.routes import roles as roles_routes
+from flexkit.api.routes import users as users_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
 
 
 def _shared_memory_factory() -> SessionFactory:
@@ -500,7 +500,7 @@ def get_role(role_id: str, service: RoleService = Depends(get_service)):
 
 
 # WHEN model_dump IS appropriate — diagnostic / status endpoints
-# lib/api/routes/caches.py
+# src/flexkit/api/routes/caches.py
 @router.get("/{name}")
 def get_cache_status(name: str) -> dict:
     _get_or_404(name)   # raises 404 if not registered; see _get_or_404 helper above
@@ -517,7 +517,7 @@ Services translate ORM objects to plain dicts before returning. UUID fields beco
 strings. Relationships are expanded inline if the consumer needs them, omitted if not.
 
 ```python
-# lib/services/user_service.py  — full user response
+# src/flexkit/services/user_service.py  — full user response
 def get(self, data: dict) -> dict:
     repo = UserRepository(self._factory)
     user = repo.get(uuid.UUID(data["id"]))
@@ -534,7 +534,7 @@ def get(self, data: dict) -> dict:
     }
 
 
-# lib/services/user_service.py  — list response (fewer fields, faster)
+# src/flexkit/services/user_service.py  — list response (fewer fields, faster)
 def list(self, data: dict) -> dict:
     repo = UserRepository(self._factory)
     users = repo.list()
@@ -608,14 +608,14 @@ The four CRUD endpoints follow a fixed structure. The role routes are the canoni
 reference:
 
 ```python
-# lib/api/routes/roles.py  — complete CRUD example
+# src/flexkit/api/routes/roles.py  — complete CRUD example
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib.contracts.base import ActionRequest
-from lib.database.session import ConnectionRegistry
-from lib.services.role_service import RoleService
+from flexkit.contracts.base import ActionRequest
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.role_service import RoleService
 
 router = APIRouter(prefix="/v1/roles", tags=["roles"])
 
@@ -657,8 +657,8 @@ def delete_role(role_id: str, service: RoleService = Depends(get_service)):
 ```
 
 **GET and DELETE use 404.** POST uses 400. This is the consistent pattern across
-all route files — check [lib/api/routes/users.py](../lib/api/routes/users.py) and
-[lib/api/routes/roles.py](../lib/api/routes/roles.py) for the live examples.
+all route files — check [src/flexkit/api/routes/users.py](../../src/flexkit/api/routes/users.py) and
+[src/flexkit/api/routes/roles.py](../../src/flexkit/api/routes/roles.py) for the live examples.
 
 ### Filtering and pagination via query parameters
 
@@ -688,7 +688,7 @@ repository:
 ```python
 # Example pattern for adding pagination — UserService.list() doesn't yet support skip/limit.
 # To implement: add skip/limit parameters to UserService.list() and AbstractRepository.list()
-# lib/services/user_service.py
+# src/flexkit/services/user_service.py
 def list(self, data: dict) -> dict:
     repo = UserRepository(self._factory)
     users = repo.list(
@@ -827,7 +827,7 @@ Approval-required is not provided (see above).
 ## Protecting Endpoints — JWT Auth & RBAC
 
 Endpoints that require authentication use two FastAPI dependencies from
-`lib/auth/dependencies.py`:
+`src/flexkit/auth/dependencies.py`:
 
 - `get_current_user` — validates the Bearer token and returns `{"id": ..., "roles": [...]}`.
 - `require_roles(*role_names)` — calls `get_current_user` first, then checks that the
@@ -839,7 +839,7 @@ The login endpoint follows the OAuth2 password flow — it accepts **form data**
 (not JSON), because `OAuth2PasswordBearer` is wired with `tokenUrl="/v1/auth/login"`:
 
 ```python
-# lib/api/routes/auth.py  — already included in auto-discovery
+# src/flexkit/api/routes/auth.py  — already included in auto-discovery
 POST /v1/auth/login
 Content-Type: application/x-www-form-urlencoded
 
@@ -852,7 +852,7 @@ username=alice&password=s3cr3t
 
 ```python
 from fastapi import APIRouter, Depends
-from lib.auth.dependencies import get_current_user
+from flexkit.auth.dependencies import get_current_user
 
 router = APIRouter(prefix="/v1/profile", tags=["profile"])
 
@@ -865,7 +865,7 @@ def get_profile(user: dict = Depends(get_current_user)):
 
 ```python
 from fastapi import APIRouter, Depends
-from lib.auth.dependencies import require_roles
+from flexkit.auth.dependencies import require_roles
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
 
@@ -897,7 +897,7 @@ default dev secret is still in place. Never deploy without setting this.
 ### Testing authenticated routes
 
 ```python
-from lib.auth.jwt_handler import create_token
+from flexkit.auth.jwt_handler import create_token
 
 def test_admin_endpoint_requires_role(api_client):
     admin_token = create_token({"sub": "user-id-1", "roles": ["admin"]})
@@ -985,17 +985,17 @@ Items are returned as plain dicts — no DetachedInstanceError risk.
 
 ## Auto-Discovery
 
-Drop a route file in `lib/api/routes/` with a module-level `router` variable and
+Drop a route file in `src/flexkit/api/routes/` with a module-level `router` variable and
 `mount_routes()` picks it up automatically on startup:
 
 ```python
-# lib/api/router_registry.py  — nothing to change when adding new routes
+# src/flexkit/api/router_registry.py  — nothing to change when adding new routes
 import importlib
 import pkgutil
 from fastapi import FastAPI
 
 
-def mount_routes(app: FastAPI, package: str = "lib.api.routes") -> None:
+def mount_routes(app: FastAPI, package: str = "flexkit.api.routes") -> None:
     mod = importlib.import_module(package)
     for _, name, _ in pkgutil.iter_modules(mod.__path__):
         sub = importlib.import_module(f"{package}.{name}")
@@ -1014,9 +1014,9 @@ logic mounts `public_router` to the unauthenticated sub-router and `router` to t
 protected one:
 
 ```python
-# lib/api/routes/products.py
+# src/flexkit/api/routes/products.py
 from fastapi import APIRouter, Depends, HTTPException
-from lib.auth.dependencies import get_current_user
+from flexkit.auth.dependencies import get_current_user
 
 # Public — no auth required
 public_router = APIRouter(prefix="/v1/products", tags=["products"])
@@ -1080,7 +1080,7 @@ go on `router` and add `_user: dict = Depends(get_current_user)` to enforce the 
 
 ## Checklist Before Merging a New Endpoint
 
-- [ ] Route file is in `lib/api/routes/` and defines `router = APIRouter(...)`
+- [ ] Route file is in `src/flexkit/api/routes/` and defines `router = APIRouter(...)`
 - [ ] `get_service()` calls `ConnectionRegistry.get()` — no `SessionFactory()` inline
 - [ ] `HTTPException(404)` for missing resources, `HTTPException(400)` for bad input
 - [ ] No try/except around `service.execute()` — the contract handles that

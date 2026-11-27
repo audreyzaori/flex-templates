@@ -43,7 +43,7 @@ contract, and you can swap any block as long as it produces the right shape.
 ## The three core contracts
 
 Every layer-to-layer call uses one of these three. They live in
-[lib/contracts/base.py](../lib/contracts/base.py):
+[src/flexkit/contracts/base.py](../../src/flexkit/contracts/base.py):
 
 ```python
 class Event(BaseModel):
@@ -66,7 +66,7 @@ class ActionResult(BaseModel):
 That's the entire vocabulary the system uses to talk between layers. Every
 service has the same `execute(request: ActionRequest) -> ActionResult`
 signature, defined by `IService` in
-[lib/core/interfaces.py](../lib/core/interfaces.py).
+[src/flexkit/core/interfaces.py](../../src/flexkit/core/interfaces.py).
 
 ---
 
@@ -78,7 +78,7 @@ Here's the full flow, top to bottom, using real code from the repo.
 ### 1. The view sends an `ActionRequest`
 
 ```python
-# lib/views/admin/databases.py
+# src/flexkit/views/admin/databases.py
 
 def _probe(self, db_name: str) -> tuple[bool, float | None, str | None]:
     result = self.props["connection_tester"].execute(
@@ -96,7 +96,7 @@ it off, reads a result.
 ### 2. The service handles the action
 
 ```python
-# lib/services/connection_tester.py
+# src/flexkit/services/connection_tester.py
 
 class ConnectionTester(SimpleService):
     """
@@ -131,7 +131,7 @@ that boilerplate itself.
 ### 3. The registry is global lookup
 
 ```python
-# lib/database/session.py
+# src/flexkit/database/session.py
 
 class ConnectionRegistry:
     _factories: dict[str, SessionFactory] = {}
@@ -173,12 +173,12 @@ view. The view never imports `ConnectionTester` — it only knows the contract.
 
 Because the contract is the only public surface, an HTTP route can call the
 same service the Flet view calls. Here's the cache-status endpoint
-([lib/api/routes/caches.py](../lib/api/routes/caches.py)):
+([src/flexkit/api/routes/caches.py](../../src/flexkit/api/routes/caches.py)):
 
 ```python
-from lib.contracts.base import ActionRequest
-from lib.services.cache_registry import CacheRegistry
-from lib.services.cache_tester import CacheTester
+from flexkit.contracts.base import ActionRequest
+from flexkit.services.cache_registry import CacheRegistry
+from flexkit.services.cache_tester import CacheTester
 
 router = APIRouter(prefix="/caches", tags=["caches"])
 _tester = CacheTester()
@@ -197,7 +197,7 @@ The HTTP route does the same thing the Flet view does: build an
 implementation, two consumers. That's the payoff for putting everything behind
 a contract.
 
-For the User resource, see [lib/api/routes/users.py](../lib/api/routes/users.py)
+For the User resource, see [src/flexkit/api/routes/users.py](../../src/flexkit/api/routes/users.py)
 — uses `Depends(get_repo)` for per-request session scope, returns plain dicts
 so the contract stays JSON-shaped.
 
@@ -277,7 +277,7 @@ adapter = KeyboardAdapter()         # human plays
 # adapter = MockNeuralAdapter()     # AI plays — same engine, same view
 ```
 
-The engine has zero imports from `lib`, zero awareness of who's driving,
+The engine has zero imports from `flexkit`, zero awareness of who's driving,
 zero awareness of who's rendering. The contracts are the only coupling.
 That's the whole architectural pitch in 30 lines of code.
 
@@ -347,13 +347,13 @@ with a `match request.action` block. See [CONVENTIONS.md §9](CONVENTIONS.md) �
 
 ```python
 # WRONG — contracts must be pure data
-from lib.repositories.user_repository import UserRepository
+from flexkit.repositories.user_repository import UserRepository
 
 class UserOut(BaseModel):
     repo: UserRepository
 ```
 
-`lib/contracts/` may only import `pydantic` and stdlib. If a contract reaches
+`src/flexkit/contracts/` may only import `pydantic` and stdlib. If a contract reaches
 into another layer, you've turned the contract into a wrapper for the thing
 you're trying to abstract over.
 

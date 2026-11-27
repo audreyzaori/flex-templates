@@ -64,7 +64,7 @@ ft.ElevatedButton(
 )
 ```
 
-**Source:** [lib/services/nav.py](../lib/services/nav.py)
+**Source:** [src/flexkit/services/nav.py](../../src/flexkit/services/nav.py)
 **Under the hood:** `NavigationService` → `EventBus` → `FletNavigationAdapter`
 
 ---
@@ -94,7 +94,7 @@ class DatabaseService(SimpleService):
         return {"connected": True}
 ```
 
-**Source:** [lib/security/vault.py](../lib/security/vault.py)
+**Source:** [src/flexkit/security/vault.py](../../src/flexkit/security/vault.py)
 **Under the hood:** `VaultService` → `crypto.py` → `VaultStore`
 
 ---
@@ -136,7 +136,7 @@ class DashboardView(BaseView):
         # update UI...
 ```
 
-**Source:** [lib/core/events.py](../lib/core/events.py)
+**Source:** [src/flexkit/core/events.py](../../src/flexkit/core/events.py)
 **Under the hood:** `EventBus` with subscribe/publish/unsubscribe
 
 ---
@@ -180,17 +180,17 @@ class OrderService(SimpleService):
 **Callers don't change.** `SimpleService` still satisfies `IService`, so
 anything that calls `service.execute(ActionRequest(...))` works without modification.
 
-**Source:** [lib/core/interfaces.py](../lib/core/interfaces.py)
+**Source:** [src/flexkit/core/interfaces.py](../../src/flexkit/core/interfaces.py)
 
 ---
 
 ## Full Example — A View Using All Three Snaps
 
 ```python
-# lib/views/orders.py
+# src/flexkit/views/orders.py
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
-from lib.core.interfaces import SimpleService
+from flexkit.ui.layouts.base_view import BaseView
+from flexkit.core.interfaces import SimpleService
 
 
 class OrderService(SimpleService):

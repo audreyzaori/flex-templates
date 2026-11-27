@@ -30,18 +30,18 @@ and you will have a working, tested entity with minimal boilerplate.
 
 ### Step 1: Create the ORM Model
 
-Create `lib/models/product.py`. Mirror the User/Role pattern: use `uuid.UUID` as
+Create `src/flexkit/models/product.py`. Mirror the User/Role pattern: use `uuid.UUID` as
 the primary key, declare columns with `mapped_column`, and add relationships only
 when needed.
 
 **Simple entity (no relationships) — mirrors `Role`:**
 
 ```python
-# lib/models/product.py
+# src/flexkit/models/product.py
 import uuid
 from sqlalchemy import String, Uuid, Numeric
 from sqlalchemy.orm import Mapped, mapped_column
-from lib.database.base import Base
+from flexkit.database.base import Base
 
 
 class Product(Base):
@@ -57,15 +57,15 @@ class Product(Base):
 **Entity with a many-to-many relationship — mirrors `User` ↔ `Role`:**
 
 ```python
-# lib/models/product.py  (variant with tags)
+# src/flexkit/models/product.py  (variant with tags)
 import uuid
 from typing import TYPE_CHECKING, List
 from sqlalchemy import Column, ForeignKey, String, Uuid, Numeric, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from lib.database.base import Base
+from flexkit.database.base import Base
 
 if TYPE_CHECKING:
-    from lib.models.tag import Tag
+    from flexkit.models.tag import Tag
 
 # Association table must be at module level, before the class
 product_tags = Table(
@@ -92,17 +92,17 @@ class Product(Base):
 ```
 
 After creating the model, register it so SQLAlchemy includes it in `Base.metadata`.
-Open `lib/models/__init__.py` and add:
+Open `src/flexkit/models/__init__.py` and add:
 
 ```python
-from lib.models.product import Product  # noqa: F401
+from flexkit.models.product import Product  # noqa: F401
 ```
 
 ---
 
 ### Step 2: Create the Repository
 
-Create `lib/repositories/product_repository.py`. Set `model = Product`. The base
+Create `src/flexkit/repositories/product_repository.py`. Set `model = Product`. The base
 class provides `get`, `list`, `create`, `update`, and `delete` automatically.
 Only add methods when you need queries that the base cannot express with simple
 keyword filters.
@@ -110,9 +110,9 @@ keyword filters.
 **Minimal repository (no custom queries) — mirrors `RoleRepository`:**
 
 ```python
-# lib/repositories/product_repository.py
-from lib.models.product import Product
-from lib.repositories.base import AbstractRepository
+# src/flexkit/repositories/product_repository.py
+from flexkit.models.product import Product
+from flexkit.repositories.base import AbstractRepository
 
 
 class ProductRepository(AbstractRepository[Product]):
@@ -122,10 +122,10 @@ class ProductRepository(AbstractRepository[Product]):
 **Repository with custom query methods — mirrors `UserRepository`:**
 
 ```python
-# lib/repositories/product_repository.py
-from lib.models.product import Product
-from lib.models.tag import Tag
-from lib.repositories.base import AbstractRepository
+# src/flexkit/repositories/product_repository.py
+from flexkit.models.product import Product
+from flexkit.models.tag import Tag
+from flexkit.repositories.base import AbstractRepository
 
 
 class ProductRepository(AbstractRepository[Product]):
@@ -163,11 +163,11 @@ Choose one base class based on whether the entity needs a preview step:
 **Simple service — mirrors `RoleService`:**
 
 ```python
-# lib/services/product_service.py
+# src/flexkit/services/product_service.py
 import uuid
-from lib.core.interfaces import SimpleService
-from lib.database.session import SessionFactory
-from lib.repositories.product_repository import ProductRepository
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.product_repository import ProductRepository
 
 
 class ProductService(SimpleService):
@@ -207,12 +207,12 @@ class ProductService(SimpleService):
 **Staging service — mirrors `UserService` for complex operations:**
 
 ```python
-# lib/services/product_service.py  (variant with staged tag assignment)
+# src/flexkit/services/product_service.py  (variant with staged tag assignment)
 import uuid
-from lib.core.interfaces import StagingService
-from lib.database.session import SessionFactory
-from lib.repositories.product_repository import ProductRepository
-from lib.repositories.tag_repository import TagRepository
+from flexkit.core.interfaces import StagingService
+from flexkit.database.session import SessionFactory
+from flexkit.repositories.product_repository import ProductRepository
+from flexkit.repositories.tag_repository import TagRepository
 
 
 class ProductService(StagingService):
@@ -283,18 +283,18 @@ you never catch them yourself unless you need to add context.
 
 ### Step 4: Create the Route File
 
-Create `lib/api/routes/products.py`. The file is auto-discovered by `mount_routes()`
+Create `src/flexkit/api/routes/products.py`. The file is auto-discovered by `mount_routes()`
 as long as it defines a module-level `router` variable.
 
 **Simple entity routes — mirrors `roles.py`:**
 
 ```python
-# lib/api/routes/products.py
+# src/flexkit/api/routes/products.py
 from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
-from lib.contracts.base import ActionRequest
-from lib.database.session import ConnectionRegistry
-from lib.services.product_service import ProductService
+from flexkit.contracts.base import ActionRequest
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.product_service import ProductService
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -399,12 +399,12 @@ endpoint with `@roles(...)`.
 
 ### Step 5: Wire the Service into the App
 
-Nothing. Drop `lib/api/routes/products.py` with a `router = APIRouter(...)` and
-`mount_routes()` in `lib/api/router_registry.py` picks it up automatically:
+Nothing. Drop `src/flexkit/api/routes/products.py` with a `router = APIRouter(...)` and
+`mount_routes()` in `src/flexkit/api/router_registry.py` picks it up automatically:
 
 ```python
-# lib/api/router_registry.py  — nothing to change
-def mount_routes(app: FastAPI, package: str = "lib.api.routes") -> None:
+# src/flexkit/api/router_registry.py  — nothing to change
+def mount_routes(app: FastAPI, package: str = "flexkit.api.routes") -> None:
     mod = importlib.import_module(package)
     for _, name, _ in pkgutil.iter_modules(mod.__path__):
         sub = importlib.import_module(f"{package}.{name}")
@@ -425,7 +425,7 @@ appear automatically under the `products` tag.
 # tests/test_product_repository.py
 import uuid
 import pytest
-from lib.repositories.product_repository import ProductRepository
+from flexkit.repositories.product_repository import ProductRepository
 
 
 def test_create_product(db_factory):
@@ -478,8 +478,8 @@ def test_delete_nonexistent_product(db_factory):
 
 ```python
 # tests/test_product_service.py
-from lib.contracts.base import ActionRequest
-from lib.services.product_service import ProductService
+from flexkit.contracts.base import ActionRequest
+from flexkit.services.product_service import ProductService
 
 
 def test_product_service_create(db_factory):
@@ -571,9 +571,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from lib.api.routes import products as products_routes
-from lib.database.session import ConnectionRegistry, SessionFactory
-from lib.database.base import Base
+from flexkit.api.routes import products as products_routes
+from flexkit.database.session import ConnectionRegistry, SessionFactory
+from flexkit.database.base import Base
 
 
 def _shared_memory_factory() -> SessionFactory:
@@ -645,7 +645,7 @@ automatically.
 
 ### 1. Contracts First
 
-`ActionRequest` and `ActionResult` are defined in `lib/contracts/base.py` and are
+`ActionRequest` and `ActionResult` are defined in `src/flexkit/contracts/base.py` and are
 the only interface callers see. Define your action names (`"create"`, `"get"`,
 `"list"`, `"delete"`, `"stage"`, `"confirm"`, `"cancel"`) before writing any
 service code. The names are the contract — keep them stable.
@@ -691,7 +691,7 @@ call `ConnectionRegistry.get()` in the FastAPI dependency function. This means:
 
 ### 6. Auto-Discovery
 
-Any file placed in `lib/api/routes/` that defines `router = APIRouter(...)` is
+Any file placed in `src/flexkit/api/routes/` that defines `router = APIRouter(...)` is
 mounted automatically. There is no registration step, no list to update.
 
 ---
@@ -709,7 +709,7 @@ Before considering an entity complete, verify each of the following:
 - [ ] Service (staged): `stage → cancel` verifies the record was NOT committed
 - [ ] API: happy-path GET and POST return correct status codes and body shape
 - [ ] API: 404 returned for a valid-format UUID that does not exist in the database
-- [ ] Coverage: run `pytest --cov=lib --cov-fail-under=85` and confirm it passes
+- [ ] Coverage: run `pytest --cov=flexkit --cov-fail-under=85` and confirm it passes
 
 The `db_factory` fixture in `tests/conftest.py` is available in every test file
 without any extra imports. Use it. Do not create real databases in tests.

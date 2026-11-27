@@ -108,7 +108,7 @@ Example:
 
 ```text
 FAILED tests/test_smoke.py::test_route_renders_without_errors[/products/1]
-    AttributeError: module 'lib.views.product_detail' has no attribute 'view'
+    AttributeError: module 'flexkit.views.product_detail' has no attribute 'view'
 ```
 
 That tells you: someone renamed or deleted the `view()` function in `product_detail.py`. Go look at line 1 of that file.
@@ -117,7 +117,7 @@ That tells you: someone renamed or deleted the `view()` function in `product_det
 
 ## The 5 failures you'll hit most often
 
-### 1. `AttributeError: module 'lib.views.X' has no attribute 'view'`
+### 1. `AttributeError: module 'flexkit.views.X' has no attribute 'view'`
 
 You forgot the `view()` function at the bottom of your view file:
 

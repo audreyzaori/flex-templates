@@ -131,7 +131,7 @@ def build(self) -> ft.Control   # returns the Flet control
 One responsibility per file. File name is snake_case of the primary class.
 
 ```
-lib/
+src/flexkit/
 ├── contracts/
 │   └── base.py                 ← ActionRequest, ActionResult, Event (pure Pydantic)
 │
@@ -175,7 +175,7 @@ lib/
 │
 ├── api/
 │   ├── server.py               ← BackendServer (Uvicorn daemon thread)
-│   ├── router_registry.py      ← auto-discovers lib/api/routes/ modules
+│   ├── router_registry.py      ← auto-discovers src/flexkit/api/routes/ modules
 │   ├── mount_service.py        ← mount_service() — auto-generates POST routes from SimpleService
 │   └── routes/
 │       ├── users.py            ← manual REST routes for User (/users)
@@ -212,7 +212,7 @@ These rules prevent circular imports and keep layers clean.
 
 | Layer | May import | Must not import |
 |---|---|---|
-| `contracts/` | `pydantic` only | anything from `lib/` |
+| `contracts/` | `pydantic` only | anything from `src/flexkit/` |
 | `core/` | `contracts/` | `ui/`, `api/`, `views/`, `services/` |
 | `models/` | `database/base.py` | services, views, API |
 | `repositories/` | `core/`, `models/`, `database/` | services, views, API, ui |
@@ -227,7 +227,7 @@ These rules prevent circular imports and keep layers clean.
 
 ```python
 # WRONG — views importing services directly
-from lib.services.user_service import UserService
+from flexkit.services.user_service import UserService
 
 # CORRECT — services arrive via props
 def build_content(self):
@@ -238,8 +238,8 @@ def build_content(self):
 
 ```python
 # OK — registries are global lookup tables, not stateful services
-from lib.database.session import ConnectionRegistry
-from lib.services.cache_registry import CacheRegistry
+from flexkit.database.session import ConnectionRegistry
+from flexkit.services.cache_registry import CacheRegistry
 
 names = ConnectionRegistry.list()
 adapter = CacheRegistry.get("redis")

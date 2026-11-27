@@ -21,16 +21,16 @@ The router is **convention-based**: filename = URL.
 
 | File | URL |
 |---|---|
-| `lib/views/dashboard.py` | `/dashboard` |
-| `lib/views/admin/users.py` | `/admin/users` |
-| `lib/views/profile.py` | `/profile` |
+| `src/flexkit/views/dashboard.py` | `/dashboard` |
+| `src/flexkit/views/admin/users.py` | `/admin/users` |
+| `src/flexkit/views/profile.py` | `/profile` |
 
 **Step 1.** Create the file. Subclass `BaseView` and expose a `view()` function:
 
 ```python
-# lib/views/dashboard.py
+# src/flexkit/views/dashboard.py
 import flet as ft
-from lib.ui.layouts.base_view import BaseView
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class DashboardView(BaseView):
@@ -47,7 +47,7 @@ def view(page: ft.Page, props: dict) -> ft.View:
     return DashboardView(page, props).render()
 ```
 
-**Step 2.** Add it to the sidebar (optional). Edit [lib/ui/layouts/base_view.py](../lib/ui/layouts/base_view.py):
+**Step 2.** Add it to the sidebar (optional). Edit [src/flexkit/ui/layouts/base_view.py](../../src/flexkit/ui/layouts/base_view.py):
 
 ```python
 SIDEBAR_ITEMS = [
@@ -107,9 +107,9 @@ The available pieces:
 **Step 1.** Define a Pydantic model for the params on your view class:
 
 ```python
-# lib/views/product_detail.py
+# src/flexkit/views/product_detail.py
 from pydantic import BaseModel
-from lib.ui.layouts.base_view import BaseView
+from flexkit.ui.layouts.base_view import BaseView
 
 
 class ProductDetailView(BaseView):
@@ -131,7 +131,7 @@ def view(page, props):
 **Step 2.** Register the route in [main.py](../main.py):
 
 ```python
-router.register("/products/{id}", "lib.views.product_detail")
+router.register("/products/{id}", "flexkit.views.product_detail")
 ```
 
 That's it. Now:
@@ -160,7 +160,7 @@ def build_content(self):
 ## 4. Add a navigation button
 
 ```python
-from lib.ui.components.nav_button import NavButton
+from flexkit.ui.components.nav_button import NavButton
 
 NavButton("Go to Profile", "/profile", self.nav_service)
 ```
@@ -176,7 +176,7 @@ NavButton("View Order #42", "/orders/42?ref=email", self.nav_service)
 ## 5. Add a back button
 
 ```python
-from lib.ui.components.back_button import BackButton
+from flexkit.ui.components.back_button import BackButton
 
 BackButton(self.nav_service)
 ```
@@ -213,7 +213,7 @@ ft.ElevatedButton("Save", on_click=show_message)
 When you want to call into business logic, wrap it in an `ActionRequest`:
 
 ```python
-from lib.contracts.base import ActionRequest
+from flexkit.contracts.base import ActionRequest
 
 def create_user(_):
     user_service = self.props["user_service"]   # injected via props
@@ -249,7 +249,7 @@ Common events the system already fires:
 Publish your own from any service:
 
 ```python
-from lib.contracts.base import Event
+from flexkit.contracts.base import Event
 
 event_bus.publish(Event(type="user.created", payload={"id": 42}))
 ```
@@ -274,10 +274,10 @@ Now every view has `self.props["user_service"]` available.
 
 ## 10. Make a custom component
 
-Drop a class in `lib/ui/components/`. It's just a Flet control with the constructor hardcoded:
+Drop a class in `src/flexkit/ui/components/`. It's just a Flet control with the constructor hardcoded:
 
 ```python
-# lib/ui/components/badge.py
+# src/flexkit/ui/components/badge.py
 import flet as ft
 
 
@@ -294,7 +294,7 @@ class Badge(ft.Container):
 Use it:
 
 ```python
-from lib.ui.components.badge import Badge
+from flexkit.ui.components.badge import Badge
 
 Badge("NEW", color=ft.Colors.GREEN_400)
 ```
@@ -336,8 +336,8 @@ These show up in `/admin/databases` next to POSTGRES. Add as many as you want �
 ### Use a database in a view or service
 
 ```python
-from lib.database.session import ConnectionRegistry
-from lib.database.query import safe_query
+from flexkit.database.session import ConnectionRegistry
+from flexkit.database.query import safe_query
 
 def build_content(self):
     factory = ConnectionRegistry.get("analytics")   # or "postgres"
@@ -349,8 +349,8 @@ def build_content(self):
 For ORM-based access, use a repository:
 
 ```python
-from lib.repositories.user_repository import UserRepository
-from lib.database.session import ConnectionRegistry
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.database.session import ConnectionRegistry
 
 user_repo = UserRepository(ConnectionRegistry.get("postgres"))
 users = user_repo.list()
@@ -384,8 +384,8 @@ All registered instances appear in `/admin/caches` automatically.
 ### Use a cache adapter in a view or service
 
 ```python
-from lib.services.cache_registry import CacheRegistry
-from lib.contracts.base import ActionRequest
+from flexkit.services.cache_registry import CacheRegistry
+from flexkit.contracts.base import ActionRequest
 
 def save_to_cache(_):
     redis = CacheRegistry.get("redis")
@@ -424,7 +424,7 @@ Then set `MEMCACHED_URL` in the vault — it auto-registers as `"memcached"`.
 ## File map
 
 ```
-lib/
+src/flexkit/
 ├── contracts/base.py              ← ActionRequest, ActionResult, Event
 ├── core/events.py                 ← EventBus
 ├── services/                      ← Business logic
@@ -435,4 +435,4 @@ lib/
 main.py                            ← Wires everything + registers routes
 ```
 
-Most days you'll only touch `lib/views/` and `lib/ui/components/`.
+Most days you'll only touch `src/flexkit/views/` and `src/flexkit/ui/components/`.
