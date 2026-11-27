@@ -125,7 +125,7 @@ def test_enforcement_true_token_without_jti_rejected(http_factory, monkeypatch):
     monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
     from datetime import datetime, timedelta, timezone
 
-    from jose import jwt as _jwt
+    import jwt as _jwt
 
     from flexkit.auth.jwt_handler import get_secret
 

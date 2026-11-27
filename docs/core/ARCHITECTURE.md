@@ -317,7 +317,7 @@ view both call the same `CacheTester` — that's the contract paying off.
 | `lib/api/routes/users.py` | Manual REST endpoints for `User` |
 | `lib/api/routes/auth.py` | `POST /auth/login` — OAuth2 password flow, returns Bearer JWT |
 | `lib/api/routes/caches.py` | Cache adapter HTTP routes |
-| `lib/auth/jwt_handler.py` | `create_token()` / `decode_token()` — HS256 JWT (python-jose) |
+| `lib/auth/jwt_handler.py` | `create_token()` / `decode_token()` — HS256 JWT (PyJWT) |
 | `lib/auth/dependencies.py` | `get_current_user` + `require_roles(*roles)` FastAPI deps |
 | `lib/middleware/logging.py` | `JsonFormatter`, `setup_logging()`, `log_requests` middleware |
 | `lib/tasks/scheduler.py` | `TaskScheduler` — APScheduler wrapper with start/stop lifecycle |

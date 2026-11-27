@@ -1,9 +1,15 @@
 """JWT secret must come from the config object (env > .secrets/.env), never silently the dev default."""
+import jwt
 import pytest
-from jose import JWTError, jwt
 
 from flexkit.auth import jwt_handler
-from flexkit.auth.jwt_handler import _DEV_SECRET, create_token, decode_token, get_secret
+from flexkit.auth.jwt_handler import (
+    _DEV_SECRET,
+    JWTError,
+    create_token,
+    decode_token,
+    get_secret,
+)
 
 
 @pytest.fixture

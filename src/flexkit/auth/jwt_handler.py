@@ -4,9 +4,9 @@ import warnings
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
-from jose import (
-    JWTError,  # noqa: F401 — re-exported so callers only import from here
-    jwt,
+import jwt
+from jwt import (
+    PyJWTError as JWTError,  # noqa: F401 — re-exported so callers only import from here
 )
 
 from flexkit.config.settings import AppConfig as _AppConfig
@@ -58,5 +58,5 @@ def create_token(data: dict, expire_minutes: int = _EXPIRY_MINUTES, token_type: 
 
 
 def decode_token(token: str) -> dict:
-    """Decode and validate a JWT. Raises jose.JWTError if invalid or expired."""
-    return jwt.decode(token, get_secret(), algorithms=[_ALGORITHM])
+    """Decode and validate a JWT. Raises JWTError if invalid or expired."""
+    return jwt.decode(token, get_secret(), algorithms=[_ALGORITHM], options={"require": ["exp"]})

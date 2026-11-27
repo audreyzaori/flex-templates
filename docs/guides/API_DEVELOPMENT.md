@@ -888,7 +888,7 @@ Depends(require_roles("admin", "moderator"))  # either role is enough
 Add to `.env` (or set the environment variable before starting):
 
 ```
-JWT_SECRET_KEY=<generate with: python -c "from jose import jwt; import secrets; print(secrets.token_urlsafe(32))">
+JWT_SECRET_KEY=<generate with: python -c "import secrets; print(secrets.token_urlsafe(32))">
 ```
 
 The server will warn at startup (and exit in API-only / Docker mode) if the

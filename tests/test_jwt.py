@@ -1,5 +1,6 @@
 import pytest
-from jose import JWTError
+
+from flexkit.auth.jwt_handler import JWTError
 
 
 def test_create_and_decode_roundtrip():

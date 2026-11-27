@@ -5,10 +5,10 @@ Time is simulated by writing past expiry values straight into user_sessions.
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import jwt
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from jose import jwt
 
 
 def _past(**kw):
