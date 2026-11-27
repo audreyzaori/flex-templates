@@ -36,6 +36,9 @@ Every path in the Tier 1 and Tier 2 tables is checked by `tests/test_public_api.
 |---|---|
 | `flexkit.api.mount_service.mount_service` | Expose a `SimpleService` as an `APIRouter` |
 | `flexkit.api.router_registry.mount_routes` | Auto-discover and mount route files |
+| `flexkit.core.manifest.describe_service` | List a service's actions as `ActionSpec`s |
+| `flexkit.core.manifest.service_actions` | Public action handlers by name |
+| `flexkit.core.manifest.ActionSpec` | Action name, summary, input schema |
 | `flexkit.auth.permissions.requires` | Permission dependency |
 | `flexkit.auth.roles.roles` | Role dependency |
 | `flexkit.auth.caller.get_caller` | Resolve the authenticated caller |
