@@ -48,7 +48,7 @@ flex-decrypt = "flexkit.config.cli:flex_decrypt"
 flex = "flexkit.cli.new:main"
 
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=62.3"]  # recursive package-data globs
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

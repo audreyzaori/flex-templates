@@ -53,6 +53,8 @@ jobs:
 
       - name: Verify assets ship in the wheel
         run: /tmp/smoke-venv/bin/python -c "import importlib.resources as r; assert r.files('flexkit').joinpath('assets').is_dir()"
+      - name: Verify CLI templates ship in the wheel
+        run: /tmp/smoke-venv/bin/python -c "import importlib.resources as r; assert r.files('flexkit.cli').joinpath('templates/model.py.tmpl').is_file()"
       - name: Verify flex/flex-encrypt/flex-decrypt console scripts resolve
         run: |
           /tmp/smoke-venv/bin/python -c "
