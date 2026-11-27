@@ -51,6 +51,8 @@ jobs:
       - name: Import flexkit from the clean venv and print its version
         run: /tmp/smoke-venv/bin/python -c "import flexkit; print(flexkit.__version__)"
 
+      - name: Verify assets ship in the wheel
+        run: /tmp/smoke-venv/bin/python -c "import importlib.resources as r; assert r.files('flexkit').joinpath('assets').is_dir()"
       - name: Verify flex-encrypt/flex-decrypt console scripts resolve
         run: |
           /tmp/smoke-venv/bin/python -c "

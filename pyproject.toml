@@ -54,7 +54,7 @@ where = ["src"]
 include = ["flexkit*"]
 
 [tool.setuptools.package-data]
-flexkit = ["py.typed"]
+flexkit = ["py.typed", "assets/**/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "flexkit.__version__" }
