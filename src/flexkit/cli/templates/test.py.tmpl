@@ -7,12 +7,15 @@ from ${services_pkg}.${snake}_service import ${name}Service
 
 
 @pytest.fixture
-def service(db_factory):
-    # The model import above must run before tables are created, so create them here.
+def service():
+    # Self-contained: fresh in-memory DB; the model import above registered the table on Base.
     from flexkit.database.base import Base
+    from flexkit.database.session import SessionFactory
 
-    db_factory.create_tables(Base)
-    return ${name}Service(db_factory)
+    factory = SessionFactory("sqlite:///:memory:")
+    factory.create_tables(Base)
+    yield ${name}Service(factory)
+    factory.dispose()
 
 
 def test_create_and_get(service):

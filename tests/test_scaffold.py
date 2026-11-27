@@ -1,6 +1,9 @@
 import compileall
 import importlib
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -57,3 +60,16 @@ def test_scaffold_refuses_overwrite(tmp_path):
 def test_invalid_name_rejected(tmp_path, name):
     assert main(["new", "entity", name, "--out", str(tmp_path)]) != 0
     assert not any(tmp_path.iterdir())
+
+
+def test_generated_test_passes_in_fresh_project(tmp_path):
+    """The scaffolded test file must run green with no conftest from this repo."""
+    assert main(["new", "entity", "WidgetPart", "--out", str(tmp_path)]) == 0
+    src = Path(__file__).resolve().parents[1] / "src"
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(tmp_path), str(src)])}
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         "--rootdir", str(tmp_path), "tests/test_widget_part.py"],
+        cwd=tmp_path, env=env, capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
