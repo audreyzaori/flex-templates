@@ -95,3 +95,10 @@ def test_app_factory_fails_at_startup_without_secret(clean):
 
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
         create_app(FrameworkConfig(app_env="test"))
+
+
+def test_dev_secret_flag_fatal_in_production(clean, monkeypatch):
+    monkeypatch.setenv("ALLOW_DEV_SECRET", "true")
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(RuntimeError, match="APP_ENV=production"):
+        get_secret()

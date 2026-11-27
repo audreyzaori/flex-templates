@@ -31,6 +31,8 @@ def get_secret() -> str:
     Resolved once per process; tests call get_secret.cache_clear().
     """
     config = _AppConfig()
+    if config.allow_dev_secret and config.app_env == "production":
+        raise RuntimeError("ALLOW_DEV_SECRET=true is not allowed when APP_ENV=production.")
     key = config.jwt_secret_key
     if key and not _is_weak(key):
         return key
