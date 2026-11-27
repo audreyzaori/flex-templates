@@ -1,0 +1,1547 @@
+{
+  "E:\\QuantumWolf\\flex-templates\\main.py": {
+    "mtime": 1783916373.1587245,
+    "ast_hash": "daec22f07bc65b55435e66ce428c1276",
+    "semantic_hash": "daec22f07bc65b55435e66ce428c1276"
+  },
+  "E:\\QuantumWolf\\flex-templates\\run.py": {
+    "mtime": 1781146834.4866195,
+    "ast_hash": "b8e700bf14c3cc52e982e3bb33afab5c",
+    "semantic_hash": "b8e700bf14c3cc52e982e3bb33afab5c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\run_test.py": {
+    "mtime": 1777333432.5562675,
+    "ast_hash": "528f5fd3c59e940e0527578793c3e485",
+    "semantic_hash": "528f5fd3c59e940e0527578793c3e485"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\js\\script.js": {
+    "mtime": 1779149173.0824971,
+    "ast_hash": "79d31116dedfee100a6168ccf5827d47",
+    "semantic_hash": "79d31116dedfee100a6168ccf5827d47"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\contracts.py": {
+    "mtime": 1777661779.7190893,
+    "ast_hash": "697c32de2af6fe1f6dd8b5d2bf1c250c",
+    "semantic_hash": "697c32de2af6fe1f6dd8b5d2bf1c250c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\engine.py": {
+    "mtime": 1777661793.846511,
+    "ast_hash": "879b1f40c55907df49b3bde490599b91",
+    "semantic_hash": "879b1f40c55907df49b3bde490599b91"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\keyboard_adapter.py": {
+    "mtime": 1777661802.5991101,
+    "ast_hash": "96098d388ff4a8be632329344290925b",
+    "semantic_hash": "96098d388ff4a8be632329344290925b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\mock_neural_adapter.py": {
+    "mtime": 1777661810.6730485,
+    "ast_hash": "47826efbb5faf461972830db35426540",
+    "semantic_hash": "47826efbb5faf461972830db35426540"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\view.py": {
+    "mtime": 1783916373.1587245,
+    "ast_hash": "9f5e3b78e2ef96673b8ee385c0178611",
+    "semantic_hash": "9f5e3b78e2ef96673b8ee385c0178611"
+  },
+  "E:\\QuantumWolf\\flex-templates\\games\\__init__.py": {
+    "mtime": 1777661772.1297948,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\scripts\\seed_dev.py": {
+    "mtime": 1783916373.159725,
+    "ast_hash": "0645b118f33f42e479377ef35608e68c",
+    "semantic_hash": "0645b118f33f42e479377ef35608e68c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\__init__.py": {
+    "mtime": 1783916373.1607256,
+    "ast_hash": "eca8301da0f0b44d2338cfdba3e4400b",
+    "semantic_hash": "eca8301da0f0b44d2338cfdba3e4400b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\auth_adapter.py": {
+    "mtime": 1783916373.1617258,
+    "ast_hash": "9258137f3aab5c5f88e79031cd4ec59d",
+    "semantic_hash": "9258137f3aab5c5f88e79031cd4ec59d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\backend_adapter.py": {
+    "mtime": 1783916373.1617258,
+    "ast_hash": "0bcbbd331fae1a3a5676dad6837c334a",
+    "semantic_hash": "0bcbbd331fae1a3a5676dad6837c334a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\file_adapter.py": {
+    "mtime": 1783916373.1617258,
+    "ast_hash": "00cd8070a059c94df9689161aa621135",
+    "semantic_hash": "00cd8070a059c94df9689161aa621135"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_auth_adapter.py": {
+    "mtime": 1783916373.1627257,
+    "ast_hash": "6df3e015fa4fb0ec2060b872c6916800",
+    "semantic_hash": "6df3e015fa4fb0ec2060b872c6916800"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_backend_adapter.py": {
+    "mtime": 1783916373.1627257,
+    "ast_hash": "296e4940fc6311296fa93ed113e5d05f",
+    "semantic_hash": "296e4940fc6311296fa93ed113e5d05f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_roles_adapter.py": {
+    "mtime": 1783916373.1627257,
+    "ast_hash": "691cdac9a4b5e00ef94fc871ffa21c0c",
+    "semantic_hash": "691cdac9a4b5e00ef94fc871ffa21c0c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_scheduler_adapter.py": {
+    "mtime": 1783916373.1637251,
+    "ast_hash": "5c9a98172a6b83ea78e3fa2488244e0c",
+    "semantic_hash": "5c9a98172a6b83ea78e3fa2488244e0c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_session.py": {
+    "mtime": 1783916373.1637251,
+    "ast_hash": "9a0e614e0668b8a5777febb5c5f140fd",
+    "semantic_hash": "9a0e614e0668b8a5777febb5c5f140fd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\http_users_adapter.py": {
+    "mtime": 1783916373.1637251,
+    "ast_hash": "2f763c25f44ab2799a20960448381e00",
+    "semantic_hash": "2f763c25f44ab2799a20960448381e00"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\redis_adapter.py": {
+    "mtime": 1783916373.1647255,
+    "ast_hash": "1bc24fdf8a0cf5c3e41ea3ee02b44525",
+    "semantic_hash": "1bc24fdf8a0cf5c3e41ea3ee02b44525"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\roles_adapter.py": {
+    "mtime": 1783916373.1647255,
+    "ast_hash": "ef47872a5df9eac192c1ce9ac6c806f0",
+    "semantic_hash": "ef47872a5df9eac192c1ce9ac6c806f0"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\scheduler_adapter.py": {
+    "mtime": 1783916373.1647255,
+    "ast_hash": "beb1b4f6f54fcab5414b8cd3ae65d21e",
+    "semantic_hash": "beb1b4f6f54fcab5414b8cd3ae65d21e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\users_adapter.py": {
+    "mtime": 1783916373.1647255,
+    "ast_hash": "e02662b44fa6b843e0e345c4c7ba1867",
+    "semantic_hash": "e02662b44fa6b843e0e345c4c7ba1867"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\_utils.py": {
+    "mtime": 1783916373.1607256,
+    "ast_hash": "2ed5d8b6b85368a967b721774645866a",
+    "semantic_hash": "2ed5d8b6b85368a967b721774645866a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\adapters\\__init__.py": {
+    "mtime": 1783916373.1607256,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\mount_service.py": {
+    "mtime": 1783916373.165725,
+    "ast_hash": "cb6bb1b8bc5f5b31709e81a8816c1e80",
+    "semantic_hash": "cb6bb1b8bc5f5b31709e81a8816c1e80"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\rate_limiter.py": {
+    "mtime": 1783916373.165725,
+    "ast_hash": "85e5d0fb641b87a8822d62c0e1f55a19",
+    "semantic_hash": "85e5d0fb641b87a8822d62c0e1f55a19"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\router_registry.py": {
+    "mtime": 1783916373.1667252,
+    "ast_hash": "728bfa8c191042a9de50437d52d79000",
+    "semantic_hash": "728bfa8c191042a9de50437d52d79000"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\server.py": {
+    "mtime": 1783916373.169726,
+    "ast_hash": "c03dddabc21a91039f7a99d8ae7d8cb5",
+    "semantic_hash": "c03dddabc21a91039f7a99d8ae7d8cb5"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\v1.py": {
+    "mtime": 1783916373.169726,
+    "ast_hash": "cf3c85161d9a8102c74209f57ff6460f",
+    "semantic_hash": "cf3c85161d9a8102c74209f57ff6460f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\__init__.py": {
+    "mtime": 1783916373.165725,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\auth.py": {
+    "mtime": 1783916373.1667252,
+    "ast_hash": "508c795aa6180da7e38a49c1151c2264",
+    "semantic_hash": "508c795aa6180da7e38a49c1151c2264"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\caches.py": {
+    "mtime": 1783916373.1677256,
+    "ast_hash": "7cfe0aef0a7d02842dbeaeab01a47687",
+    "semantic_hash": "7cfe0aef0a7d02842dbeaeab01a47687"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\products.py": {
+    "mtime": 1783916373.1677256,
+    "ast_hash": "8c25127d6c0e600ddba5215a72b0d67c",
+    "semantic_hash": "8c25127d6c0e600ddba5215a72b0d67c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\roles.py": {
+    "mtime": 1783916373.1677256,
+    "ast_hash": "08c8aa68dc0ec1a0afc5988e831353de",
+    "semantic_hash": "08c8aa68dc0ec1a0afc5988e831353de"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\scheduler.py": {
+    "mtime": 1783916373.168726,
+    "ast_hash": "33c20d82586c1488620ef34c225a9bfc",
+    "semantic_hash": "33c20d82586c1488620ef34c225a9bfc"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\users.py": {
+    "mtime": 1783916373.168726,
+    "ast_hash": "065f5660c708679ba759d1b063165eab",
+    "semantic_hash": "065f5660c708679ba759d1b063165eab"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\ws.py": {
+    "mtime": 1783916373.168726,
+    "ast_hash": "c5bcd9547495843fa8d4809d14991bb6",
+    "semantic_hash": "c5bcd9547495843fa8d4809d14991bb6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\routes\\__init__.py": {
+    "mtime": 1783916373.1667252,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\websocket\\manager.py": {
+    "mtime": 1783916373.170726,
+    "ast_hash": "eb9a071dec68c828293e75823d0b0b98",
+    "semantic_hash": "eb9a071dec68c828293e75823d0b0b98"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\api\\websocket\\__init__.py": {
+    "mtime": 1783916373.169726,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\caller.py": {
+    "mtime": 1783916373.191728,
+    "ast_hash": "25bfa0b335c5a0b954e3d77d4ec78dd5",
+    "semantic_hash": "25bfa0b335c5a0b954e3d77d4ec78dd5"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\dependencies.py": {
+    "mtime": 1783916373.19273,
+    "ast_hash": "d540190253a6f63064f2abb201821cb1",
+    "semantic_hash": "d540190253a6f63064f2abb201821cb1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\jwt_handler.py": {
+    "mtime": 1783916373.19273,
+    "ast_hash": "0d94e0e35621b0587ffbef1fe5024153",
+    "semantic_hash": "0d94e0e35621b0587ffbef1fe5024153"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\permissions.py": {
+    "mtime": 1783916373.19273,
+    "ast_hash": "58608adcc7c239bea76159cb5028e54a",
+    "semantic_hash": "58608adcc7c239bea76159cb5028e54a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\roles.py": {
+    "mtime": 1783916373.1937294,
+    "ast_hash": "fa8256f0c56a97567ef263621e5597ca",
+    "semantic_hash": "fa8256f0c56a97567ef263621e5597ca"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\auth\\__init__.py": {
+    "mtime": 1783916373.191728,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\config\\cli.py": {
+    "mtime": 1783916373.1937294,
+    "ast_hash": "589cc9cc3a26a2da160e5b61afc447b3",
+    "semantic_hash": "589cc9cc3a26a2da160e5b61afc447b3"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\config\\settings.py": {
+    "mtime": 1783916373.1947293,
+    "ast_hash": "7bc187456967495d81264721be253fec",
+    "semantic_hash": "7bc187456967495d81264721be253fec"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\config\\__init__.py": {
+    "mtime": 1783916373.1937294,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\contracts\\base.py": {
+    "mtime": 1783916373.1947293,
+    "ast_hash": "55f97051a8a0b2218ddf2450f3b9abe8",
+    "semantic_hash": "55f97051a8a0b2218ddf2450f3b9abe8"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\contracts\\view_context.py": {
+    "mtime": 1783916373.1957302,
+    "ast_hash": "497e9bd39ed9244b6898ed661d8cfd00",
+    "semantic_hash": "497e9bd39ed9244b6898ed661d8cfd00"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\contracts\\__init__.py": {
+    "mtime": 1783916373.1947293,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\core\\events.py": {
+    "mtime": 1783916373.1957302,
+    "ast_hash": "1f9cf0b6b76cc95b5afa7a6798fbc725",
+    "semantic_hash": "1f9cf0b6b76cc95b5afa7a6798fbc725"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\core\\interfaces.py": {
+    "mtime": 1783916373.1957302,
+    "ast_hash": "31d80d3e8447e71f82586779f550bce4",
+    "semantic_hash": "31d80d3e8447e71f82586779f550bce4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\core\\__init__.py": {
+    "mtime": 1783916373.1957302,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\base.py": {
+    "mtime": 1783916373.196729,
+    "ast_hash": "1c1b9f7135de57232c837444100a1eef",
+    "semantic_hash": "1c1b9f7135de57232c837444100a1eef"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations.py": {
+    "mtime": 1783916373.196729,
+    "ast_hash": "bf35323829a684c3db3c8dfeb8632d5a",
+    "semantic_hash": "bf35323829a684c3db3c8dfeb8632d5a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\query.py": {
+    "mtime": 1783916373.2000833,
+    "ast_hash": "275e459ebcf0d00c40164b7ad3f8d52f",
+    "semantic_hash": "275e459ebcf0d00c40164b7ad3f8d52f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\session.py": {
+    "mtime": 1783916373.2010884,
+    "ast_hash": "ab0c3438c518136ebe13284c5775e280",
+    "semantic_hash": "ab0c3438c518136ebe13284c5775e280"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\uow.py": {
+    "mtime": 1783916373.2010884,
+    "ast_hash": "cb61b92e1d6a843727dfc6a0fc04baa2",
+    "semantic_hash": "cb61b92e1d6a843727dfc6a0fc04baa2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\__init__.py": {
+    "mtime": 1783916373.196729,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\env.py": {
+    "mtime": 1783916373.197729,
+    "ast_hash": "960b07ba00e982bb713378595c22de55",
+    "semantic_hash": "960b07ba00e982bb713378595c22de55"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\__init__.py": {
+    "mtime": 1783916373.197729,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\1002b8218db7_initial_users_table.py": {
+    "mtime": 1783916373.197729,
+    "ast_hash": "83f25e901f76f6ec2454c9c59ce95fb9",
+    "semantic_hash": "83f25e901f76f6ec2454c9c59ce95fb9"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\bb55af88cf00_add_products_table.py": {
+    "mtime": 1783916373.198728,
+    "ast_hash": "bbdb5763a9dc926869510fe379a18de8",
+    "semantic_hash": "bbdb5763a9dc926869510fe379a18de8"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\da9166023298_add_user_session_meta.py": {
+    "mtime": 1783916373.2000833,
+    "ast_hash": "d4395a15c472311580695285e8623b61",
+    "semantic_hash": "d4395a15c472311580695285e8623b61"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\f04265b2ecec_security_models.py": {
+    "mtime": 1783990116.0750716,
+    "ast_hash": "a44a6dd437c325b72c837c16fb545937",
+    "semantic_hash": "a44a6dd437c325b72c837c16fb545937"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\f5baad507a72_add_roles_and_user_roles_tables.py": {
+    "mtime": 1783916373.2000833,
+    "ast_hash": "95b7fff6a759c86d728d85525c9556f2",
+    "semantic_hash": "95b7fff6a759c86d728d85525c9556f2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\database\\migrations\\versions\\__init__.py": {
+    "mtime": 1783916373.198728,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\email\\console_sender.py": {
+    "mtime": 1783916373.2020874,
+    "ast_hash": "92067cc21ef4abf7f9358a25d7d1a244",
+    "semantic_hash": "92067cc21ef4abf7f9358a25d7d1a244"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\email\\smtp_sender.py": {
+    "mtime": 1783916373.2020874,
+    "ast_hash": "1eddbf493c81dd90c7e67942d11eab70",
+    "semantic_hash": "1eddbf493c81dd90c7e67942d11eab70"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\email\\__init__.py": {
+    "mtime": 1783916373.2020874,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\factory\\app_factory.py": {
+    "mtime": 1783916373.2030869,
+    "ast_hash": "fc83bf2640b0ef75e0fdb12d782f8eff",
+    "semantic_hash": "fc83bf2640b0ef75e0fdb12d782f8eff"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\factory\\config.py": {
+    "mtime": 1783916373.2030869,
+    "ast_hash": "0682b63abbe514e80831a1cbd45571a6",
+    "semantic_hash": "0682b63abbe514e80831a1cbd45571a6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\factory\\flet_factory.py": {
+    "mtime": 1783916373.2040875,
+    "ast_hash": "e9b9feb5a7fa7de439dc2f137a9358c6",
+    "semantic_hash": "e9b9feb5a7fa7de439dc2f137a9358c6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\factory\\__init__.py": {
+    "mtime": 1783916373.2030869,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\middleware\\logging.py": {
+    "mtime": 1783916373.2040875,
+    "ast_hash": "f21c5f3e46cee168b0ae814ceeb1e32c",
+    "semantic_hash": "f21c5f3e46cee168b0ae814ceeb1e32c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\middleware\\__init__.py": {
+    "mtime": 1783916373.2040875,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\api_key.py": {
+    "mtime": 1783916373.2040875,
+    "ast_hash": "070f1ac23496f8eb748e9fffd5fcb155",
+    "semantic_hash": "070f1ac23496f8eb748e9fffd5fcb155"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\client.py": {
+    "mtime": 1783916373.2055924,
+    "ast_hash": "1a247dfdc9996e9818958f599a1798d2",
+    "semantic_hash": "1a247dfdc9996e9818958f599a1798d2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\mixins.py": {
+    "mtime": 1783916373.2055924,
+    "ast_hash": "bce6db7f7cc9b5ae3f3f1925b6426d37",
+    "semantic_hash": "bce6db7f7cc9b5ae3f3f1925b6426d37"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\permission.py": {
+    "mtime": 1783916373.2065978,
+    "ast_hash": "18722a8f64efe0097bcbb7b906a904c4",
+    "semantic_hash": "18722a8f64efe0097bcbb7b906a904c4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\product.py": {
+    "mtime": 1783916373.2065978,
+    "ast_hash": "6d80ec145b260295ba9135f21d958801",
+    "semantic_hash": "6d80ec145b260295ba9135f21d958801"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\role.py": {
+    "mtime": 1783916373.2065978,
+    "ast_hash": "7d3e377697d38e0c5506fdb83054e43f",
+    "semantic_hash": "7d3e377697d38e0c5506fdb83054e43f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\role_permission.py": {
+    "mtime": 1783916373.2075968,
+    "ast_hash": "963998ecae0d15c8dfd08061ee77af7a",
+    "semantic_hash": "963998ecae0d15c8dfd08061ee77af7a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\session.py": {
+    "mtime": 1783916373.2075968,
+    "ast_hash": "d3c08188b769137ec3b2a7c67035847a",
+    "semantic_hash": "d3c08188b769137ec3b2a7c67035847a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\user.py": {
+    "mtime": 1783916373.2075968,
+    "ast_hash": "e80dc99d0a5ac7137f7ef182603fcd90",
+    "semantic_hash": "e80dc99d0a5ac7137f7ef182603fcd90"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\user_permission.py": {
+    "mtime": 1783916373.2075968,
+    "ast_hash": "8dc7ffb7b49aeae5d356989d8d35d924",
+    "semantic_hash": "8dc7ffb7b49aeae5d356989d8d35d924"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\models\\__init__.py": {
+    "mtime": 1783916373.2040875,
+    "ast_hash": "90650e13736022f273a182a6eba5598a",
+    "semantic_hash": "90650e13736022f273a182a6eba5598a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\api_key_repository.py": {
+    "mtime": 1783916373.208597,
+    "ast_hash": "bc3c116e67641e1ff4fb3e1bc6cdef1a",
+    "semantic_hash": "bc3c116e67641e1ff4fb3e1bc6cdef1a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\base.py": {
+    "mtime": 1783916373.208597,
+    "ast_hash": "f0e3e37f588aa45937d3ed6f16b30dff",
+    "semantic_hash": "f0e3e37f588aa45937d3ed6f16b30dff"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\client_repository.py": {
+    "mtime": 1783916373.2095988,
+    "ast_hash": "b8bf8b765fe9a0952ea1d09ac9c34506",
+    "semantic_hash": "b8bf8b765fe9a0952ea1d09ac9c34506"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\permission_repository.py": {
+    "mtime": 1783916373.2095988,
+    "ast_hash": "3eb3260c56ab1741a690c96886fea0e0",
+    "semantic_hash": "3eb3260c56ab1741a690c96886fea0e0"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\product_repository.py": {
+    "mtime": 1783916373.210597,
+    "ast_hash": "3b40329f983bc61f901107631bb3050a",
+    "semantic_hash": "3b40329f983bc61f901107631bb3050a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\role_repository.py": {
+    "mtime": 1783916373.210597,
+    "ast_hash": "b50319c9c0940470cb1565c9fa892241",
+    "semantic_hash": "b50319c9c0940470cb1565c9fa892241"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\session_repository.py": {
+    "mtime": 1783916373.210597,
+    "ast_hash": "5fef459e2bbb27de244d503633b1d792",
+    "semantic_hash": "5fef459e2bbb27de244d503633b1d792"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\user_repository.py": {
+    "mtime": 1783916373.211598,
+    "ast_hash": "530af203c5c10162f1f43ef5303b3263",
+    "semantic_hash": "530af203c5c10162f1f43ef5303b3263"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\repositories\\__init__.py": {
+    "mtime": 1783916373.208597,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\bootstrap.py": {
+    "mtime": 1783916373.211598,
+    "ast_hash": "be1ff774da99c29de24cd6d4d67631bd",
+    "semantic_hash": "be1ff774da99c29de24cd6d4d67631bd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\crypto.py": {
+    "mtime": 1783916373.2125971,
+    "ast_hash": "cf7229f6ce4ecd7c4781ebbc0d0048a8",
+    "semantic_hash": "cf7229f6ce4ecd7c4781ebbc0d0048a8"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\headers.py": {
+    "mtime": 1783916373.2125971,
+    "ast_hash": "9f1e752ae3952d7c5d089c9431901000",
+    "semantic_hash": "9f1e752ae3952d7c5d089c9431901000"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\vault.py": {
+    "mtime": 1783916373.2125971,
+    "ast_hash": "d9c7106d52acc7b3eba1dce742139083",
+    "semantic_hash": "d9c7106d52acc7b3eba1dce742139083"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\vault_service.py": {
+    "mtime": 1783916373.213598,
+    "ast_hash": "b438831f54691c8e3ca2757c5fe4412b",
+    "semantic_hash": "b438831f54691c8e3ca2757c5fe4412b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\vault_store.py": {
+    "mtime": 1783916373.213598,
+    "ast_hash": "a484db032c024da4d3452429555eb704",
+    "semantic_hash": "a484db032c024da4d3452429555eb704"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\security\\__init__.py": {
+    "mtime": 1783916373.211598,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\cache_registry.py": {
+    "mtime": 1783916373.2145996,
+    "ast_hash": "43f75f6884c9fa6243f22a931e338343",
+    "semantic_hash": "43f75f6884c9fa6243f22a931e338343"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\cache_tester.py": {
+    "mtime": 1783916373.2145996,
+    "ast_hash": "860a2988333a5803b0fb8406c1b2822b",
+    "semantic_hash": "860a2988333a5803b0fb8406c1b2822b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\connection_tester.py": {
+    "mtime": 1783916373.2145996,
+    "ast_hash": "4e4be004cfb9d2186a8233a261885b79",
+    "semantic_hash": "4e4be004cfb9d2186a8233a261885b79"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\nav.py": {
+    "mtime": 1783916373.2155976,
+    "ast_hash": "13fab32b4916bdb9232f7cc05576820e",
+    "semantic_hash": "13fab32b4916bdb9232f7cc05576820e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\navigation_service.py": {
+    "mtime": 1783916373.215981,
+    "ast_hash": "10d698b62c0fdd0fd721ed23539d850e",
+    "semantic_hash": "10d698b62c0fdd0fd721ed23539d850e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\product_service.py": {
+    "mtime": 1783916373.2169855,
+    "ast_hash": "84f344f21a6afa19aff75d2e045c56f7",
+    "semantic_hash": "84f344f21a6afa19aff75d2e045c56f7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\role_service.py": {
+    "mtime": 1783916373.2169855,
+    "ast_hash": "91e3c74e0bf540fab017726b71a3de0b",
+    "semantic_hash": "91e3c74e0bf540fab017726b71a3de0b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\schema_inspector.py": {
+    "mtime": 1783916373.2169855,
+    "ast_hash": "2dac8b4a938adad2db6c04cfd701afe8",
+    "semantic_hash": "2dac8b4a938adad2db6c04cfd701afe8"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\setup_service.py": {
+    "mtime": 1783916373.2169855,
+    "ast_hash": "c81607b11964f9ba6a9e7ac3757e209d",
+    "semantic_hash": "c81607b11964f9ba6a9e7ac3757e209d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\user_service.py": {
+    "mtime": 1783916373.2179856,
+    "ast_hash": "6205e22dd6cb855ff33f14db7052f23c",
+    "semantic_hash": "6205e22dd6cb855ff33f14db7052f23c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\services\\__init__.py": {
+    "mtime": 1783916373.213598,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\tasks\\scheduler.py": {
+    "mtime": 1783916373.2179856,
+    "ast_hash": "e58994896b718a6eb0f05af7c8c40853",
+    "semantic_hash": "e58994896b718a6eb0f05af7c8c40853"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\tasks\\__init__.py": {
+    "mtime": 1783916373.2179856,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\adapter.py": {
+    "mtime": 1783916373.2189856,
+    "ast_hash": "f152258a790eb309f6a49e42c8bdaedd",
+    "semantic_hash": "f152258a790eb309f6a49e42c8bdaedd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\api_client.py": {
+    "mtime": 1783916373.2189856,
+    "ast_hash": "3a3b919601b9996aabb8a41917a905f3",
+    "semantic_hash": "3a3b919601b9996aabb8a41917a905f3"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\error_adapter.py": {
+    "mtime": 1783916373.222986,
+    "ast_hash": "a7f1d9d615b2b0d954e1481c7ec39996",
+    "semantic_hash": "a7f1d9d615b2b0d954e1481c7ec39996"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\router.py": {
+    "mtime": 1783916373.2239857,
+    "ast_hash": "9e62216656afac7d607faf8dc62ba932",
+    "semantic_hash": "9e62216656afac7d607faf8dc62ba932"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\__init__.py": {
+    "mtime": 1783916373.2189856,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\admin_tabs.py": {
+    "mtime": 1783916373.219985,
+    "ast_hash": "6cb00009b6ff22c8cdcd89ac06222e8a",
+    "semantic_hash": "6cb00009b6ff22c8cdcd89ac06222e8a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\back_button.py": {
+    "mtime": 1783916373.219985,
+    "ast_hash": "6082183b087e279e80b349c695238267",
+    "semantic_hash": "6082183b087e279e80b349c695238267"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\card.py": {
+    "mtime": 1783916373.2209854,
+    "ast_hash": "1af71c4cd73d8318a0dd2cd820775b66",
+    "semantic_hash": "1af71c4cd73d8318a0dd2cd820775b66"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\copy_button.py": {
+    "mtime": 1783916373.2209854,
+    "ast_hash": "b231ccf10b7caa4afab42301bda69b5c",
+    "semantic_hash": "b231ccf10b7caa4afab42301bda69b5c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\dev_nav.py": {
+    "mtime": 1783916373.2209854,
+    "ast_hash": "16631818e9ba724a9cfc6c1995ae7dd0",
+    "semantic_hash": "16631818e9ba724a9cfc6c1995ae7dd0"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\manage_tabs.py": {
+    "mtime": 1783916373.221989,
+    "ast_hash": "184a04bc99894db55f63dcf83b0c31a4",
+    "semantic_hash": "184a04bc99894db55f63dcf83b0c31a4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\nav_bar.py": {
+    "mtime": 1783916373.221989,
+    "ast_hash": "5d1f23a74e0884f0132167b2dd259a3c",
+    "semantic_hash": "5d1f23a74e0884f0132167b2dd259a3c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\nav_button.py": {
+    "mtime": 1783916373.221989,
+    "ast_hash": "529ee9450aff4809d6ddc449af4a15f2",
+    "semantic_hash": "529ee9450aff4809d6ddc449af4a15f2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\side_bar.py": {
+    "mtime": 1783916373.222986,
+    "ast_hash": "11a9c20ca3d6c55eb1da607652eee3f2",
+    "semantic_hash": "11a9c20ca3d6c55eb1da607652eee3f2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\status_card.py": {
+    "mtime": 1783916373.222986,
+    "ast_hash": "bcd1d2ca560b17af76f69a368c8b8467",
+    "semantic_hash": "bcd1d2ca560b17af76f69a368c8b8467"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\components\\__init__.py": {
+    "mtime": 1783916373.219985,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\layouts\\base_view.py": {
+    "mtime": 1783916373.2239857,
+    "ast_hash": "45c54ddea1f91f830751c42081d732bd",
+    "semantic_hash": "45c54ddea1f91f830751c42081d732bd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\layouts\\protected_view.py": {
+    "mtime": 1783916373.2239857,
+    "ast_hash": "bd171da9595437caf29a92ba7f061e5f",
+    "semantic_hash": "bd171da9595437caf29a92ba7f061e5f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\ui\\layouts\\__init__.py": {
+    "mtime": 1783916373.222986,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\home.py": {
+    "mtime": 1783916373.2259855,
+    "ast_hash": "2a7275ad3e48a7fa9099bfd1863a378c",
+    "semantic_hash": "2a7275ad3e48a7fa9099bfd1863a378c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\login.py": {
+    "mtime": 1783916373.226987,
+    "ast_hash": "8771d115df490cc1db68efc826791504",
+    "semantic_hash": "8771d115df490cc1db68efc826791504"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\not_found.py": {
+    "mtime": 1783916373.227985,
+    "ast_hash": "ec1147f100eda5c009a7ac2b379d2b88",
+    "semantic_hash": "ec1147f100eda5c009a7ac2b379d2b88"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\products.py": {
+    "mtime": 1783916373.2289848,
+    "ast_hash": "61fc809fa0ea1d0455a9367160546be7",
+    "semantic_hash": "61fc809fa0ea1d0455a9367160546be7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\product_detail.py": {
+    "mtime": 1783916373.227985,
+    "ast_hash": "46604a4a05805a54e671592f3938e1c1",
+    "semantic_hash": "46604a4a05805a54e671592f3938e1c1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\security.py": {
+    "mtime": 1783916373.2289848,
+    "ast_hash": "cda1bd4aba4770d67447f8d0b4b61fa0",
+    "semantic_hash": "cda1bd4aba4770d67447f8d0b4b61fa0"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\setup.py": {
+    "mtime": 1783916373.2289848,
+    "ast_hash": "3c3445024655b8ceef87cc4636ba2136",
+    "semantic_hash": "3c3445024655b8ceef87cc4636ba2136"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\vault_test.py": {
+    "mtime": 1783916373.2299848,
+    "ast_hash": "2970afb8ca53860595c09b8d53fb2ca1",
+    "semantic_hash": "2970afb8ca53860595c09b8d53fb2ca1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\__init__.py": {
+    "mtime": 1783916373.2249851,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\admin\\caches.py": {
+    "mtime": 1783916373.2259855,
+    "ast_hash": "85f9f68a0262330b3b7a883572fefe47",
+    "semantic_hash": "85f9f68a0262330b3b7a883572fefe47"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\admin\\databases.py": {
+    "mtime": 1783916373.2259855,
+    "ast_hash": "d9bfbc7b6bec3838fb705b5aad1ec358",
+    "semantic_hash": "d9bfbc7b6bec3838fb705b5aad1ec358"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\admin\\scheduler.py": {
+    "mtime": 1783916373.2259855,
+    "ast_hash": "cd3d48f9747af4e567728d63c9eb94f7",
+    "semantic_hash": "cd3d48f9747af4e567728d63c9eb94f7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\admin\\__init__.py": {
+    "mtime": 1783916373.2249851,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\manage\\roles.py": {
+    "mtime": 1783916373.226987,
+    "ast_hash": "a1c14545f6ac02545b968d2063e2be72",
+    "semantic_hash": "a1c14545f6ac02545b968d2063e2be72"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\manage\\users.py": {
+    "mtime": 1783916373.227985,
+    "ast_hash": "d33b27f45eedb97e01aab336f610d726",
+    "semantic_hash": "d33b27f45eedb97e01aab336f610d726"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\views\\manage\\__init__.py": {
+    "mtime": 1783916373.226987,
+    "ast_hash": "81051bcc2cf1bedf378224b0a93e2877",
+    "semantic_hash": "81051bcc2cf1bedf378224b0a93e2877"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\conftest.py": {
+    "mtime": 1783916373.2319856,
+    "ast_hash": "bf97e30f067009fd6804e41e726e11fd",
+    "semantic_hash": "bf97e30f067009fd6804e41e726e11fd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_adapters.py": {
+    "mtime": 1783916373.2794344,
+    "ast_hash": "d2739057abc104bd3072a450f1eb6784",
+    "semantic_hash": "d2739057abc104bd3072a450f1eb6784"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_admin_caches_view.py": {
+    "mtime": 1783916373.2794344,
+    "ast_hash": "9a525caab30912f70e1e86d261059c64",
+    "semantic_hash": "9a525caab30912f70e1e86d261059c64"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_admin_databases_view.py": {
+    "mtime": 1783916373.2794344,
+    "ast_hash": "6c7ebe13f95543db5e2887ad7884e6a5",
+    "semantic_hash": "6c7ebe13f95543db5e2887ad7884e6a5"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_admin_scheduler_view.py": {
+    "mtime": 1783916373.2804344,
+    "ast_hash": "07a6b62647536370a7921246d89252ee",
+    "semantic_hash": "07a6b62647536370a7921246d89252ee"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_admin_tabs.py": {
+    "mtime": 1783916373.2804344,
+    "ast_hash": "87cf702b516f249f9186c25e2f937e27",
+    "semantic_hash": "87cf702b516f249f9186c25e2f937e27"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_api.py": {
+    "mtime": 1783916373.2814343,
+    "ast_hash": "d4287bea2a38c8fd1ed673aed6709cff",
+    "semantic_hash": "d4287bea2a38c8fd1ed673aed6709cff"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_api_caches.py": {
+    "mtime": 1783916373.2814343,
+    "ast_hash": "e237eb4174f61d91ea90fd815f46bd53",
+    "semantic_hash": "e237eb4174f61d91ea90fd815f46bd53"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_api_roles_assign.py": {
+    "mtime": 1783916373.2814343,
+    "ast_hash": "362ab789f41678208071ccbc430d881f",
+    "semantic_hash": "362ab789f41678208071ccbc430d881f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_api_routes.py": {
+    "mtime": 1783916373.2824347,
+    "ast_hash": "efbc10001d33a2ff6fcf42bc6d5ce511",
+    "semantic_hash": "efbc10001d33a2ff6fcf42bc6d5ce511"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_auth_api.py": {
+    "mtime": 1783916373.2824347,
+    "ast_hash": "d4a9a34dd0ed5331824480191d4a05d4",
+    "semantic_hash": "d4a9a34dd0ed5331824480191d4a05d4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_auth_gaps.py": {
+    "mtime": 1783916373.2834344,
+    "ast_hash": "13f3609ac78244db76418de5b7768abb",
+    "semantic_hash": "13f3609ac78244db76418de5b7768abb"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_auth_me.py": {
+    "mtime": 1783916373.2834344,
+    "ast_hash": "91e40873b7cfe954e16eeef42593aaf6",
+    "semantic_hash": "91e40873b7cfe954e16eeef42593aaf6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_backend_adapter.py": {
+    "mtime": 1783916373.2834344,
+    "ast_hash": "8270a5d14ce4833d058a85adf0f0b062",
+    "semantic_hash": "8270a5d14ce4833d058a85adf0f0b062"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_base_view.py": {
+    "mtime": 1783916373.2844343,
+    "ast_hash": "23a52b2ae7a68f14263b4b09acdcf220",
+    "semantic_hash": "23a52b2ae7a68f14263b4b09acdcf220"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_cache_registry.py": {
+    "mtime": 1783916373.2844343,
+    "ast_hash": "316d28217a06bd3bd8b54f6a5552c0eb",
+    "semantic_hash": "316d28217a06bd3bd8b54f6a5552c0eb"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_cache_tester.py": {
+    "mtime": 1783916373.2844343,
+    "ast_hash": "057e80c205a0eaf18c2881f284930720",
+    "semantic_hash": "057e80c205a0eaf18c2881f284930720"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_cli_vault.py": {
+    "mtime": 1783916373.2854342,
+    "ast_hash": "f6ec9bcf169ad8683ab7bcd60416e992",
+    "semantic_hash": "f6ec9bcf169ad8683ab7bcd60416e992"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_connection_tester.py": {
+    "mtime": 1783916373.2854342,
+    "ast_hash": "ceda3a8c11236f073cd20b45f2a5e66c",
+    "semantic_hash": "ceda3a8c11236f073cd20b45f2a5e66c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_contracts.py": {
+    "mtime": 1783916373.2864344,
+    "ast_hash": "e55964116c6f9eba1510f41d4faccab7",
+    "semantic_hash": "e55964116c6f9eba1510f41d4faccab7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_domain_adapters.py": {
+    "mtime": 1783916373.2864344,
+    "ast_hash": "452f92fe24b874653cdd4778cff64b69",
+    "semantic_hash": "452f92fe24b874653cdd4778cff64b69"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_email_senders.py": {
+    "mtime": 1783916373.2864344,
+    "ast_hash": "23a5d33f78e15ce02d2ca3f1c3c191f1",
+    "semantic_hash": "23a5d33f78e15ce02d2ca3f1c3c191f1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_event_bus.py": {
+    "mtime": 1783916373.2874348,
+    "ast_hash": "a9738a384f62c9628d735fa8592d97c5",
+    "semantic_hash": "a9738a384f62c9628d735fa8592d97c5"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_extras_guards.py": {
+    "mtime": 1783916373.2874348,
+    "ast_hash": "72112423d8e34cadb7270bcc9a7acd25",
+    "semantic_hash": "72112423d8e34cadb7270bcc9a7acd25"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_http_adapters.py": {
+    "mtime": 1783916373.2874348,
+    "ast_hash": "27d2a45e6d342d8161b161a79bba1951",
+    "semantic_hash": "27d2a45e6d342d8161b161a79bba1951"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_http_session.py": {
+    "mtime": 1783916373.288435,
+    "ast_hash": "4a8af1256c3321d673b6bffc029d9b12",
+    "semantic_hash": "4a8af1256c3321d673b6bffc029d9b12"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_interfaces.py": {
+    "mtime": 1783916373.288435,
+    "ast_hash": "de7275935f3b9ab33c8e3fc914f95495",
+    "semantic_hash": "de7275935f3b9ab33c8e3fc914f95495"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_is_active_model.py": {
+    "mtime": 1783916373.288435,
+    "ast_hash": "a7e003cd4a071dcb2e26eda10cf5b7aa",
+    "semantic_hash": "a7e003cd4a071dcb2e26eda10cf5b7aa"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_jwt.py": {
+    "mtime": 1783916373.2894347,
+    "ast_hash": "12e999584c0170ba1d2bd4075593cbad",
+    "semantic_hash": "12e999584c0170ba1d2bd4075593cbad"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_logging_middleware.py": {
+    "mtime": 1783916373.2894347,
+    "ast_hash": "fe577a4445930ed473b89a1c4a028d75",
+    "semantic_hash": "fe577a4445930ed473b89a1c4a028d75"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_login_view.py": {
+    "mtime": 1783916373.2894347,
+    "ast_hash": "388dca4f9f583716343439aaec5a25c7",
+    "semantic_hash": "388dca4f9f583716343439aaec5a25c7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_manage_roles_view.py": {
+    "mtime": 1783916373.2904346,
+    "ast_hash": "693f1597778446792da9e04367f5326b",
+    "semantic_hash": "693f1597778446792da9e04367f5326b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_manage_users_view.py": {
+    "mtime": 1783916373.2904346,
+    "ast_hash": "77daa838a04095f2e1753f2054754860",
+    "semantic_hash": "77daa838a04095f2e1753f2054754860"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_models.py": {
+    "mtime": 1783916373.2914388,
+    "ast_hash": "6b3bb05100a811397203d4d44b87b366",
+    "semantic_hash": "6b3bb05100a811397203d4d44b87b366"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_mount_service.py": {
+    "mtime": 1783916373.2914388,
+    "ast_hash": "2e9923a287b8bba51a20f9ed499f9f89",
+    "semantic_hash": "2e9923a287b8bba51a20f9ed499f9f89"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_multidb_phase1_integration.py": {
+    "mtime": 1783916373.292439,
+    "ast_hash": "719513b330c3be3c6954f22de3d3a56f",
+    "semantic_hash": "719513b330c3be3c6954f22de3d3a56f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_navigation_service.py": {
+    "mtime": 1783916373.292439,
+    "ast_hash": "b8947b15dd05f66808b2cb37bcbfb782",
+    "semantic_hash": "b8947b15dd05f66808b2cb37bcbfb782"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_pagination.py": {
+    "mtime": 1783916373.293439,
+    "ast_hash": "a42095c003e874ffe7a70832f8dcb559",
+    "semantic_hash": "a42095c003e874ffe7a70832f8dcb559"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_pong.py": {
+    "mtime": 1783916373.2944396,
+    "ast_hash": "fef229bad601e0c7c0d39f8252664b2d",
+    "semantic_hash": "fef229bad601e0c7c0d39f8252664b2d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_product_api.py": {
+    "mtime": 1783916373.2944396,
+    "ast_hash": "4276e31abd500aae7ba018a3a60c1294",
+    "semantic_hash": "4276e31abd500aae7ba018a3a60c1294"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_product_repo.py": {
+    "mtime": 1783916373.2944396,
+    "ast_hash": "f8d02b6127b0e11a4c6c235e606cd2df",
+    "semantic_hash": "f8d02b6127b0e11a4c6c235e606cd2df"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_product_service.py": {
+    "mtime": 1783916373.295439,
+    "ast_hash": "05e08c26aa602b392305664c502bdf3d",
+    "semantic_hash": "05e08c26aa602b392305664c502bdf3d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_protected_view.py": {
+    "mtime": 1783916373.295439,
+    "ast_hash": "ec6460fb6b34e6254fd7f5b015821c51",
+    "semantic_hash": "ec6460fb6b34e6254fd7f5b015821c51"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_public_api.py": {
+    "mtime": 1783916373.295439,
+    "ast_hash": "0219e994eac1b6d3b72a83067a9d9f96",
+    "semantic_hash": "0219e994eac1b6d3b72a83067a9d9f96"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_rate_limiter.py": {
+    "mtime": 1783916373.296439,
+    "ast_hash": "cb4480116a0578b96e285db52ab97f5b",
+    "semantic_hash": "cb4480116a0578b96e285db52ab97f5b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_rbac.py": {
+    "mtime": 1783916373.296439,
+    "ast_hash": "2efd53f2479906b83a84ffc810f37244",
+    "semantic_hash": "2efd53f2479906b83a84ffc810f37244"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_repositories.py": {
+    "mtime": 1783916373.297439,
+    "ast_hash": "41237d797a1dbbbf6e78fe36d37b242a",
+    "semantic_hash": "41237d797a1dbbbf6e78fe36d37b242a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_repository_base.py": {
+    "mtime": 1783916373.297439,
+    "ast_hash": "0a013ba548ac58677bff36b4c5b843d6",
+    "semantic_hash": "0a013ba548ac58677bff36b4c5b843d6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_router.py": {
+    "mtime": 1783916373.297439,
+    "ast_hash": "bb0671f7cd34cb2eedb4f051cd18373f",
+    "semantic_hash": "bb0671f7cd34cb2eedb4f051cd18373f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_router_multi_package.py": {
+    "mtime": 1783916373.2984393,
+    "ast_hash": "3b30533eb2456206e0925b0b23480147",
+    "semantic_hash": "3b30533eb2456206e0925b0b23480147"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_router_registry.py": {
+    "mtime": 1783916373.2984393,
+    "ast_hash": "efc32aa3b9a3da7745d0c01be8514a4f",
+    "semantic_hash": "efc32aa3b9a3da7745d0c01be8514a4f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_run.py": {
+    "mtime": 1783916373.2984393,
+    "ast_hash": "7a68a9ecabd3f4ffdc24e6f367101406",
+    "semantic_hash": "7a68a9ecabd3f4ffdc24e6f367101406"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_scheduler.py": {
+    "mtime": 1783916373.2994392,
+    "ast_hash": "62286d0bfb0788b0962284cd2c35c1f7",
+    "semantic_hash": "62286d0bfb0788b0962284cd2c35c1f7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_schema_inspector.py": {
+    "mtime": 1783916373.2994392,
+    "ast_hash": "14dd89238583dc907b57b95429f5dfe5",
+    "semantic_hash": "14dd89238583dc907b57b95429f5dfe5"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_security_behaviour.py": {
+    "mtime": 1783916373.300439,
+    "ast_hash": "9cef2df2f9d538ff538727a346038e41",
+    "semantic_hash": "9cef2df2f9d538ff538727a346038e41"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_security_contract.py": {
+    "mtime": 1783916373.300439,
+    "ast_hash": "fd138c344bb6d0678e35ea1dd36057bc",
+    "semantic_hash": "fd138c344bb6d0678e35ea1dd36057bc"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_security_cors.py": {
+    "mtime": 1783916373.3014388,
+    "ast_hash": "45bae046b728f8007c6a55596ab2a448",
+    "semantic_hash": "45bae046b728f8007c6a55596ab2a448"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_services.py": {
+    "mtime": 1783916373.3014388,
+    "ast_hash": "4649178effa40093dd8e03e0a75fe5df",
+    "semantic_hash": "4649178effa40093dd8e03e0a75fe5df"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_session.py": {
+    "mtime": 1783916373.3014388,
+    "ast_hash": "368cab11936615b4747d42ac136029b2",
+    "semantic_hash": "368cab11936615b4747d42ac136029b2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_settings.py": {
+    "mtime": 1783916373.302439,
+    "ast_hash": "5827458da75c980d3c3a55a20a92a65f",
+    "semantic_hash": "5827458da75c980d3c3a55a20a92a65f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_smoke.py": {
+    "mtime": 1783916373.302439,
+    "ast_hash": "c59cc3a83120a378283dbe940c77763e",
+    "semantic_hash": "c59cc3a83120a378283dbe940c77763e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_status_card.py": {
+    "mtime": 1783916373.302439,
+    "ast_hash": "98b3b91df782cc4156b20052221cd9b7",
+    "semantic_hash": "98b3b91df782cc4156b20052221cd9b7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_uow.py": {
+    "mtime": 1783916373.303439,
+    "ast_hash": "bcbe82dd094957936627a8f6710eed2b",
+    "semantic_hash": "bcbe82dd094957936627a8f6710eed2b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_user_service_auth.py": {
+    "mtime": 1783916373.303439,
+    "ast_hash": "472a08f78a0fbd42dd23b384beb45c4c",
+    "semantic_hash": "472a08f78a0fbd42dd23b384beb45c4c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_vault_service.py": {
+    "mtime": 1783916373.3044393,
+    "ast_hash": "f3137e98f856e090c5808845847a0bee",
+    "semantic_hash": "f3137e98f856e090c5808845847a0bee"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\test_websocket.py": {
+    "mtime": 1783916373.3044393,
+    "ast_hash": "d2854ccc2f4aafed24c584f1b8529df2",
+    "semantic_hash": "d2854ccc2f4aafed24c584f1b8529df2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\__init__.py": {
+    "mtime": 1777332992.2998974,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\test_caller.py": {
+    "mtime": 1783916373.2299848,
+    "ast_hash": "1dab3bdbf989ad1ea18de1300e4a7ce1",
+    "semantic_hash": "1dab3bdbf989ad1ea18de1300e4a7ce1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\test_permissions.py": {
+    "mtime": 1783916373.2309844,
+    "ast_hash": "4c69e5f681b52e015c84d97eab76a131",
+    "semantic_hash": "4c69e5f681b52e015c84d97eab76a131"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\test_roles_inheritance.py": {
+    "mtime": 1783916373.2309844,
+    "ast_hash": "8d1c94f7dfa1a324685f6ba3965c5958",
+    "semantic_hash": "8d1c94f7dfa1a324685f6ba3965c5958"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\test_session_enforcement.py": {
+    "mtime": 1783916373.2309844,
+    "ast_hash": "96481b58938c40f7d5580422cf23e18e",
+    "semantic_hash": "96481b58938c40f7d5580422cf23e18e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\test_session_lifecycle.py": {
+    "mtime": 1783916373.2319856,
+    "ast_hash": "1206107342c9cfe7d362234c25a67c7f",
+    "semantic_hash": "1206107342c9cfe7d362234c25a67c7f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\auth\\__init__.py": {
+    "mtime": 1780967955.6808722,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\factory\\test_app_factory.py": {
+    "mtime": 1783916373.2329848,
+    "ast_hash": "4feaef7d587ea5e4e9baa03b8d6ac909",
+    "semantic_hash": "4feaef7d587ea5e4e9baa03b8d6ac909"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\factory\\test_config.py": {
+    "mtime": 1783916373.2329848,
+    "ast_hash": "dbed3d69651a33e4767c5c14fabd9eaf",
+    "semantic_hash": "dbed3d69651a33e4767c5c14fabd9eaf"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\factory\\__init__.py": {
+    "mtime": 1780966973.7281466,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\__init__.py": {
+    "mtime": 1781048321.7869716,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes\\admin_zone.py": {
+    "mtime": 1783916373.2329848,
+    "ast_hash": "18d5ebab9aaf0de5d07bbc950a9919b7",
+    "semantic_hash": "18d5ebab9aaf0de5d07bbc950a9919b7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes\\mixed_access.py": {
+    "mtime": 1783916373.2339852,
+    "ast_hash": "b417baf2661a964781d61c59b52f0112",
+    "semantic_hash": "b417baf2661a964781d61c59b52f0112"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes\\__init__.py": {
+    "mtime": 1781048322.8080833,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes_base\\ping.py": {
+    "mtime": 1783916373.2734342,
+    "ast_hash": "a1e3643198d57dd26b32a8658daf2ab2",
+    "semantic_hash": "a1e3643198d57dd26b32a8658daf2ab2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes_base\\__init__.py": {
+    "mtime": 1783916373.2734342,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes_override\\ping.py": {
+    "mtime": 1783916373.2744348,
+    "ast_hash": "ec37e15ea1589ddc026e49d30c04b65b",
+    "semantic_hash": "ec37e15ea1589ddc026e49d30c04b65b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\routes_override\\__init__.py": {
+    "mtime": 1783916373.2734342,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\views_base\\dash.py": {
+    "mtime": 1783916373.2744348,
+    "ast_hash": "6cd0feb0d95f7917dca1c7e8e92ac177",
+    "semantic_hash": "6cd0feb0d95f7917dca1c7e8e92ac177"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\views_base\\__init__.py": {
+    "mtime": 1783916373.2744348,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\views_override\\dash.py": {
+    "mtime": 1783916373.2754345,
+    "ast_hash": "d7fb9427d043eb3c652a6a98e8c048c9",
+    "semantic_hash": "d7fb9427d043eb3c652a6a98e8c048c9"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\views_override\\not_found.py": {
+    "mtime": 1783916373.2754345,
+    "ast_hash": "3b3fb4d7ffd10c409b4745b7f77717f9",
+    "semantic_hash": "3b3fb4d7ffd10c409b4745b7f77717f9"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\fixtures\\views_override\\__init__.py": {
+    "mtime": 1783916373.2754345,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\models\\test_security_models.py": {
+    "mtime": 1783916373.2764347,
+    "ast_hash": "97f8c1d87fac081918c09c0e293fdc2f",
+    "semantic_hash": "97f8c1d87fac081918c09c0e293fdc2f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\models\\test_session_meta.py": {
+    "mtime": 1783916373.2764347,
+    "ast_hash": "457afd79c70a7bb76916a9ec18348107",
+    "semantic_hash": "457afd79c70a7bb76916a9ec18348107"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\models\\__init__.py": {
+    "mtime": 1780961958.1391306,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\repositories\\test_security_repos.py": {
+    "mtime": 1783916373.2764347,
+    "ast_hash": "679cd9bc5a6b249f0ef7036e61c90ec4",
+    "semantic_hash": "679cd9bc5a6b249f0ef7036e61c90ec4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\repositories\\test_session_repository_extended.py": {
+    "mtime": 1783916373.2774346,
+    "ast_hash": "b8f37bad2665c777eb24c9289163182c",
+    "semantic_hash": "b8f37bad2665c777eb24c9289163182c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\security\\test_bootstrap.py": {
+    "mtime": 1783916373.2774346,
+    "ast_hash": "df09db5e942afa076ed772d99a61fba4",
+    "semantic_hash": "df09db5e942afa076ed772d99a61fba4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\security\\test_headers.py": {
+    "mtime": 1783916373.2774346,
+    "ast_hash": "3bd1217ced8e8764bbe2a6f250f687de",
+    "semantic_hash": "3bd1217ced8e8764bbe2a6f250f687de"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\security\\test_safety.py": {
+    "mtime": 1783916373.278434,
+    "ast_hash": "728bc3f742698fcbf25b4dde2574882b",
+    "semantic_hash": "728bc3f742698fcbf25b4dde2574882b"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\security\\__init__.py": {
+    "mtime": 1780966825.5329978,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\services\\test_setup_service.py": {
+    "mtime": 1783916373.278434,
+    "ast_hash": "3ee3912e4853d325705f00d9c1fc709c",
+    "semantic_hash": "3ee3912e4853d325705f00d9c1fc709c"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\services\\__init__.py": {
+    "mtime": 1781143418.4552898,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\ui\\test_api_client.py": {
+    "mtime": 1783916373.3044393,
+    "ast_hash": "ad09b5946cb5d10b468b3eb49e821f80",
+    "semantic_hash": "ad09b5946cb5d10b468b3eb49e821f80"
+  },
+  "E:\\QuantumWolf\\flex-templates\\tests\\ui\\__init__.py": {
+    "mtime": 1780968151.3093176,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\CHANGELOG.md": {
+    "mtime": 1780712650.4885197,
+    "ast_hash": "7675564fe7e2990f4bfd24115f3d7bf0",
+    "semantic_hash": "7675564fe7e2990f4bfd24115f3d7bf0"
+  },
+  "E:\\QuantumWolf\\flex-templates\\CLAUDE.md": {
+    "mtime": 1794007828.499777,
+    "ast_hash": "57ac9232b50ad7758f8abbd79389fab4",
+    "semantic_hash": "57ac9232b50ad7758f8abbd79389fab4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docker-compose.yml": {
+    "mtime": 1779237795.3280246,
+    "ast_hash": "1b72facf7550ec0b20dbc7f9701a0361",
+    "semantic_hash": "1b72facf7550ec0b20dbc7f9701a0361"
+  },
+  "E:\\QuantumWolf\\flex-templates\\README.md": {
+    "mtime": 1795799357.3009124,
+    "ast_hash": "f472f18e1aaf568dcd26729d400f33cd",
+    "semantic_hash": "f472f18e1aaf568dcd26729d400f33cd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\.github\\workflows\\release.yml": {
+    "mtime": 1783916373.1567261,
+    "ast_hash": "4f5cb1aacab33b34113ac5cc51302802",
+    "semantic_hash": "4f5cb1aacab33b34113ac5cc51302802"
+  },
+  "E:\\QuantumWolf\\flex-templates\\.github\\workflows\\test.yml": {
+    "mtime": 1783916373.1567261,
+    "ast_hash": "db1bcb38637ce9cb2604be244a4a5dea",
+    "semantic_hash": "db1bcb38637ce9cb2604be244a4a5dea"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\anti-patterns.html": {
+    "mtime": 1779490669.9466817,
+    "ast_hash": "d1af78824f1c81f96d8eab1c3cbc8c9d",
+    "semantic_hash": "d1af78824f1c81f96d8eab1c3cbc8c9d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\api-development.html": {
+    "mtime": 1779511072.888685,
+    "ast_hash": "729b4cdd24beba288d76aebaef8f7778",
+    "semantic_hash": "729b4cdd24beba288d76aebaef8f7778"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\architecture.html": {
+    "mtime": 1779413100.2315712,
+    "ast_hash": "0875f760830043e4103c60fdd1597797",
+    "semantic_hash": "0875f760830043e4103c60fdd1597797"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\decision-trees.html": {
+    "mtime": 1779490544.810811,
+    "ast_hash": "e2d9f8981f67df78601afe812190977e",
+    "semantic_hash": "e2d9f8981f67df78601afe812190977e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\email.html": {
+    "mtime": 1779584531.1053367,
+    "ast_hash": "d55a83977ac028d16eecbdbe13b4537a",
+    "semantic_hash": "d55a83977ac028d16eecbdbe13b4537a"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\http-mode.html": {
+    "mtime": 1779490298.4747791,
+    "ast_hash": "3d5c51dd75c206ec7ea0a603f23d2626",
+    "semantic_hash": "3d5c51dd75c206ec7ea0a603f23d2626"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\index.html": {
+    "mtime": 1781554406.4782255,
+    "ast_hash": "b848a92a34111b804a31ceb2add37996",
+    "semantic_hash": "b848a92a34111b804a31ceb2add37996"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\migrations.html": {
+    "mtime": 1779320248.0212555,
+    "ast_hash": "2d28bf2b988b53a251d974d7340d3891",
+    "semantic_hash": "2d28bf2b988b53a251d974d7340d3891"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\pong.html": {
+    "mtime": 1779209968.4565368,
+    "ast_hash": "efc9870f1c71013c06f08d2360db6257",
+    "semantic_hash": "efc9870f1c71013c06f08d2360db6257"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\README.md": {
+    "mtime": 1779212023.9537613,
+    "ast_hash": "96f53765b102fc9ab8ef09c1cf69cdf3",
+    "semantic_hash": "96f53765b102fc9ab8ef09c1cf69cdf3"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\security.html": {
+    "mtime": 1781554396.986201,
+    "ast_hash": "148506eea7cc90f4fc154848ee572646",
+    "semantic_hash": "148506eea7cc90f4fc154848ee572646"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\setup-wizard.html": {
+    "mtime": 1781554363.810961,
+    "ast_hash": "bedcb1245aa375c003d744024c1ba661",
+    "semantic_hash": "bedcb1245aa375c003d744024c1ba661"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\template.html": {
+    "mtime": 1779209964.2545612,
+    "ast_hash": "029b307342f2023dd2af76a88ccfdcf4",
+    "semantic_hash": "029b307342f2023dd2af76a88ccfdcf4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\troubleshooting.html": {
+    "mtime": 1779490601.964863,
+    "ast_hash": "452e6d61c7b7cef6546045dc8bb07ebd",
+    "semantic_hash": "452e6d61c7b7cef6546045dc8bb07ebd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\api-docs\\view-development.html": {
+    "mtime": 1779490482.298936,
+    "ast_hash": "7b64bb3e0e229f72c2fd7356cd5a69f4",
+    "semantic_hash": "7b64bb3e0e229f72c2fd7356cd5a69f4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\core\\ARCHITECTURE.md": {
+    "mtime": 1779412792.9420042,
+    "ast_hash": "f77592321b5ce18a76aa4f149f1ba7a3",
+    "semantic_hash": "f77592321b5ce18a76aa4f149f1ba7a3"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\core\\CONTRACTS_GUIDE.md": {
+    "mtime": 1779212213.5815556,
+    "ast_hash": "d264a65c120abe192f7b1f27e8b41157",
+    "semantic_hash": "d264a65c120abe192f7b1f27e8b41157"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\core\\CONVENTIONS.md": {
+    "mtime": 1779412917.6661563,
+    "ast_hash": "0f3438fb14ae1d18870896bae2f6fff3",
+    "semantic_hash": "0f3438fb14ae1d18870896bae2f6fff3"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\examples\\API_PATTERN_TEMPLATE.md": {
+    "mtime": 1779212626.2968864,
+    "ast_hash": "97435ad1c4a8597461dfdbd7cdeeb4bc",
+    "semantic_hash": "97435ad1c4a8597461dfdbd7cdeeb4bc"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\examples\\PONG_EXAMPLE.md": {
+    "mtime": 1779212623.1194372,
+    "ast_hash": "f2d563d35f458f85d66c8306be7a1ba6",
+    "semantic_hash": "f2d563d35f458f85d66c8306be7a1ba6"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\ADDING_STUFF.md": {
+    "mtime": 1779318932.1381536,
+    "ast_hash": "9dc36ba473b1992eec00528cd5b64a00",
+    "semantic_hash": "9dc36ba473b1992eec00528cd5b64a00"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\API_DEVELOPMENT.md": {
+    "mtime": 1779584489.2650747,
+    "ast_hash": "fcfd0bb58add951393dddf9c3a0e45d4",
+    "semantic_hash": "fcfd0bb58add951393dddf9c3a0e45d4"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\DOCKER_INTEGRATION.md": {
+    "mtime": 1780712620.8704162,
+    "ast_hash": "633388d52ed6f0f78be4fc7116bd5cb7",
+    "semantic_hash": "633388d52ed6f0f78be4fc7116bd5cb7"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\EMAIL.md": {
+    "mtime": 1779584339.9618275,
+    "ast_hash": "c876f8c2a16fdc657ce4d2a76d8c5d5e",
+    "semantic_hash": "c876f8c2a16fdc657ce4d2a76d8c5d5e"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\EXTENDING_BACKEND.md": {
+    "mtime": 1779412850.529913,
+    "ast_hash": "1d7f0501c88bce933c85935a393b12f1",
+    "semantic_hash": "1d7f0501c88bce933c85935a393b12f1"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\GETTING_STARTED.md": {
+    "mtime": 1783989030.0734406,
+    "ast_hash": "23e868e3cab843bcdf386df572302074",
+    "semantic_hash": "23e868e3cab843bcdf386df572302074"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\ONBOARDING_DEPLOYMENT.md": {
+    "mtime": 1779296895.773912,
+    "ast_hash": "ad965ec637f307106aa2cc5882e9c83f",
+    "semantic_hash": "ad965ec637f307106aa2cc5882e9c83f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\QUICKSTART.md": {
+    "mtime": 1783988599.796494,
+    "ast_hash": "2b1e07693c69e618c5562be5abb6ad53",
+    "semantic_hash": "2b1e07693c69e618c5562be5abb6ad53"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\SECURITY.md": {
+    "mtime": 1781554296.0537305,
+    "ast_hash": "1eac2dda36d628cc865a1db75f58ae11",
+    "semantic_hash": "1eac2dda36d628cc865a1db75f58ae11"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\SETUP_WIZARD.md": {
+    "mtime": 1781554269.9561887,
+    "ast_hash": "1d88c2d8c3f9f4a80209e1446d4ccda9",
+    "semantic_hash": "1d88c2d8c3f9f4a80209e1446d4ccda9"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\VIEW_DEVELOPMENT.md": {
+    "mtime": 1779584376.1034322,
+    "ast_hash": "d0c6a60af11e22d314416e809cae9833",
+    "semantic_hash": "d0c6a60af11e22d314416e809cae9833"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\guides\\WRAPPERS.md": {
+    "mtime": 1779212364.0185,
+    "ast_hash": "d9ca37baaedb97067057486e478033d2",
+    "semantic_hash": "d9ca37baaedb97067057486e478033d2"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\reference\\DECISION_TREES.md": {
+    "mtime": 1779212521.8021095,
+    "ast_hash": "379907e1c5efcf0c3a56f0fe7ad4e18d",
+    "semantic_hash": "379907e1c5efcf0c3a56f0fe7ad4e18d"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\reference\\MIGRATIONS.md": {
+    "mtime": 1779319994.3357513,
+    "ast_hash": "d57ce949973281cd811efaeb6fdd9eef",
+    "semantic_hash": "d57ce949973281cd811efaeb6fdd9eef"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\reference\\TESTING.md": {
+    "mtime": 1779296857.7724428,
+    "ast_hash": "740f6c1417e270c358ef438bd4a66282",
+    "semantic_hash": "740f6c1417e270c358ef438bd4a66282"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\reference\\VAULT_USAGE.md": {
+    "mtime": 1779212525.9235535,
+    "ast_hash": "f4bd3af8de41a88ccdf768b049baad74",
+    "semantic_hash": "f4bd3af8de41a88ccdf768b049baad74"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\troubleshooting\\ANTI_PATTERNS.md": {
+    "mtime": 1779212619.1215074,
+    "ast_hash": "8032219732e776b98fb3ebf179cfcd4f",
+    "semantic_hash": "8032219732e776b98fb3ebf179cfcd4f"
+  },
+  "E:\\QuantumWolf\\flex-templates\\docs\\troubleshooting\\TROUBLESHOOTING.md": {
+    "mtime": 1779212605.6675334,
+    "ast_hash": "53522f174d7d44012271074f2de77937",
+    "semantic_hash": "53522f174d7d44012271074f2de77937"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\png\\bg.png": {
+    "mtime": 1783916373.174726,
+    "ast_hash": "2a0de0e85232a0c17ca70ae56f875a66",
+    "semantic_hash": "2a0de0e85232a0c17ca70ae56f875a66"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\png\\error.png": {
+    "mtime": 1783916373.174726,
+    "ast_hash": "bdb846671c1313a6f84907b317f0c4fd",
+    "semantic_hash": "bdb846671c1313a6f84907b317f0c4fd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\png\\logo.png": {
+    "mtime": 1783916373.1757257,
+    "ast_hash": "e5e25b5df694f2a499aba2780e4069ae",
+    "semantic_hash": "e5e25b5df694f2a499aba2780e4069ae"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\svg\\bg.svg": {
+    "mtime": 1783916373.1907246,
+    "ast_hash": "a19873a2b07c3ffc5c4e88ff2639e9aa",
+    "semantic_hash": "a19873a2b07c3ffc5c4e88ff2639e9aa"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\svg\\logo-black.svg": {
+    "mtime": 1783916373.1907246,
+    "ast_hash": "74eaed52f09cbeb4458d31b711a23249",
+    "semantic_hash": "74eaed52f09cbeb4458d31b711a23249"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\svg\\logo-white.svg": {
+    "mtime": 1783916373.1907246,
+    "ast_hash": "d155bcba4ced9aedbedde640fd981fdd",
+    "semantic_hash": "d155bcba4ced9aedbedde640fd981fdd"
+  },
+  "E:\\QuantumWolf\\flex-templates\\src\\flexkit\\assets\\svg\\page-not-found.svg": {
+    "mtime": 1783916373.191728,
+    "ast_hash": "e0bc2cbec95bfa5884c827223f9101a4",
+    "semantic_hash": "e0bc2cbec95bfa5884c827223f9101a4"
+  }
+}

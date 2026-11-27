@@ -49,4 +49,4 @@ htmlcov/
 .DS_Store
 *.db
 *.sqlite
-graphify-out/
+
