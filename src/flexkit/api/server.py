@@ -14,10 +14,12 @@ import uvicorn
 from fastapi import FastAPI
 
 from flexkit.api.router_registry import mount_routes
+from flexkit.auth.jwt_handler import get_secret
 
 
 def create_app() -> FastAPI:
     """Create and return a FastAPI application with all routes mounted."""
+    get_secret()  # fail at startup, not on the first login, if no JWT secret is configured
     app = FastAPI()
     mount_routes(app)
     return app

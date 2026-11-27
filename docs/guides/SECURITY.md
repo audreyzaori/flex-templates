@@ -53,8 +53,8 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 
 | Variable | Default | Effect |
 |---|---|---|
-| `JWT_SECRET_KEY` | `dev-secret-change-me` | Signs and verifies all JWTs |
-| `JWT_STRICT` | `false` | `true` → hard-fail on startup if dev secret is still set |
+| `JWT_SECRET_KEY` | *(none — required)* | Signs and verifies all JWTs. Read from the environment or `.secrets/.env` |
+| `ALLOW_DEV_SECRET` | `false` | `true` → permit the public dev secret (developer machine only; warns) |
 | `JWT_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token; `/refresh` endpoint active |
 | `JWT_REFRESH_EXPIRE_MINUTES` | `10080` | Refresh token lifetime (7 days) |
@@ -70,7 +70,6 @@ All security variables live in `.secrets/.env` — never in the project root `.e
 
 ```bash
 JWT_SECRET_KEY=<generate with: python -c "import secrets; print(secrets.token_hex(32))">
-JWT_STRICT=true
 CORS_ORIGINS=https://app.example.com
 RATE_LIMIT_PER_MINUTE=60
 RATE_LIMIT_LOGIN_PER_MINUTE=5
@@ -81,16 +80,11 @@ SESSION_ENFORCEMENT=true
 
 ## JWT configuration
 
-`lib/auth/jwt_handler.py` reads `JWT_SECRET_KEY` at module import time. If the key is still
-the insecure dev default (`dev-secret-change-me`), the behaviour depends on `JWT_STRICT`:
-
-| `JWT_STRICT` | `API_ONLY` | On startup |
-|---|---|---|
-| `false` | `false` | `warnings.warn` — app starts, token is forgeable |
-| `true` | any | `sys.exit(1)` — app refuses to start |
-| any | `true` | `sys.exit(1)` — app refuses to start |
-
-**Always set `JWT_STRICT=true` before any deployment outside a developer machine.**
+`src/flexkit/auth/jwt_handler.py` resolves the secret once per process through `AppConfig`
+(environment variable first, then `.secrets/.env`). The public dev default
+(`dev-secret-change-me`) is **always refused** — the API server raises `RuntimeError` at startup —
+unless `ALLOW_DEV_SECRET=true`, which only warns. There is no strict/non-strict switch any more;
+`JWT_STRICT` is ignored if still present in an old `.env`.
 
 ### Generating a production secret
 

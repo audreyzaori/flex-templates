@@ -26,39 +26,6 @@ def test_two_tokens_for_same_payload_differ():
     assert decode_token(t2)["sub"] == "u1"
 
 
-def test_check_jwt_secret_dev_key_non_strict_warns():
-    """Dev secret in non-strict mode emits a warning, does not exit."""
-    import warnings
-
-    from flexkit.auth.jwt_handler import _DEV_SECRET, _check_jwt_secret
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _check_jwt_secret(_DEV_SECRET, strict=False)
-    assert len(caught) == 1
-    assert "insecure" in str(caught[0].message).lower()
-
-
-def test_check_jwt_secret_real_key_no_warning():
-    """A real (non-dev) key in non-strict mode emits no warning."""
-    import warnings
-
-    from flexkit.auth.jwt_handler import _check_jwt_secret
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _check_jwt_secret("some-real-production-secret-key", strict=False)
-    assert len(caught) == 0
-
-
-def test_check_jwt_secret_dev_key_strict_exits():
-    """Dev secret in strict mode calls sys.exit(1)."""
-    import pytest
-
-    from flexkit.auth.jwt_handler import _DEV_SECRET, _check_jwt_secret
-    with pytest.raises(SystemExit) as exc_info:
-        _check_jwt_secret(_DEV_SECRET, strict=True)
-    assert exc_info.value.code == 1
-
-
 def test_expired_token_raises_jwt_error():
     """A token with a negative expiry (minted in the past) is rejected as expired."""
     from flexkit.auth.jwt_handler import create_token, decode_token

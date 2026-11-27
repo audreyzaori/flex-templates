@@ -103,14 +103,15 @@ def test_api_only_reads_from_env(monkeypatch):
 def test_security_field_defaults():
     """New security fields have safe defaults."""
     config = AppConfig()
-    assert config.jwt_strict is False
     assert "localhost" in config.cors_origins
     assert config.rate_limit_per_minute > 0
     assert config.rate_limit_login_per_minute > 0
     assert config.rate_limit_login_per_minute <= config.rate_limit_per_minute
 
 
-def test_jwt_strict_reads_from_env(monkeypatch):
-    monkeypatch.setenv("JWT_STRICT", "true")
+def test_jwt_secret_fields_read_from_env(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "abc")
+    monkeypatch.setenv("ALLOW_DEV_SECRET", "true")
     config = AppConfig()
-    assert config.jwt_strict is True
+    assert config.jwt_secret_key == "abc"
+    assert config.allow_dev_secret is True

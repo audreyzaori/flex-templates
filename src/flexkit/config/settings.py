@@ -60,7 +60,8 @@ class AppConfig(BaseSettings):
     api_only: bool = False  # Set API_ONLY=true in Docker to skip Flet UI
 
     # ── Security ─────────────────────────────────────────────────────────────
-    jwt_strict: bool = False
+    jwt_secret_key: str = ""      # read from env or .secrets/.env; empty = not configured
+    allow_dev_secret: bool = False  # dev only: permit the public dev JWT secret
     cors_origins: str = "http://localhost:3000,http://localhost:8080"
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 5

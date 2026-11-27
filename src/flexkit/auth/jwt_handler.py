@@ -1,8 +1,8 @@
 import os
-import sys
 import uuid as _uuid
 import warnings
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 from jose import (
     JWTError,  # noqa: F401 — re-exported so callers only import from here
@@ -12,33 +12,34 @@ from jose import (
 from flexkit.config.settings import AppConfig as _AppConfig
 
 _DEV_SECRET = "dev-secret-change-me"
-_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", _DEV_SECRET)
 _ALGORITHM = "HS256"
 _EXPIRY_MINUTES = int(os.environ.get("JWT_EXPIRY_MINUTES", "60"))
 
 
-def _check_jwt_secret(key: str, strict: bool) -> None:
-    """Check if JWT secret is the insecure default and emit warning or exit.
+@lru_cache(maxsize=1)
+def get_secret() -> str:
+    """Return the signing secret from AppConfig (env > .secrets/.env).
 
-    Args:
-        key: The JWT secret key to check
-        strict: If True, print error and exit(1); if False, emit warning
+    The public dev default is refused unless ALLOW_DEV_SECRET=true, so a
+    deployment whose key never got read cannot silently sign with a known key.
+    Resolved once per process; tests call get_secret.cache_clear().
     """
-    if key == _DEV_SECRET:
-        _msg = (
-            "JWT_SECRET_KEY is using the insecure default dev secret. "
-            "Set JWT_SECRET_KEY in .secrets/.env before deploying."
+    config = _AppConfig()
+    key = config.jwt_secret_key
+    if key and key != _DEV_SECRET:
+        return key
+    if config.allow_dev_secret:
+        warnings.warn(
+            "JWT is signed with the insecure dev secret (ALLOW_DEV_SECRET=true). "
+            "Never use this outside a developer machine.",
+            stacklevel=2,
         )
-        if strict:
-            print(f"ERROR: {_msg}", file=sys.stderr)
-            sys.exit(1)
-        else:
-            warnings.warn(_msg, stacklevel=2)
-
-
-# Check at module load — strict mode if jwt_strict or api_only
-_config = _AppConfig()
-_check_jwt_secret(_SECRET_KEY, strict=_config.jwt_strict or _config.api_only)
+        return _DEV_SECRET
+    raise RuntimeError(
+        "JWT_SECRET_KEY is not set (or is the public dev default). Set it in "
+        ".secrets/.env or the environment; for local development only, set "
+        "ALLOW_DEV_SECRET=true."
+    )
 
 
 def create_token(payload: dict, expire_minutes: int = _EXPIRY_MINUTES) -> str:
@@ -48,9 +49,9 @@ def create_token(payload: dict, expire_minutes: int = _EXPIRY_MINUTES) -> str:
         "jti": payload.get("jti", str(_uuid.uuid4())),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=expire_minutes),
     }
-    return jwt.encode(data, _SECRET_KEY, algorithm=_ALGORITHM)
+    return jwt.encode(data, get_secret(), algorithm=_ALGORITHM)
 
 
 def decode_token(token: str) -> dict:
     """Decode and validate a JWT. Raises jose.JWTError if invalid or expired."""
-    return jwt.decode(token, _SECRET_KEY, algorithms=[_ALGORITHM])
+    return jwt.decode(token, get_secret(), algorithms=[_ALGORITHM])
