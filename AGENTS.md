@@ -37,8 +37,10 @@ the gate holds even if the router is included directly. Details: `docs/guides/AD
 
 ## Security — non-negotiable
 
-- The vault never auto-unlocks; it starts locked. Do not write code that unlocks it or reads
-  secrets from views. Only the security view unlocks it.
+- The running app never auto-unlocks the vault; it starts locked and only the security view
+  unlocks it. Do not write code that unlocks it or reads secrets from views. `open_vault()`
+  (auto-unlocks from `.secrets/.env`) exists only for standalone scripts and must never be called
+  from views, services or agent tools.
 - Never read, print, copy or commit the `.secrets` directory (vault file and key live there).
 - `JWT_SECRET_KEY` is required: at least 32 bytes, no placeholders. `ALLOW_DEV_SECRET=true`
   is for local dev only and is forbidden when `APP_ENV=production`.
