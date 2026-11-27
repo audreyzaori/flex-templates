@@ -46,13 +46,18 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_permissions_name'), 'permissions', ['name'], unique=True)
 
-    # ALTER users ADD client_id (FK to clients)
-    op.add_column('users', sa.Column('client_id', sa.Uuid(), nullable=True))
-    op.create_foreign_key(op.f('fk_users_client_id_clients'), 'users', 'clients',
-                          ['client_id'], ['id'], ondelete='SET NULL')
-
-    # ALTER users ADD is_superuser
-    op.add_column('users', sa.Column('is_superuser', sa.Boolean(), nullable=False, server_default=sa.false()))
+    # ALTER users ADD client_id (FK to clients) + is_superuser.
+    # Batched: SQLite can't ALTER TABLE ADD CONSTRAINT outside of batch/copy-table mode.
+    # batch_alter_table is a no-op passthrough on Postgres/MySQL, so this only changes
+    # (fixes) SQLite behavior.
+    with op.batch_alter_table('users') as batch_op:
+        batch_op.add_column(sa.Column('client_id', sa.Uuid(), nullable=True))
+        batch_op.create_foreign_key(
+            op.f('fk_users_client_id_clients'), 'clients', ['client_id'], ['id'], ondelete='SET NULL'
+        )
+        batch_op.add_column(
+            sa.Column('is_superuser', sa.Boolean(), nullable=False, server_default=sa.false())
+        )
 
     # Create role_permissions table (deps: roles, permissions)
     op.create_table('role_permissions',
@@ -124,12 +129,11 @@ def downgrade() -> None:
     # Drop role_permissions table
     op.drop_table('role_permissions')
 
-    # ALTER users DROP is_superuser
-    op.drop_column('users', 'is_superuser')
-
-    # ALTER users DROP client_id
-    op.drop_constraint(op.f('fk_users_client_id_clients'), 'users', type_='foreignkey')
-    op.drop_column('users', 'client_id')
+    # ALTER users DROP is_superuser + client_id (batched — see upgrade())
+    with op.batch_alter_table('users') as batch_op:
+        batch_op.drop_column('is_superuser')
+        batch_op.drop_constraint(op.f('fk_users_client_id_clients'), type_='foreignkey')
+        batch_op.drop_column('client_id')
 
     # Drop permissions table
     op.drop_index(op.f('ix_permissions_name'), table_name='permissions')
