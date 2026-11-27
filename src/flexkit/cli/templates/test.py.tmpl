@@ -1,0 +1,28 @@
+import uuid
+
+import pytest
+
+from ${models_pkg}.${snake} import ${name}  # noqa: F401  (registers the table on Base)
+from ${services_pkg}.${snake}_service import ${name}Service
+
+
+@pytest.fixture
+def service():
+    # Self-contained: fresh in-memory DB; the model import above registered the table on Base.
+    from flexkit.database.base import Base
+    from flexkit.database.session import SessionFactory
+
+    factory = SessionFactory("sqlite:///:memory:")
+    factory.create_tables(Base)
+    yield ${name}Service(factory)
+    factory.dispose()
+
+
+def test_create_and_get(service):
+    created = service.create({"name": "first"})
+    assert service.get({"id": created["id"]})["name"] == "first"
+
+
+def test_get_missing_raises(service):
+    with pytest.raises(ValueError, match="not found"):
+        service.get({"id": str(uuid.uuid4())})

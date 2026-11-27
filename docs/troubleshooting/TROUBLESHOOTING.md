@@ -89,8 +89,8 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Create tables immediately** (dev environment):
    ```python
-   from lib.database.session import SessionFactory
-   from lib.database.base import Base
+   from flexkit.database.session import SessionFactory
+   from flexkit.database.base import Base
    
    factory = SessionFactory("sqlite:///dev.db")
    factory.create_tables(Base)  # ← creates all missing tables
@@ -111,7 +111,7 @@ When things break, this is where you find the fix. Each error has:
 
 3. **Check what tables exist:**
    ```python
-   from lib.database.session import SessionFactory
+   from flexkit.database.session import SessionFactory
    
    factory = SessionFactory("sqlite:///dev.db")
    with factory.session() as s:
@@ -122,7 +122,7 @@ When things break, this is where you find the fix. Each error has:
    ```
 
 **How to prevent:**
-- After editing any ORM model (`lib/models/`), always run migrations:
+- After editing any ORM model (`src/flexkit/models/`), always run migrations:
   ```bash
   alembic revision --autogenerate -m "describe your change"
   alembic upgrade head
@@ -151,8 +151,8 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Check before creating:**
    ```python
-   from lib.repositories.user_repository import UserRepository
-   from lib.database.session import SessionFactory
+   from flexkit.repositories.user_repository import UserRepository
+   from flexkit.database.session import SessionFactory
    
    factory = SessionFactory("sqlite:///dev.db")
    repo = UserRepository(factory)
@@ -169,7 +169,7 @@ When things break, this is where you find the fix. Each error has:
 2. **Handle the error gracefully:**
    ```python
    from sqlalchemy.exc import IntegrityError
-   from lib.services.user_service import UserService
+   from flexkit.services.user_service import UserService
    
    service = UserService(factory)
    try:
@@ -235,9 +235,9 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Verify parent exists before creating child:**
    ```python
-   from lib.repositories.user_repository import UserRepository
-   from lib.repositories.role_repository import RoleRepository
-   from lib.database.session import SessionFactory
+   from flexkit.repositories.user_repository import UserRepository
+   from flexkit.repositories.role_repository import RoleRepository
+   from flexkit.database.session import SessionFactory
    
    factory = SessionFactory("sqlite:///dev.db")
    user_repo = UserRepository(factory)
@@ -332,7 +332,7 @@ When things break, this is where you find the fix. Each error has:
 
 2. **Verify the install:**
    ```bash
-   python -c "import lib; print(lib.__file__)"
+   python -c "import flexkit; print(flexkit.__file__)"
    ```
    If it prints a path inside the project, you're good.
 
@@ -357,12 +357,12 @@ When things break, this is where you find the fix. Each error has:
   ```
 - Add a smoke test to your CI:
   ```bash
-  python -c "from lib.services.user_service import UserService; print('✓ Imports work')"
+  python -c "from flexkit.services.user_service import UserService; print('✓ Imports work')"
   ```
 
 ---
 
-### "ImportError: cannot import name 'UserService' from 'lib.services'"
+### "ImportError: cannot import name 'UserService' from 'flexkit.services'"
 
 **What it means:** The module exists, but the class isn't exported from it.
 
@@ -376,21 +376,21 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Verify the class exists and is spelled correctly:**
    ```bash
-   grep -n "class UserService" lib/services/user_service.py
+   grep -n "class UserService" src/flexkit/services/user_service.py
    ```
    If it prints a line number, the class exists. Check the spelling matches your import.
 
 2. **Check if it's exported in __init__.py:**
    ```bash
-   cat lib/services/__init__.py
+   cat src/flexkit/services/__init__.py
    ```
-   Should contain: `from lib.services.user_service import UserService`
+   Should contain: `from flexkit.services.user_service import UserService`
    
    If not, add it:
    ```python
-   # lib/services/__init__.py
-   from lib.services.user_service import UserService
-   from lib.services.role_service import RoleService
+   # src/flexkit/services/__init__.py
+   from flexkit.services.user_service import UserService
+   from flexkit.services.role_service import RoleService
    
    __all__ = ["UserService", "RoleService"]
    ```
@@ -398,31 +398,31 @@ When things break, this is where you find the fix. Each error has:
 3. **Check for circular imports:**
    ```bash
    # Try importing in isolation
-   python -c "from lib.services.user_service import UserService"
+   python -c "from flexkit.services.user_service import UserService"
    
    # If that crashes with "ImportError: cannot import name...", it's circular
    # Look for: A imports B, B imports A
-   grep "from lib.services" lib/repositories/user_repository.py
-   grep "from lib.repositories" lib/services/user_service.py
+   grep "from flexkit.services" src/flexkit/repositories/user_repository.py
+   grep "from flexkit.repositories" src/flexkit/services/user_service.py
    ```
 
 4. **Verify the import path:**
    ```python
    # ✓ Correct
-   from lib.services.user_service import UserService
+   from flexkit.services.user_service import UserService
    
    # ❌ Wrong (typo)
-   from lib.services.user_sevice import UserService  # typo: sevice
+   from flexkit.services.user_sevice import UserService  # typo: sevice
    
    # ❌ Wrong (wrong module)
-   from lib.repositories.user_service import UserService  # repositories, not services
+   from flexkit.repositories.user_service import UserService  # repositories, not services
    ```
 
 **How to prevent:**
 - Import at the top of your file, where you can see it:
   ```python
-  # lib/views/users.py
-  from lib.services.user_service import UserService  # ← line 1
+  # src/flexkit/views/users.py
+  from flexkit.services.user_service import UserService  # ← line 1
   
   class UsersView(BaseView):
       ...
@@ -430,12 +430,12 @@ When things break, this is where you find the fix. Each error has:
 - Avoid circular imports by importing only what you need:
   ```python
   # ✓ Good: import specific class
-  from lib.repositories.user_repository import UserRepository
+  from flexkit.repositories.user_repository import UserRepository
   
   # ❌ Bad: import entire module (more likely to cause circular imports)
   from lib import repositories  # Then: repositories.UserRepository
   ```
-- Use `python -c "from lib.services.user_service import UserService"` to test imports before using them
+- Use `python -c "from flexkit.services.user_service import UserService"` to test imports before using them
 
 ---
 
@@ -450,7 +450,7 @@ When things break, this is where you find the fix. Each error has:
 
 **How to fix:**
 
-1. **Check where props are wired** (usually `main.py` or `lib/container.py`):
+1. **Check where props are wired** (usually `main.py` or `main.py`):
    ```python
    # main.py — set up props factory
    def set_props_factory(container):
@@ -491,11 +491,11 @@ When things break, this is where you find the fix. Each error has:
 
 4. **Verify the service exists in the container:**
    ```bash
-   grep -n "my_new_service" lib/container.py
+   grep -n "my_new_service" main.py
    ```
 
 **How to prevent:**
-- Keep a checklist in `main.py` or `lib/container.py` of all services that should be in props:
+- Keep a checklist in `main.py` or `main.py` of all services that should be in props:
   ```python
   # Services available in props (keep this up to date!)
   # - user_service (UserService)
@@ -527,7 +527,7 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Always check for None before using:**
    ```python
-   from lib.repositories.user_repository import UserRepository
+   from flexkit.repositories.user_repository import UserRepository
    import uuid
    
    repo = UserRepository(factory)
@@ -599,8 +599,8 @@ When things break, this is where you find the fix. Each error has:
 1. **Unlock the vault on startup:**
    ```python
    # main.py — early in boot
-   from lib.security.vault_service import VaultService
-   from lib.security.vault_store import VaultStore
+   from flexkit.security.vault_service import VaultService
+   from flexkit.security.vault_store import VaultStore
    
    vault_store = VaultStore(".secrets/vault.json")
    vault_service = VaultService(
@@ -610,7 +610,7 @@ When things break, this is where you find the fix. Each error has:
    )
    
    # Unlock immediately
-   from lib.contracts.base import ActionRequest
+   from flexkit.contracts.base import ActionRequest
    result = vault_service.execute(ActionRequest(action="unlock"))
    if not result.success:
        print(f"Failed to unlock vault: {result.error}")
@@ -665,7 +665,7 @@ When things break, this is where you find the fix. Each error has:
 
 1. **List all available keys:**
    ```python
-   from lib.contracts.base import ActionRequest
+   from flexkit.contracts.base import ActionRequest
    
    result = vault_service.execute(ActionRequest(action="list_keys"))
    if result.success:
@@ -749,9 +749,9 @@ When things break, this is where you find the fix. Each error has:
    
    # Bootstrap a fresh vault
    python -c "
-   from lib.security.vault_service import VaultService
-   from lib.security.vault_store import VaultStore
-   from lib.contracts.base import ActionRequest
+   from flexkit.security.vault_service import VaultService
+   from flexkit.security.vault_store import VaultStore
+   from flexkit.contracts.base import ActionRequest
    
    vault = VaultService(
        VaultStore('.secrets/vault.json'),
@@ -834,7 +834,7 @@ When things break, this is where you find the fix. Each error has:
 
 2. **Pass page to your component:**
    ```python
-   # lib/views/users.py
+   # src/flexkit/views/users.py
    class UsersView(BaseView):
        def build_content(self):
            # self.page is available in BaseView
@@ -852,7 +852,7 @@ When things break, this is where you find the fix. Each error has:
 3. **If page is None, check the view inheritance:**
    ```python
    # ✓ Correct — inherit from BaseView
-   from lib.ui.layouts.base_view import BaseView
+   from flexkit.ui.layouts.base_view import BaseView
    
    class MyView(BaseView):
        def build_content(self):
@@ -868,7 +868,7 @@ When things break, this is where you find the fix. Each error has:
 **How to prevent:**
 - Always inherit from `BaseView` in your views:
   ```python
-  from lib.ui.layouts.base_view import BaseView
+  from flexkit.ui.layouts.base_view import BaseView
   
   class MyView(BaseView):
       def build_content(self):
@@ -931,7 +931,7 @@ When things break, this is where you find the fix. Each error has:
 - Check your Flet version and ensure all controls use the new API (0.84+)
 - Search for `text=ft.` in your code:
   ```bash
-  grep -r "text=ft\." lib/
+  grep -r "text=ft\." src/flexkit/
   ```
   Replace with `content=ft.Text(...)`.
 - Add a test that creates common controls:
@@ -1027,8 +1027,8 @@ When things break, this is where you find the fix. Each error has:
 
 2. **Or use the NavigationService (if available):**
    ```python
-   from lib.services.navigation_service import NavigationService
-   from lib.contracts.base import ActionRequest
+   from flexkit.services.navigation_service import NavigationService
+   from flexkit.contracts.base import ActionRequest
    
    nav_service = NavigationService(event_bus)
    # Use the execute(ActionRequest) API with action="visit"
@@ -1041,8 +1041,8 @@ When things break, this is where you find the fix. Each error has:
 3. **Verify the view module exists and has the view() function:**
    ```bash
    # If you're navigating to /users, check:
-   ls lib/views/users.py
-   grep "def view" lib/views/users.py  # Must have this function
+   ls src/flexkit/views/users.py
+   grep "def view" src/flexkit/views/users.py  # Must have this function
    ```
 
 4. **Check the view function signature:**
@@ -1074,7 +1074,7 @@ When things break, this is where you find the fix. Each error has:
 - Add a smoke test that loads each view:
   ```python
   def test_users_view_loads():
-      from lib.views.users import view
+      from flexkit.views.users import view
       from tests.conftest import FakePage
       
       page = FakePage()
@@ -1102,7 +1102,7 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Check the error message and fix the input:**
    ```python
-   from lib.services.user_service import UserService
+   from flexkit.services.user_service import UserService
    
    service = UserService(factory)
    try:
@@ -1115,7 +1115,7 @@ When things break, this is where you find the fix. Each error has:
 
 2. **Validate before calling the service:**
    ```python
-   from lib.repositories.user_repository import UserRepository
+   from flexkit.repositories.user_repository import UserRepository
    
    repo = UserRepository(factory)
    username = input("Username: ")
@@ -1197,7 +1197,7 @@ When things break, this is where you find the fix. Each error has:
 
 1. **Use the proper transaction handling:**
    ```python
-   from lib.database.session import SessionFactory
+   from flexkit.database.session import SessionFactory
    
    factory = SessionFactory("sqlite:///dev.db")
    
@@ -1210,7 +1210,7 @@ When things break, this is where you find the fix. Each error has:
 
 2. **Or use the Unit of Work pattern (if available):**
    ```python
-   from lib.repositories.user_repository import UserRepository
+   from flexkit.repositories.user_repository import UserRepository
    
    uow = factory.unit_of_work()
    try:
@@ -1492,11 +1492,11 @@ When something goes wrong and you can't find the error in the docs, use this sys
 
 ```
 Traceback (most recent call last):
-  File "lib/views/users.py", line 45, in on_create_click
+  File "src/flexkit/views/users.py", line 45, in on_create_click
     user = self.user_service.create(data)
-  File "lib/services/user_service.py", line 52, in create
+  File "src/flexkit/services/user_service.py", line 52, in create
     existing = repo.list(username=username)
-  File "lib/repositories/user_repository.py", line 78, in list
+  File "src/flexkit/repositories/user_repository.py", line 78, in list
     return session.query(User).filter(User.username == username).all()
 sqlalchemy.exc.OperationalError: no such table: users
 ```
@@ -1514,8 +1514,8 @@ Don't test the whole app. Test the piece that broke in isolation.
 
 ```python
 # If the error is in UserRepository, test it alone:
-from lib.repositories.user_repository import UserRepository
-from lib.database.session import SessionFactory
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.database.session import SessionFactory
 
 factory = SessionFactory("sqlite:///dev.db")
 repo = UserRepository(factory)
@@ -1575,7 +1575,7 @@ sqlite> SELECT * FROM sqlite_master WHERE type='table';
 Or from Python:
 
 ```python
-from lib.database.session import SessionFactory
+from flexkit.database.session import SessionFactory
 
 factory = SessionFactory("sqlite:///dev.db")
 
@@ -1612,9 +1612,9 @@ If this works but the real service fails, the problem is in the repository or da
 Test the repository without the service:
 
 ```python
-from lib.repositories.user_repository import UserRepository
-from lib.database.session import SessionFactory
-from lib.database.base import Base
+from flexkit.repositories.user_repository import UserRepository
+from flexkit.database.session import SessionFactory
+from flexkit.database.base import Base
 
 factory = SessionFactory("sqlite:///:memory:")
 factory.create_tables(Base)
@@ -1642,13 +1642,13 @@ If you get `ModuleNotFoundError` or `KeyError: 'service_name'`:
 
 ```bash
 # Check that the module exists
-ls lib/services/my_service.py
+ls src/flexkit/services/my_service.py
 
 # Check that it's importable
-python -c "from lib.services.my_service import MyService; print('✓')"
+python -c "from flexkit.services.my_service import MyService; print('✓')"
 
 # Check that it's in the container
-grep -n "my_service" lib/container.py
+grep -n "my_service" main.py
 
 # Check that it's in props
 grep -n "my_service" main.py
@@ -1689,16 +1689,16 @@ If you still can't figure it out, search:
 
 ```bash
 # Search for a class
-grep -r "class UserService" lib/
+grep -r "class UserService" src/flexkit/
 
 # Search for a function
-grep -r "def create_user" lib/
+grep -r "def create_user" src/flexkit/
 
 # Search for an error message
-grep -r "User not found" lib/
+grep -r "User not found" src/flexkit/
 
 # Search for where something is imported
-grep -r "from lib.services.user_service" .
+grep -r "from flexkit.services.user_service" .
 ```
 
 ---

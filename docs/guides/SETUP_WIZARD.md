@@ -230,7 +230,7 @@ To reset the wizard in development, delete the `SETUP_COMPLETE=true` line from `
 `tests/services/test_setup_service.py` for the full suite.
 
 ```python
-from lib.services.setup_service import SetupService
+from flexkit.services.setup_service import SetupService
 
 def test_save_admin(tmp_path):
     svc = SetupService(env_path=str(tmp_path / ".secrets/.env"))
@@ -247,7 +247,7 @@ For vault actions, pass a mock `vault_service`:
 
 ```python
 from unittest.mock import MagicMock
-from lib.contracts.base import ActionResult
+from flexkit.contracts.base import ActionResult
 
 vault_mock = MagicMock()
 vault_mock.execute.return_value = ActionResult(

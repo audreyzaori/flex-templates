@@ -247,8 +247,8 @@ If you want to expose Pong over an API, wrap it in a service:
 ```python
 # games/pong_service.py
 
-from lib.contracts.base import ActionRequest, ActionResult
-from lib.core.interfaces import IService
+from flexkit.contracts.base import ActionRequest, ActionResult
+from flexkit.core.interfaces import IService
 from games.contracts import PongInput
 from games.engine import PongEngine
 
@@ -292,8 +292,8 @@ class PongService(IService):
 
 from fastapi import APIRouter, Depends
 from dependency_injector.wiring import inject, Provide
-from lib.container import Container
-from lib.contracts.base import ActionRequest
+from flexkit.container import Container
+from flexkit.contracts.base import ActionRequest
 
 router = APIRouter(prefix="/pong")
 

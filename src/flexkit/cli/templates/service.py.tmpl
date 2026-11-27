@@ -1,0 +1,40 @@
+from flexkit.core.interfaces import SimpleService
+from flexkit.database.session import SessionFactory
+
+from ${repositories_pkg}.${snake}_repository import ${name}Repository
+
+
+class ${name}Service(SimpleService):
+
+    def __init__(self, factory: SessionFactory):
+        self._factory = factory
+
+    def create(self, data: dict) -> dict:
+        if not data.get("name"):
+            raise ValueError("name is required")
+        return ${name}Repository(self._factory).create(
+            {"name": data["name"], "is_active": data.get("is_active", True)}
+        )
+
+    def get(self, data: dict) -> dict:
+        item = ${name}Repository(self._factory).get(data["id"])
+        if item is None:
+            raise ValueError(f"${name} {data['id']} not found")
+        return item
+
+    def list(self, data: dict) -> dict:
+        return ${name}Repository(self._factory).paginate(
+            page=data.get("page", 1), page_size=data.get("page_size", 20)
+        )
+
+    def update(self, data: dict) -> dict:
+        changes = {k: v for k, v in data.items() if k != "id"}
+        item = ${name}Repository(self._factory).update(data["id"], changes)
+        if item is None:
+            raise ValueError(f"${name} {data['id']} not found")
+        return item
+
+    def delete(self, data: dict) -> dict:
+        if not ${name}Repository(self._factory).delete(data["id"]):
+            raise ValueError(f"${name} {data['id']} not found")
+        return {"deleted": True}

@@ -51,15 +51,19 @@ jobs:
       - name: Import flexkit from the clean venv and print its version
         run: /tmp/smoke-venv/bin/python -c "import flexkit; print(flexkit.__version__)"
 
-      - name: Verify flex-encrypt/flex-decrypt console scripts resolve
+      - name: Verify assets ship in the wheel
+        run: /tmp/smoke-venv/bin/python -c "import importlib.resources as r; assert r.files('flexkit').joinpath('assets').is_dir()"
+      - name: Verify CLI templates ship in the wheel
+        run: /tmp/smoke-venv/bin/python -c "import importlib.resources as r; assert r.files('flexkit.cli').joinpath('templates/model.py.tmpl').is_file()"
+      - name: Verify flex/flex-encrypt/flex-decrypt console scripts resolve
         run: |
           /tmp/smoke-venv/bin/python -c "
           from importlib.metadata import entry_points
           eps = {ep.name: ep for ep in entry_points(group='console_scripts')}
-          missing = [n for n in ('flex-encrypt', 'flex-decrypt') if n not in eps]
+          missing = [n for n in ('flex', 'flex-encrypt', 'flex-decrypt') if n not in eps]
           assert not missing, f'missing console scripts: {missing}'
-          for name in ('flex-encrypt', 'flex-decrypt'):
+          for name in ('flex', 'flex-encrypt', 'flex-decrypt'):
               fn = eps[name].load()
               assert callable(fn), f'{name} did not resolve to a callable'
-          print('console scripts resolve: flex-encrypt, flex-decrypt')
+          print('console scripts resolve: flex, flex-encrypt, flex-decrypt')
           "

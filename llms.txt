@@ -1,0 +1,30 @@
+# flexkit
+
+> Python framework combining Flet (UI), FastAPI (REST) and SQLAlchemy in one process with a shared DI container. Layers talk only through ActionRequest, ActionResult and Event.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): rules and workflow for coding agents
+- [CLAUDE.md](CLAUDE.md): architecture, conventions and anti-patterns in two minutes
+- [docs/core/PUBLIC_API.md](docs/core/PUBLIC_API.md): supported import surface; agent tools and `GET /{prefix}/_manifest`
+
+## Core
+
+- [docs/core/ARCHITECTURE.md](docs/core/ARCHITECTURE.md): layers and wiring
+- [docs/core/CONVENTIONS.md](docs/core/CONVENTIONS.md): naming and code conventions
+- [docs/core/CONTRACTS_GUIDE.md](docs/core/CONTRACTS_GUIDE.md): the three Pydantic contracts
+
+## Guides
+
+- [docs/guides/QUICKSTART.md](docs/guides/QUICKSTART.md): run it fast
+- [docs/guides/ADDING_STUFF.md](docs/guides/ADDING_STUFF.md): add entities, routes, views
+- [docs/guides/API_DEVELOPMENT.md](docs/guides/API_DEVELOPMENT.md): immediate and staged endpoints
+- [docs/guides/VIEW_DEVELOPMENT.md](docs/guides/VIEW_DEVELOPMENT.md): Flet views
+- [docs/guides/SECURITY.md](docs/guides/SECURITY.md): auth, vault, threat model
+
+## Reference
+
+- [docs/reference/DECISION_TREES.md](docs/reference/DECISION_TREES.md): which pattern to use
+- [docs/reference/VAULT_USAGE.md](docs/reference/VAULT_USAGE.md): secrets vault
+- [docs/reference/TESTING.md](docs/reference/TESTING.md): testing patterns
+- [docs/troubleshooting/TROUBLESHOOTING.md](docs/troubleshooting/TROUBLESHOOTING.md): when something breaks

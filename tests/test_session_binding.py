@@ -1,0 +1,72 @@
+"""A token's `sub` must match the user id of the live session its jti points to."""
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from flexkit.auth.jwt_handler import create_token
+
+
+@pytest.fixture
+def client(http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    import flexkit.api.routes.ws as ws_module
+    import flexkit.models  # noqa: F401
+    from flexkit.api.router_registry import mount_routes
+    from flexkit.api.websocket.manager import ConnectionManager
+    from flexkit.config.settings import AppConfig
+    ws_module.set_manager(ConnectionManager())
+    app = FastAPI()
+    mount_routes(app, AppConfig(rate_limit_per_minute=10000, rate_limit_login_per_minute=10000))
+    app.include_router(ws_module.ws_router, prefix="/ws")
+    return TestClient(app)
+
+
+def _user(factory, name, superuser=False):
+    from flexkit.models.user import User
+    from flexkit.security.password import hash_password
+    ph, salt = hash_password("pass123")
+    with factory.session() as s:
+        user = User(username=name, email=f"{name}@t.com", password_hash=ph, salt=salt,
+                    is_superuser=superuser)
+        s.add(user)
+        s.flush()
+        return str(user.id)
+
+
+def _session_jti(client, name):
+    r = client.post("/v1/auth/login", data={"username": name, "password": "pass123"})
+    assert r.status_code == 200
+    import jwt
+    return jwt.decode(r.json()["access_token"], options={"verify_signature": False})["jti"]
+
+
+def _me(client, token):
+    return client.get("/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+
+
+def test_forged_sub_with_foreign_live_jti_rejected(client, http_factory):
+    _user(http_factory, "victim")
+    admin_id = _user(http_factory, "boss", superuser=True)
+    jti = _session_jti(client, "victim")
+    forged = create_token({"sub": admin_id, "roles": ["admin"], "is_superuser": True, "jti": jti})
+    r = _me(client, forged)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Session revoked or expired"
+
+
+def test_matching_sub_and_session_accepted(client, http_factory):
+    uid = _user(http_factory, "alice")
+    jti = _session_jti(client, "alice")
+    assert _me(client, create_token({"sub": uid, "roles": [], "jti": jti})).status_code == 200
+
+
+def test_ws_forged_sub_rejected(client, http_factory):
+    _user(http_factory, "victim")
+    admin_id = _user(http_factory, "boss", superuser=True)
+    jti = _session_jti(client, "victim")
+    forged = create_token({"sub": admin_id, "roles": ["admin"], "jti": jti})
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect(f"/ws/user:{admin_id}?token={forged}") as ws:
+            ws.receive_json()
+    assert exc.value.code == 4001
