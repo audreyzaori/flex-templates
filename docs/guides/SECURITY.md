@@ -443,6 +443,46 @@ the full serialised row including `meta`).
 
 ---
 
+## Threat model
+
+**Principle: two independent failures.** The vault (`.secrets/vault.json`) is Fernet-encrypted
+(`security/crypto.py`); the key (`VAULT_MASTER_KEY`) is read from `.secrets/.env` or the
+environment. The file alone is ciphertext and the key alone decrypts nothing, so an attacker
+needs both. Caveat: both default to the same `.secrets/` directory, so a leak of the whole
+directory is a leak of both. Keep the key in the environment, or on a different volume or host,
+when that matters.
+
+| What leaks (alone) | What the attacker gets |
+|---|---|
+| Vault file | Ciphertext only. Useless without the vault key. |
+| Vault key (`VAULT_MASTER_KEY`) | Nothing without the vault file. |
+| `JWT_SECRET_KEY` | Can sign tokens, but each access token must carry a `jti` matching a live, unrevoked server-side session row (`session_enforcement`, default on). Forged tokens are rejected. |
+| DB dump | User rows with bcrypt password hashes (offline cracking only) and session rows (`jti` values, not signed tokens). Cannot mint a usable token without the JWT secret. |
+| Refresh token | One session, until its next rotation. Replaying an already-rotated refresh token revokes the whole session (`SessionRepository`, reuse detection). |
+
+### Why `JWT_SECRET_KEY` is plaintext in `.secrets/.env`
+
+`get_secret()` reads the key from `AppConfig` (env, then `.secrets/.env`) at startup, with no
+vault involved. The exception is
+acceptable only because the secret is not sufficient on its own: `_build_caller` rejects tokens
+without a `jti` and tokens whose session is revoked or expired, so an attacker also needs a
+live session row. `get_secret()` additionally refuses weak or placeholder keys
+(under 32 bytes) unless `ALLOW_DEV_SECRET=true`, which is forbidden when `APP_ENV=production`.
+
+### `session_enforcement=False`
+
+With enforcement off, no session lookup happens and a jti-less token is accepted. The JWT secret
+alone then suffices to forge any user's token, including an admin's. Do not disable it in
+production; it exists only for migrating old tokens.
+
+### Agents and MCP
+
+The agent/MCP path (`flexkit.agents`) is in-process and trusted. It uses no JWT; it can reach only the services the host explicitly passes in. Run it only in a process you
+trust. Agents and LLMs must never read `.secrets/` (neither `.env` nor `vault.json`); give them
+service handles, never credentials.
+
+---
+
 ## Security test coverage
 
 Three core test files ship with the framework and run on every `pytest` invocation:
