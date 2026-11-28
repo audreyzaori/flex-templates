@@ -206,3 +206,22 @@ def test_update_access_lost_race_revokes(http_factory, monkeypatch):
     monkeypatch.setattr(SessionRepository, "_live_by_refresh", staticmethod(read_then_race))
     assert repo.update_access(rjti, str(uuid.uuid4()), later, str(uuid.uuid4()), later) is False
     assert repo.is_revoked(winner)
+
+
+def test_refresh_past_absolute_cap_401(client, http_factory):
+    _user(http_factory)
+    tokens = _login(client)
+    _set_session(http_factory, created_at=_past(days=31))
+    r = _refresh(client, tokens["refresh_token"])
+    assert r.status_code == 401
+    assert "too old" in r.json()["detail"]
+
+
+def test_rotated_list_stays_bounded(client, http_factory):
+    from flexkit.models.session import UserSession
+    _user(http_factory)
+    rt = _login(client)["refresh_token"]
+    for _ in range(8):
+        rt = _refresh(client, rt).json()["refresh_token"]
+    with http_factory.session() as s:
+        assert len(s.query(UserSession).one().meta["rotated_refresh_jtis"]) == 5

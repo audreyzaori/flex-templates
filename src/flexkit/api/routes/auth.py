@@ -211,6 +211,22 @@ def refresh(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if str(session["user_id"]) != str(payload.get("sub")):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    created = session["created_at"]
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > created + timedelta(hours=config.session_absolute_max_hours):
+        raise HTTPException(
+            status_code=401,
+            detail="Session too old — please log in again",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     meta = session.get("meta") or {}
     last_activity_str = meta.get("last_activity_at")
     if last_activity_str:

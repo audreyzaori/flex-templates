@@ -120,7 +120,7 @@ class SessionRepository(AbstractRepository[UserSession]):
                             "refresh_jti": new_refresh_jti,
                             "rotated_refresh_jtis": [
                                 *meta.get("rotated_refresh_jtis", []), old_refresh_jti
-                            ],
+                            ][-_MAX_ROTATED:],  # bounded: replay detection covers recent rotations only
                             "last_activity_at": datetime.now(timezone.utc).isoformat(),
                         },
                     },
@@ -191,6 +191,9 @@ class SessionRepository(AbstractRepository[UserSession]):
                 session.is_revoked = True
                 return True
         return False
+
+
+_MAX_ROTATED = 5
 
 
 def _session_end():

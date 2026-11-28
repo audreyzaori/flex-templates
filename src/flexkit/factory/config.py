@@ -63,4 +63,5 @@ class FrameworkConfig(BaseSettings):
     session_enforcement: bool = True
     single_session_mode: bool = False
     session_idle_timeout_minutes: int = 30
+    session_absolute_max_hours: int = 24 * 30  # refresh cannot extend a session past this age
     session_cleanup_hour: int = 3
