@@ -20,6 +20,7 @@ class ActionResult(BaseModel):
     data: dict[str, Any] = {}
     events: list[Event] = []
     error: str | None = None
+    error_code: str | None = None  # "forbidden" | "not_found" when the failure has a typed HTTP meaning
 
 
 class PaginatedResult(BaseModel):

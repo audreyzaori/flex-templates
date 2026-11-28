@@ -47,7 +47,8 @@ class SimpleService(IService):
                 return ActionResult(success=True, data=result)
             return ActionResult(success=True)
         except Exception as exc:
-            return ActionResult(success=False, error=str(exc))
+            code = "forbidden" if isinstance(exc, PermissionError) else "not_found" if isinstance(exc, LookupError) else None
+            return ActionResult(success=False, error=str(exc), error_code=code)
 
 
 class StagingService(SimpleService):
@@ -141,7 +142,7 @@ class StagingService(SimpleService):
     def confirm(self, data: dict) -> dict:
         uow = self._claim(data)
         if uow is None:
-            raise RuntimeError("Nothing to confirm — token unknown or expired, call stage again")
+            raise LookupError("Nothing to confirm — token unknown or expired, call stage again")
         try:
             uow.commit()
             return {"confirmed": True}

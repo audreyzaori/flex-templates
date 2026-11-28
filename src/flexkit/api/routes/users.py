@@ -137,5 +137,5 @@ def _staged(service: UserService, action: str, data: dict, caller: Caller) -> di
     # _caller_id always comes from the JWT; a client-supplied value is overwritten.
     result = service.execute(ActionRequest(action=action, data={**data, "_caller_id": caller.id}))
     if not result.success:
-        raise HTTPException(400, detail=result.error)
+        raise HTTPException({"forbidden": 403, "not_found": 404}.get(result.error_code, 400), detail=result.error)
     return result.data

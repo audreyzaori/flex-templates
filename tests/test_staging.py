@@ -152,7 +152,7 @@ def test_route_binds_token_to_caller_not_body(factory, monkeypatch):
     token = resp.json()["token"]
 
     denied = bob.post("/v1/users/with-roles/confirm", json={"token": token, "_caller_id": ALICE})
-    assert denied.status_code == 400
+    assert denied.status_code == 403
     assert "another caller" in denied.json()["detail"]
     assert alice.post("/v1/users/with-roles/confirm", json={"token": token}).status_code == 200
 
@@ -219,3 +219,10 @@ def test_concurrent_claims_of_one_token_finish_it_once(second):
         for action, r in results:
             assert r.success or (action == "confirm" and calls == ["rollback"]
                                  and "Nothing to confirm" in r.error)
+
+
+def test_route_unknown_token_is_404(factory, monkeypatch):
+    monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
+    monkeypatch.setattr(users_routes, "_service_cache", {})
+    alice = TestClient(_v1_app(users_routes.router), headers=_bearer(ALICE, ["admin"]))
+    assert alice.post("/v1/users/with-roles/confirm", json={"token": "nope"}).status_code == 404
