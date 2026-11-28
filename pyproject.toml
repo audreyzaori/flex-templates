@@ -39,7 +39,7 @@ dev = [
 redis = ["redis>=5.0"]
 files = ["pandas>=2.0"]
 scheduler = ["apscheduler>=3.10"]
-mcp = ["mcp>=1.0"]
+mcp = ["mcp>=1.0,<2"]
 all = ["flex-templates[redis,files,scheduler,mcp]"]
 
 [project.scripts]
