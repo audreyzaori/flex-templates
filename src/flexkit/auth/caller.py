@@ -109,6 +109,7 @@ def _build_caller(payload: dict, config) -> Caller:
             detail="Invalid token: missing session id",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    roles, is_superuser = payload.get("roles", []), payload.get("is_superuser", False)
     if config.session_enforcement:
         try:
             from flexkit.database.session import ConnectionRegistry
@@ -121,6 +122,16 @@ def _build_caller(payload: dict, config) -> Caller:
                     detail="Session revoked or expired",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
+            # Authorization comes from the DB, not the token: a leaked secret can't mint admin claims.
+            from flexkit.repositories.user_repository import UserRepository
+            state = UserRepository(ConnectionRegistry.get()).auth_state(user_id)
+            if state is None or not state["is_active"]:
+                raise HTTPException(
+                    status_code=401,
+                    detail="User inactive or not found",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            roles, is_superuser = state["roles"], state["is_superuser"]
         except HTTPException:
             raise
         except Exception:
@@ -131,8 +142,8 @@ def _build_caller(payload: dict, config) -> Caller:
             )
     return Caller({
         "id": user_id,
-        "roles": payload.get("roles", []),
-        "is_superuser": payload.get("is_superuser", False),
+        "roles": roles,
+        "is_superuser": is_superuser,
         "jti": jti,
     })
 

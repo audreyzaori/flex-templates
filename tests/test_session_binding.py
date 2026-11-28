@@ -70,3 +70,21 @@ def test_ws_forged_sub_rejected(client, http_factory):
         with client.websocket_connect(f"/ws/user:{admin_id}?token={forged}") as ws:
             ws.receive_json()
     assert exc.value.code == 4001
+
+
+def test_token_role_claims_ignored_roles_come_from_db(client, http_factory):
+    uid = _user(http_factory, "plain")
+    jti = _session_jti(client, "plain")
+    forged = create_token({"sub": uid, "roles": ["admin"], "is_superuser": True, "jti": jti})
+    r = client.get("/v1/users", headers={"Authorization": f"Bearer {forged}"})
+    assert r.status_code == 403
+
+
+def test_deactivated_user_token_rejected(client, http_factory):
+    from flexkit.models.user import User
+    uid = _user(http_factory, "gone")
+    jti = _session_jti(client, "gone")
+    with http_factory.session() as s:
+        s.get(User, __import__("uuid").UUID(uid)).is_active = False
+    token = create_token({"sub": uid, "jti": jti})
+    assert _me(client, token).status_code == 401

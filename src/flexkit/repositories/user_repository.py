@@ -45,6 +45,15 @@ class UserRepository(AbstractRepository[User]):
             user.roles = [r for r in user.roles if r.id != role_id]
             return len(user.roles) < before_count  # True only if a role was actually removed
 
+    def auth_state(self, user_id: str) -> dict | None:
+        """Live authorization facts (is_active, is_superuser, role names) as a dict; None if no such user."""
+        with self._factory.session() as s:
+            user = s.get(self.model, uuid.UUID(str(user_id)))
+            if user is None:
+                return None
+            return {"is_active": user.is_active, "is_superuser": user.is_superuser,
+                    "roles": [r.name for r in user.roles]}
+
     def find_for_auth(self, login: str) -> dict | None:
         """Find user by username or email, return dict for auth (no detached ORM objects)."""
         with self._factory.session() as s:
