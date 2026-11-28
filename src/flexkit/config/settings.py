@@ -74,7 +74,7 @@ class AppConfig(BaseSettings):
     trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     model_config = SettingsConfigDict(
-        env_file=".secrets/.env",
+        env_file=[".env", ".secrets/.env"],  # same as FrameworkConfig; later file wins
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -100,16 +100,17 @@ class AppConfig(BaseSettings):
         # pydantic-settings reads .env into model fields but does NOT inject into
         # os.environ — read the .env file directly so DATABASE_* lines work there too.
         env: dict[str, str] = dict(os.environ)
-        env_file = str(self.model_config.get("env_file", ".env"))
+        env_files = self.model_config.get("env_file") or []
         try:
             from dotenv import dotenv_values
         except ImportError:
             logger.warning("python-dotenv not installed; reading DATABASE_* from os.environ only")
         else:
-            if Path(env_file).exists():
-                env.update(dotenv_values(env_file))
-            else:
-                logger.debug("%s not found; using os.environ only", env_file)
+            for env_file in ([env_files] if isinstance(env_files, str) else env_files):
+                if Path(env_file).exists():
+                    env.update(dotenv_values(env_file))
+                else:
+                    logger.debug("%s not found; skipping", env_file)
 
         databases = {}
         prefix = "DATABASE_"

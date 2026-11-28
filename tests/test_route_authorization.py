@@ -83,3 +83,17 @@ def test_non_admin_cannot_assign_admin_role_to_self(client, http_factory):
         headers=_bearer(me["id"], ["viewer"]),
     )
     assert resp.status_code == 403
+
+
+def test_apply_role_dependencies_is_idempotent():
+    import types
+
+    from fastapi import APIRouter
+
+    from flexkit.api.router_registry import _apply_role_dependencies
+    router = APIRouter()
+    router.get("/x")(lambda: 1)
+    mod = types.SimpleNamespace(_REQUIRED_ROLES=["admin"])
+    for _ in range(3):
+        _apply_role_dependencies(router, mod)
+    assert len(router.routes[0].dependencies) == 1

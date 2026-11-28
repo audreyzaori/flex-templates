@@ -44,12 +44,16 @@ def _apply_role_dependencies(router, module) -> None:
     def _role_check(*roles: str):
         def _check(caller: Caller = Depends(get_caller)) -> None:
             caller.require(*roles)
+        _check._flex_role_check = True
         return _check
 
     module_roles = getattr(module, "_REQUIRED_ROLES", None)
     for route in router.routes:
         if not isinstance(route, APIRoute):
             continue
+        # Idempotent: routers are shared module objects, so drop deps from an earlier call.
+        route.dependencies[:] = [d for d in route.dependencies
+                                 if not getattr(d.dependency, "_flex_role_check", False)]
         endpoint_roles = getattr(route.endpoint, "__required_roles__", _UNSET)
         if endpoint_roles is not _UNSET:
             # Explicit @roles() decorator — use it (empty list = cleared, no dep)
