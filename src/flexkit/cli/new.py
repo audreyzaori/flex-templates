@@ -16,13 +16,21 @@ _FILES = {
     "model": "models/{snake}.py",
     "repository": "repositories/{snake}_repository.py",
     "service": "services/{snake}_service.py",
-    "route": "api/routes/{snake}s.py",
+    "route": "api/routes/{plural}.py",
     "test": "tests/test_{snake}.py",
 }
 
 
 def _snake(name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
+
+
+def _plural(snake: str) -> str:
+    if re.search(r"(s|x|z|ch|sh)$", snake):
+        return snake + "es"
+    if re.search(r"[^aeiou]y$", snake):
+        return snake[:-1] + "ies"
+    return snake + "s"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,20 +47,23 @@ def main(argv: list[str] | None = None) -> int:
         print(f"invalid name {args.name!r}: use CamelCase, e.g. Invoice", file=sys.stderr)
         return 2
     snake = _snake(args.name)
+    plural = _plural(snake)
     out = Path(args.out)
     # Generated imports are rooted at --out; prefix these if your code lives in a package.
-    values = {"name": args.name, "snake": snake, "models_pkg": "models",
+    values = {"name": args.name, "snake": snake, "plural": plural, "models_pkg": "models",
               "repositories_pkg": "repositories", "services_pkg": "services"}
-    targets = {key: out / rel.format(snake=snake) for key, rel in _FILES.items()}
+    targets = {key: out / rel.format(snake=snake, plural=plural) for key, rel in _FILES.items()}
     clash = [str(t) for t in targets.values() if t.exists()]
     if clash:
         print("refusing to overwrite: " + ", ".join(clash), file=sys.stderr)
         return 1
     tdir = resources.files("flexkit.cli") / "templates"
+    # Render everything first so a template error never leaves a half-written scaffold.
+    rendered = {key: Template(tdir.joinpath(f"{key}.py.tmpl").read_text(encoding="utf-8")).substitute(values)
+                for key in targets}
     for key, target in targets.items():
-        text = tdir.joinpath(f"{key}.py.tmpl").read_text(encoding="utf-8")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(Template(text).substitute(values), encoding="utf-8")
+        target.write_text(rendered[key], encoding="utf-8")
         print(f"created {target}")
     return 0
 

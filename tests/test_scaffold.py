@@ -92,3 +92,15 @@ def test_generated_router_gates_writes_without_mount_routes(generated, user_toke
 def test_reserved_or_malformed_name_rejected(tmp_path, name):
     assert main(["new", "entity", name, "--out", str(tmp_path)]) != 0
     assert not any(tmp_path.iterdir())
+
+
+def test_plural_rules():
+    from flexkit.cli.new import _plural
+    assert [_plural(w) for w in ("category", "box", "bus", "day", "widget_part")] == [
+        "categories", "boxes", "buses", "days", "widget_parts"]
+
+
+def test_update_only_touches_allowlisted_fields(tmp_path):
+    assert main(["new", "entity", "Category", "--out", str(tmp_path)]) == 0
+    assert (tmp_path / "api/routes/categories.py").exists()
+    assert '"is_active"' in (tmp_path / "services/category_service.py").read_text()

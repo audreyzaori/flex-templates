@@ -11,8 +11,8 @@ from flexkit.database.session import ConnectionRegistry
 
 from ${services_pkg}.${snake}_service import ${name}Service
 
-public_router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
-router = APIRouter(prefix="/${snake}s", tags=["${snake}s"])
+public_router = APIRouter(prefix="/${plural}", tags=["${plural}"])
+router = APIRouter(prefix="/${plural}", tags=["${plural}"])
 
 
 def _require_admin(caller: Caller = Depends(get_caller)) -> Caller:
@@ -26,7 +26,7 @@ def _get_service() -> ${name}Service:
 
 
 @public_router.get("", response_model=PaginatedResult)
-def list_${snake}s(page: int = 1, page_size: int = 20):
+def list_${plural}(page: int = 1, page_size: int = 20):
     result = _get_service().execute(ActionRequest(
         action="list", data={"page": page, "page_size": page_size},
     ))

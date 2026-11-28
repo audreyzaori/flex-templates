@@ -28,7 +28,7 @@ class ${name}Service(SimpleService):
         )
 
     def update(self, data: dict) -> dict:
-        changes = {k: v for k, v in data.items() if k != "id"}
+        changes = {k: v for k, v in data.items() if k in {"name", "is_active"}}  # allow-list: extend with your columns
         item = ${name}Repository(self._factory).update(data["id"], changes)
         if item is None:
             raise ValueError(f"${name} {data['id']} not found")

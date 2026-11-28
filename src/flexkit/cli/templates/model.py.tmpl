@@ -7,7 +7,7 @@ from flexkit.database.base import Base
 
 
 class ${name}(Base):
-    __tablename__ = "${snake}s"
+    __tablename__ = "${plural}"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String, unique=True, index=True)
