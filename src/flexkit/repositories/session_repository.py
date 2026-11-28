@@ -88,6 +88,7 @@ class SessionRepository(AbstractRepository[UserSession]):
         new_expires_at: datetime,
         new_refresh_jti: str,
         new_refresh_expires_at: datetime,
+        user_id=None,
     ) -> bool:
         """Rotate access AND refresh token within the session row.
 
@@ -98,7 +99,7 @@ class SessionRepository(AbstractRepository[UserSession]):
         with self._factory.session() as s:
             session = self._live_by_refresh(s, old_refresh_jti)
             if session is None:
-                self._revoke_if_rotated(s, old_refresh_jti)
+                self._revoke_if_rotated(s, old_refresh_jti, user_id)
                 return False
             meta = session.meta or {}
             # Compare-and-swap on the access jti (changes every rotation): a concurrent
@@ -135,10 +136,13 @@ class SessionRepository(AbstractRepository[UserSession]):
                 return False
             return True
 
-    def revoke_if_rotated(self, refresh_jti: str) -> bool:
-        """Revoke the session that already rotated refresh_jti out. Returns True if one was found."""
+    def revoke_if_rotated(self, refresh_jti: str, user_id=None) -> bool:
+        """Revoke the session that already rotated refresh_jti out. Returns True if one was found.
+
+        Pass user_id (the token's sub) to scan only that user's sessions, not the whole table.
+        """
         with self._factory.session() as s:
-            return self._revoke_if_rotated(s, refresh_jti)
+            return self._revoke_if_rotated(s, refresh_jti, user_id)
 
     def cleanup_expired(
         self, expired_grace_days: int = 1, revoked_grace_days: int = 7
@@ -185,8 +189,11 @@ class SessionRepository(AbstractRepository[UserSession]):
         return None
 
     @staticmethod
-    def _revoke_if_rotated(s, refresh_jti: str) -> bool:
-        for session in s.query(UserSession).all():
+    def _revoke_if_rotated(s, refresh_jti: str, user_id=None) -> bool:
+        q = s.query(UserSession)
+        if user_id is not None:
+            q = q.filter(UserSession.user_id == uuid.UUID(str(user_id)))
+        for session in q.all():
             if session.meta and refresh_jti in session.meta.get("rotated_refresh_jtis", []):
                 session.is_revoked = True
                 return True

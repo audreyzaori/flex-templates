@@ -95,8 +95,8 @@ def _build_caller(payload: dict, config) -> Caller:
             detail="Invalid token: missing subject",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    # Missing "type" = token minted before typed tokens existed; treated as access.
-    if payload.get("type", "access") != "access":
+    # Untyped (pre-typed-token) tokens are rejected: every issuer now sets "type".
+    if payload.get("type") != "access":
         raise HTTPException(
             status_code=401,
             detail="Invalid token type",

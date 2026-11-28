@@ -204,7 +204,7 @@ def refresh(
     repo = SessionRepository(ConnectionRegistry.get())
     session = repo.find_by_refresh_jti(refresh_jti)
     if session is None:
-        repo.revoke_if_rotated(refresh_jti)  # replayed old refresh token = theft signal
+        repo.revoke_if_rotated(refresh_jti, payload.get("sub"))  # replayed old refresh token = theft signal
         raise HTTPException(
             status_code=401,
             detail="Session not found",
@@ -258,6 +258,7 @@ def refresh(
         now + timedelta(minutes=config.jwt_expire_minutes),
         new_refresh_jti,
         now + timedelta(minutes=config.jwt_refresh_expire_minutes),
+        user_id=session["user_id"],
     ):
         raise HTTPException(  # lost a race with a concurrent refresh of the same token
             status_code=401,

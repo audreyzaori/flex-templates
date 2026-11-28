@@ -141,7 +141,7 @@ def test_refresh_picks_up_demoted_roles(client, http_factory):
 
 def _jtiless(uid):
     from flexkit.auth.jwt_handler import get_secret
-    return jwt.encode({"sub": str(uid), "roles": [], "exp": datetime.now(timezone.utc)
+    return jwt.encode({"sub": str(uid), "roles": [], "type": "access", "exp": datetime.now(timezone.utc)
                        + timedelta(minutes=30)}, get_secret(), algorithm="HS256")
 
 
@@ -225,3 +225,12 @@ def test_rotated_list_stays_bounded(client, http_factory):
         rt = _refresh(client, rt).json()["refresh_token"]
     with http_factory.session() as s:
         assert len(s.query(UserSession).one().meta["rotated_refresh_jtis"]) == 5
+
+
+def test_untyped_token_rejected(client, http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    from flexkit.auth.jwt_handler import get_secret
+    uid = _user(http_factory)
+    tok = jwt.encode({"sub": str(uid), "roles": [], "exp": datetime.now(timezone.utc)
+                      + timedelta(minutes=30)}, get_secret(), algorithm="HS256")
+    assert _me(client, tok).status_code == 401
