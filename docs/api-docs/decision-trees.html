@@ -38,8 +38,8 @@
                     <td>One-shot operations &rarr; <code>SimpleService</code>. Operations that span a transaction and benefit from a preview diff &rarr; <code>StagingService</code>.</td>
                 </tr>
                 <tr>
-                    <td>Should this endpoint be immediate, staged, or approval-required?</td>
-                    <td>No side-effects to preview &rarr; immediate. Complex transaction user should review before commit &rarr; staged. Destructive / irreversible &rarr; approval.</td>
+                    <td>Should this endpoint be immediate or staged?</td>
+                    <td>No side-effects to preview &rarr; immediate. Complex transaction user should review before commit &rarr; staged. Destructive / irreversible &rarr; staged, gated by @roles.</td>
                 </tr>
                 <tr>
                     <td>Should I emit an <code>Event</code>?</td>
@@ -60,7 +60,7 @@
 
         <ul>
             <li><a href="#tree-1">Tree 1 &mdash; SimpleService vs StagingService</a></li>
-            <li><a href="#tree-2">Tree 2 &mdash; Immediate vs Staged vs Approval endpoints</a></li>
+            <li><a href="#tree-2">Tree 2 &mdash; Immediate vs Staged endpoints</a></li>
             <li><a href="#tree-3">Tree 3 &mdash; When to emit an Event</a></li>
             <li><a href="#tree-4">Tree 4 &mdash; New service vs new method</a></li>
             <li><a href="#tree-5">Tree 5 &mdash; SimpleService vs custom execute()</a></li>
@@ -177,7 +177,7 @@ class UserService(StagingService):
 
         <hr>
 
-        <h2 id="tree-2">Tree 2 &mdash; Immediate vs Staged vs Approval endpoints</h2>
+        <h2 id="tree-2">Tree 2 &mdash; Immediate vs Staged endpoints</h2>
 
         <div style="position: relative;">
             <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
@@ -201,9 +201,9 @@ that carries significant risk if made in error?
          │
         YES ──────────────────────────────────────────────────────────────────►
          │                                                                     │
-        NO                                                          Approval-required.
-         │                                                          POST /resource/action/request
-         ▼                                                          POST /resource/action/approve
+        NO                                                          Staged, gated by @roles(...).
+         │                                                          POST /resource/with-{detail}/stage
+         ▼                                                          POST /resource/with-{detail}/confirm
 Staged endpoint.
 POST /resource/with-{detail}/stage
 POST /resource/with-{detail}/confirm
@@ -266,33 +266,6 @@ def cancel_user_with_roles(service: UserService = Depends(get_service)):
 
         <p>Note the service cache: <code>UserService</code> keeps the in-flight unit-of-work in <code>self._pending</code> between the <code>stage</code> and <code>confirm</code> calls. A fresh service instance per request would lose that state. Route files that use <code>StagingService</code> use a module-level <code>_service_cache</code> keyed by the factory identity.</p>
 
-        <h3>Example &mdash; Approval: POST /v1/users/bulk-delete/request + approve</h3>
-
-        <p>Deleting many users is irreversible. The <code>requires_approval=True</code> flag on the <code>ActionRequest</code> signals to the client that an explicit confirmation step is mandatory before the data is gone.</p>
-
-        <div style="position: relative;">
-            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
-            <pre><code class="language-python"># lib/api/routes/users.py (approval section)
-@router.post("/bulk-delete/request", tags=["approval"])
-def request_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Stage a bulk delete — preview only, does NOT commit."""
-    request = ActionRequest(action="stage", data=data, requires_approval=True)
-    result = service.execute(request)
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-
-@router.post("/bulk-delete/approve", tags=["approval"])
-def approve_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Approve and commit the previously staged bulk delete."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data</code></pre>
-        </div>
-
-        <p><code>requires_approval=True</code> does not change how <code>StagingService</code> processes the request at the framework level &mdash; it is a signal for client code and policy layers to enforce a second explicit step before calling <code>confirm</code>.</p>
-
         <p><strong>Endpoint naming convention:</strong></p>
 
         <table>
@@ -313,11 +286,6 @@ def approve_bulk_delete(data: dict, service: UserService = Depends(get_service))
                     <td>Staged</td>
                     <td><code>POST /resource/with-{detail}/stage</code>, <code>.../confirm</code>, <code>.../cancel</code></td>
                     <td><code>["staged"]</code></td>
-                </tr>
-                <tr>
-                    <td>Approval</td>
-                    <td><code>POST /resource/action/request</code>, <code>.../approve</code></td>
-                    <td><code>["approval"]</code></td>
                 </tr>
             </tbody>
         </table>

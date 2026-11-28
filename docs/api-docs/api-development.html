@@ -817,7 +817,7 @@ def list_products(
     return result.data</code></pre>
         </div>
 
-        <h3>Staged and approval-required operations</h3>
+        <h3>Staged operations</h3>
 
         <p>Some operations are too complex or risky to commit in one step. The framework
         provides two multi-step patterns:</p>
@@ -870,34 +870,6 @@ def cancel_user_with_roles(service: UserService = Depends(get_service)):
     return result.data</code></pre>
         </div>
 
-        <p><strong>Approval-required (same shape, different signal):</strong></p>
-
-        <p>Use <code>requires_approval=True</code> on the <code>ActionRequest</code> to tell clients that an
-        explicit second step is mandatory before commit. The flag does not change service
-        behavior on its own &mdash; the service or a policy layer enforces it:</p>
-
-        <div style="position: relative;">
-            <button class="copy-button" onclick="copyToClipboard(this)">Copy</button>
-            <pre><code class="language-python">@router.post("/bulk-delete/request")
-def request_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Stage a bulk delete. Requires explicit approval before it commits."""
-    result = service.execute(
-        ActionRequest(action="stage", data=data, requires_approval=True)
-    )
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data
-
-
-@router.post("/bulk-delete/approve")
-def approve_bulk_delete(data: dict, service: UserService = Depends(get_service)):
-    """Approve and commit the staged bulk delete."""
-    result = service.execute(ActionRequest(action="confirm", data={}))
-    if not result.success:
-        raise HTTPException(400, detail=result.error)
-    return result.data</code></pre>
-        </div>
-
         <p><strong>Testing the staged flow:</strong></p>
 
         <div style="position: relative;">
@@ -939,23 +911,7 @@ def test_cancel_staged_user_does_not_persist(api_client):
 
     users_resp = api_client.get("/v1/users")
     assert not any(u["username"] == "dave" for u in users_resp.json()["users"])
-
-
-def test_approval_required_request_then_approve(api_client):
-    """approval flow: request stages, approve commits."""
-    request_resp = api_client.post("/v1/users/bulk-delete/request", json={
-        "username": "frank",
-        "email": "frank@example.com",
-        "password_hash": "hash",
-        "salt": "salt",
-        "role_ids": [],
-    })
-    assert request_resp.status_code == 200
-    assert "preview" in request_resp.json()
-
-    approve_resp = api_client.post("/v1/users/bulk-delete/approve", json={})
-    assert approve_resp.status_code == 200
-    assert approve_resp.json()["confirmed"] is True</code></pre>
+</code></pre>
         </div>
 
         <hr>
@@ -984,11 +940,6 @@ def test_approval_required_request_then_approve(api_client):
                     <td><code>POST /entity/stage</code>, <code>POST /entity/confirm</code>, <code>POST /entity/cancel</code></td>
                     <td><code>StagingService</code></td>
                 </tr>
-                <tr>
-                    <td>Approval</td>
-                    <td>High-risk or irreversible &mdash; explicit second confirmation required</td>
-                    <td><code>POST /entity/action/request</code>, <code>POST /entity/action/approve</code></td>
-                    <td><code>StagingService</code> with <code>requires_approval=True</code></td>
                 </tr>
             </tbody>
         </table>

@@ -164,6 +164,11 @@ programmatically).
 |---|---|
 | `1002b8218db7` | Initial users table (id, username, email, password_hash, salt, status) |
 | `f5baad507a72` | Add roles and user_roles tables (id, name, description; M:M join table) |
+| `5ea414b6bd9f` | Add `is_active` to users; password_reset_tokens table |
+| `bb55af88cf00` | Add products table |
+| `f04265b2ecec` | Security models (sessions, API keys, permissions, clients) |
+| `da9166023298` | Add `meta` to user sessions |
+| `a3c1e7f20b94` | Add `refresh_expires_at` to user sessions (head) |
 
 ---
 
