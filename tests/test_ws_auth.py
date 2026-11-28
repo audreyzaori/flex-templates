@@ -112,3 +112,45 @@ def test_non_dict_inner_payload_closes_1003(client, ws_manager, inner):
             ws.receive_json()
         assert exc.value.code == 1003
     assert ws_manager.room_size("user:u1") == 0
+
+
+def test_custom_room_policy_denies(client):
+    import flexkit.api.routes.ws as ws_module
+    ws_module.set_room_policy(lambda room, caller: room == "lobby")
+    try:
+        token = create_token({"sub": "u1", "roles": []})
+        with client.websocket_connect(f"/ws/lobby?token={token}") as ws:
+            assert ws.receive_json()["type"] == "room.joined"
+        with pytest.raises(WebSocketDisconnect) as exc:
+            with client.websocket_connect(f"/ws/secret?token={token}") as ws:
+                ws.receive_json()
+        assert exc.value.code == 4003
+    finally:
+        ws_module.set_room_policy(ws_module._may_join)
+
+
+def test_open_socket_closed_after_revocation(client, http_factory, monkeypatch):
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "true")
+    import flexkit.api.routes.ws as ws_module
+    monkeypatch.setattr(ws_module, "SESSION_RECHECK_SECONDS", 0.05)
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    from flexkit.security.password import hash_password
+
+    ph, salt = hash_password("pw")
+    with http_factory.session() as s:
+        user = User(username="wsrev", email="wsrev@test.com", password_hash=ph, salt=salt)
+        s.add(user)
+        s.flush()
+        uid = user.id
+    jti = str(uuid.uuid4())
+    repo = SessionRepository(http_factory)
+    repo.create_session(uid, jti, datetime.now(timezone.utc) + timedelta(minutes=30))
+    token = create_token({"sub": str(uid), "roles": [], "jti": jti})
+
+    with client.websocket_connect(f"/ws/user:{uid}?token={token}") as ws:
+        assert ws.receive_json()["type"] == "room.joined"
+        repo.revoke(jti)
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+    assert exc.value.code == 4001

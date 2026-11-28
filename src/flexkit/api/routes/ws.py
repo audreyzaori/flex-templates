@@ -15,6 +15,7 @@ custom dispatch (e.g. a game engine) replace or wrap this loop.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 
@@ -27,6 +28,7 @@ from flexkit.auth.jwt_handler import JWTError, decode_token
 
 logger = logging.getLogger(__name__)
 _manager: ConnectionManager | None = None
+SESSION_RECHECK_SECONDS = 30  # how soon a logout/revocation closes an open socket
 
 
 def _token_from_subprotocol(ws: WebSocket) -> tuple[str | None, str | None]:
@@ -42,6 +44,26 @@ def _may_join(room_id: str, caller: Caller) -> bool:
         return True
     own = f"user:{caller.id}"
     return room_id == own or room_id.startswith(own + ":") or caller.is_superuser or caller.has_role("admin")
+
+
+_room_policy = _may_join
+
+
+def set_room_policy(fn) -> None:
+    """Replace the room authorization rule: fn(room_id, caller) -> bool. Default keeps `user:` rooms private."""
+    global _room_policy
+    _room_policy = fn
+
+
+async def _close_when_revoked(ws: WebSocket, token: str) -> None:
+    """Close the socket (4001) once the token's session is revoked, expired or the user deactivated."""
+    while True:
+        await asyncio.sleep(SESSION_RECHECK_SECONDS)
+        try:
+            _build_caller(decode_token(token), _get_config())
+        except (JWTError, HTTPException):
+            await ws.close(code=4001)
+            return
 
 
 def set_manager(m: ConnectionManager) -> None:
@@ -79,8 +101,8 @@ async def ws_endpoint(
         await ws.close(code=4001)
         return
 
-    # 2. Authorize — `user:<id>[:...]` rooms are private; other rooms are open to any authenticated user
-    if not _may_join(room_id, caller):
+    # 2. Authorize — `user:<id>[:...]` rooms are private; other rooms follow set_room_policy()
+    if not _room_policy(room_id, caller):
         await ws.close(code=4003)
         return
 
@@ -88,6 +110,7 @@ async def ws_endpoint(
 
     # 3. Join room — accept() happens inside manager.connect()
     await _manager.connect(room_id, ws, subprotocol)
+    watchdog = asyncio.create_task(_close_when_revoked(ws, token))
     try:
         await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
         # 4. Relay loop — re-broadcasts every client message to the room with sender identity
@@ -107,5 +130,6 @@ async def ws_endpoint(
     except WebSocketDisconnect:
         pass
     finally:
+        watchdog.cancel()
         _manager.disconnect(room_id, ws)
         await _manager.broadcast(room_id, {"type": "room.left", "payload": {"user": user}})
