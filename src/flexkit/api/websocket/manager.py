@@ -16,9 +16,10 @@ class ConnectionManager:
     def __init__(self):
         self._rooms: dict[str, set[WebSocket]] = defaultdict(set)
 
-    async def connect(self, room_id: str, ws: WebSocket, subprotocol: str | None = None) -> None:
-        """Accept the WebSocket upgrade and register the connection in room_id."""
-        await ws.accept(subprotocol=subprotocol) if subprotocol else await ws.accept()
+    async def connect(self, room_id: str, ws: WebSocket, subprotocol: str | None = None, accepted: bool = False) -> None:
+        """Accept the WebSocket upgrade (unless already accepted) and register the connection in room_id."""
+        if not accepted:
+            await ws.accept(subprotocol=subprotocol) if subprotocol else await ws.accept()
         self._rooms[room_id].add(ws)
 
     def disconnect(self, room_id: str, ws: WebSocket) -> None:

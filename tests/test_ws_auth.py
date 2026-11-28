@@ -154,3 +154,29 @@ def test_open_socket_closed_after_revocation(client, http_factory, monkeypatch):
         with pytest.raises(WebSocketDisconnect) as exc:
             ws.receive_json()
     assert exc.value.code == 4001
+
+
+def test_first_message_auth_ok(client):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect("/ws/user:u1") as ws:
+        ws.send_json({"type": "auth", "payload": {"token": token}})
+        assert ws.receive_json()["type"] == "room.joined"
+
+
+@pytest.mark.parametrize("frame", [{"type": "auth", "payload": {"token": "garbage"}},
+                                   {"type": "hello", "payload": {}}, {"type": "auth"}])
+def test_first_message_auth_bad_closes_4001(client, frame):
+    with client.websocket_connect("/ws/lobby") as ws:
+        ws.send_json(frame)
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+    assert exc.value.code == 4001
+
+
+def test_first_message_auth_timeout(client, monkeypatch):
+    import flexkit.api.routes.ws as ws_module
+    monkeypatch.setattr(ws_module, "FIRST_MESSAGE_AUTH_SECONDS", 0.05)
+    with client.websocket_connect("/ws/lobby") as ws:
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+    assert exc.value.code == 4001

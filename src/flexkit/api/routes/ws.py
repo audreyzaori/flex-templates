@@ -2,7 +2,8 @@
 
 Authentication: JWT is sent via `Sec-WebSocket-Protocol: bearer, <JWT>` (browsers cannot
 send Authorization headers on upgrade). ?token=<JWT> still works but is deprecated.
-First-message auth is not implemented.
+If neither is sent, the socket is accepted and the first message must be
+{"type": "auth", "payload": {"token": "<JWT>"}} within FIRST_MESSAGE_AUTH_SECONDS.
 Invalid or missing tokens are rejected with close code 4001 before the
 connection is accepted into any room.
 
@@ -28,6 +29,7 @@ from flexkit.auth.jwt_handler import JWTError, decode_token
 
 logger = logging.getLogger(__name__)
 _manager: ConnectionManager | None = None
+FIRST_MESSAGE_AUTH_SECONDS = 5
 SESSION_RECHECK_SECONDS = 30  # how soon a logout/revocation closes an open socket
 
 
@@ -92,6 +94,16 @@ async def ws_endpoint(
         token, subprotocol = _token_from_subprotocol(ws)
     else:
         logger.warning("WebSocket ?token= query auth is deprecated; use Sec-WebSocket-Protocol: bearer, <jwt>")
+    accepted = False
+    if not token:
+        # First-message auth: accept, then require an auth frame before joining any room.
+        await ws.accept()
+        accepted = True
+        try:
+            first = await asyncio.wait_for(ws.receive_json(), FIRST_MESSAGE_AUTH_SECONDS)
+            token = first["payload"]["token"] if first.get("type") == "auth" else None
+        except (asyncio.TimeoutError, json.JSONDecodeError, KeyError, TypeError, AttributeError, WebSocketDisconnect):
+            token = None
     if not token:
         await ws.close(code=4001)
         return
@@ -109,7 +121,7 @@ async def ws_endpoint(
     user = {"id": caller.id, "roles": caller.roles}
 
     # 3. Join room — accept() happens inside manager.connect()
-    await _manager.connect(room_id, ws, subprotocol)
+    await _manager.connect(room_id, ws, subprotocol, accepted=accepted)
     watchdog = asyncio.create_task(_close_when_revoked(ws, token))
     try:
         await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
