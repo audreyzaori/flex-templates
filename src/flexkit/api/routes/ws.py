@@ -30,6 +30,7 @@ from flexkit.auth.jwt_handler import JWTError, decode_token
 logger = logging.getLogger(__name__)
 _manager: ConnectionManager | None = None
 FIRST_MESSAGE_AUTH_SECONDS = 5
+MAX_FRAME_BYTES = 64 * 1024  # larger client frames close the socket with 1009
 SESSION_RECHECK_SECONDS = 30  # how soon a logout/revocation closes an open socket
 
 
@@ -62,7 +63,7 @@ async def _close_when_revoked(ws: WebSocket, token: str) -> None:
     while True:
         await asyncio.sleep(SESSION_RECHECK_SECONDS)
         try:
-            _build_caller(decode_token(token), _get_config())
+            await asyncio.to_thread(_build_caller, decode_token(token), _get_config())
         except (JWTError, HTTPException):
             await ws.close(code=4001)
             return
@@ -108,7 +109,8 @@ async def ws_endpoint(
         await ws.close(code=4001)
         return
     try:
-        caller = _build_caller(decode_token(token), _get_config())  # type, jti, revocation
+        # sync DB lookup (jti, revocation): keep it off the event loop
+        caller = await asyncio.to_thread(_build_caller, decode_token(token), _get_config())
     except (JWTError, HTTPException):
         await ws.close(code=4001)
         return
@@ -127,8 +129,12 @@ async def ws_endpoint(
         await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
         # 4. Relay loop — re-broadcasts every client message to the room with sender identity
         while True:
+            raw = await ws.receive_text()
+            if len(raw) > MAX_FRAME_BYTES:
+                await ws.close(code=1009)  # 1009 = message too big
+                return
             try:
-                data = await ws.receive_json()
+                data = json.loads(raw)
             except json.JSONDecodeError:
                 continue  # ignore malformed frames, keep connection alive
             inner = data.get("payload", {}) if isinstance(data, dict) else None

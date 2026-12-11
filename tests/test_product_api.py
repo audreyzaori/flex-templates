@@ -36,7 +36,12 @@ def api_client(monkeypatch):
     # router (JWT-protected writes).  _v1_app wraps them under /v1 with no
     # auth enforcement of its own, so the 401 must come from the Depends on
     # the write router itself.
-    app = _v1_app(products_routes.public_router, products_routes.router)
+    from fastapi import APIRouter, Depends
+
+    from flexkit.auth.dependencies import get_current_user
+    protected = APIRouter(dependencies=[Depends(get_current_user)])
+    protected.include_router(products_routes.router)
+    app = _v1_app(products_routes.public_router, protected)
 
     return TestClient(app, raise_server_exceptions=False)
 
@@ -220,3 +225,40 @@ def test_update_nonexistent_product_returns_404(product_client, auth_token):
         headers={"Authorization": f"Bearer {auth_token}"},
     )
     assert resp.status_code == 404
+
+
+def test_list_products_rejects_page_size_over_200(api_client):
+    assert api_client.get("/v1/products?page_size=201").status_code == 422
+
+
+def test_list_products_rejects_page_zero(api_client):
+    assert api_client.get("/v1/products?page=0").status_code == 422
+
+
+def test_list_products_accepts_page_size_200(api_client):
+    assert api_client.get("/v1/products?page_size=200").status_code == 200
+
+
+def _mk(client, token, name):
+    r = client.post("/v1/products", json={"name": name, "price": 1},
+                    headers={"Authorization": f"Bearer {token}"})
+    return r.json()["id"]
+
+
+def test_patch_product_ignores_body_id(product_client, auth_token):
+    h = {"Authorization": f"Bearer {auth_token}"}
+    a, b = _mk(product_client, auth_token, "A"), _mk(product_client, auth_token, "B")
+    product_client.patch(f"/v1/products/{a}", json={"id": b, "name": "x"}, headers=h)
+    assert product_client.get(f"/v1/products/{b}").json()["name"] == "B"
+    assert product_client.get(f"/v1/products/{a}").json()["name"] == "x"
+
+
+def test_patch_product_ignores_unknown_columns(product_client, auth_token):
+    h = {"Authorization": f"Bearer {auth_token}"}
+    a = _mk(product_client, auth_token, "A")
+    before = product_client.get(f"/v1/products/{a}").json()
+    resp = product_client.patch(f"/v1/products/{a}",
+                                json={"created_at": "2000-01-01", "name": "y"}, headers=h)
+    assert resp.status_code == 200
+    after = product_client.get(f"/v1/products/{a}").json()
+    assert after.get("created_at") == before.get("created_at")

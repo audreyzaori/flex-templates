@@ -21,4 +21,6 @@ class UserSession(Base, AuditMixin):
     refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    # Current refresh token id; indexed so refresh lookups don't scan every live session.
+    refresh_jti: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)

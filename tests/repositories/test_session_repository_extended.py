@@ -195,3 +195,24 @@ def test_cleanup_expired_deletes_old_revoked_rows(db_factory):
     # (updated_at < now - 0 days == updated_at < now, which is always true)
     count = repo.cleanup_expired(expired_grace_days=999, revoked_grace_days=0)
     assert count >= 1
+
+
+def test_find_by_refresh_jti_uses_column(db_factory):
+    from sqlalchemy import event
+
+    from flexkit.repositories.session_repository import SessionRepository
+    repo = SessionRepository(db_factory)
+    user_id = _make_user(db_factory, "colq", "colq@test.com")
+    for _ in range(50):
+        _make_session(repo, user_id, meta={"refresh_jti": str(uuid.uuid4())})
+    target = str(uuid.uuid4())
+    row, _ = _make_session(repo, user_id, meta={"refresh_jti": target})
+    assert row["refresh_jti"] == target
+
+    seen = []
+    engine = db_factory._engine
+    event.listen(engine, "before_cursor_execute", lambda *a: seen.append(a[2]))
+    found = repo.find_by_refresh_jti(target)
+    assert found["id"] == row["id"]
+    assert len(seen) == 1
+    assert "refresh_jti" in seen[0]

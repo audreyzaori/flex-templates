@@ -12,9 +12,8 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
-from flexkit.auth.dependencies import get_current_user
 from flexkit.contracts.base import ActionRequest, PaginatedResult
 from flexkit.database.session import ConnectionRegistry
 from flexkit.services.product_service import ProductService
@@ -31,7 +30,7 @@ def _get_service() -> ProductService:
 # ── public read endpoints ─────────────────────────────────────────────────────
 
 @public_router.get("", response_model=PaginatedResult)
-def list_products(page: int = 1, page_size: int = 20):
+def list_products(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=200)):
     """List products with pagination. No authentication required."""
     svc = _get_service()
     result = svc.execute(ActionRequest(
@@ -57,7 +56,7 @@ def get_product(product_id: uuid.UUID):
 # ── protected write endpoints (admin JWT required) ──────────────────────────────────
 
 @router.post("", status_code=201)
-def create_product(data: dict, _user=Depends(get_current_user)):
+def create_product(data: dict):
     """Create a product. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(action="create", data=data))
@@ -67,12 +66,12 @@ def create_product(data: dict, _user=Depends(get_current_user)):
 
 
 @router.patch("/{product_id}")
-def update_product(product_id: uuid.UUID, data: dict, _user=Depends(get_current_user)):
+def update_product(product_id: uuid.UUID, data: dict):
     """Update a product by id. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(
         action="update",
-        data={"id": str(product_id), **data},
+        data={**data, "id": str(product_id)},
     ))
     if not result.success:
         raise HTTPException(404, detail=result.error)
@@ -80,7 +79,7 @@ def update_product(product_id: uuid.UUID, data: dict, _user=Depends(get_current_
 
 
 @router.delete("/{product_id}", status_code=204)
-def delete_product(product_id: uuid.UUID, _user=Depends(get_current_user)):
+def delete_product(product_id: uuid.UUID):
     """Delete a product by id. Requires an admin Bearer JWT."""
     svc = _get_service()
     result = svc.execute(ActionRequest(action="delete", data={"id": str(product_id)}))

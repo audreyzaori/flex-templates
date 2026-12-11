@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -15,6 +16,7 @@ _optional_oauth2 = OAuth2PasswordBearer(
 )
 
 
+@lru_cache(maxsize=1)
 def _get_config():
     from flexkit.factory.config import FrameworkConfig
     return FrameworkConfig()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import secrets
 import threading
 import time
@@ -80,8 +81,13 @@ class StagingService(SimpleService):
     ActionResult(success=False, error=...) automatically.
     """
 
-    def __init__(self, factory, ttl_seconds: float = 300, clock=time.monotonic):
+    def __init__(self, factory, ttl_seconds: float | None = None, clock=time.monotonic):
         self._factory = factory
+        if ttl_seconds is None:
+            # shortcut: a stage holds a write transaction; SQLite has one writer, so keep it short.
+            # Upgrade: stage in memory and write on confirm if Postgres lock contention shows up.
+            sqlite = getattr(getattr(getattr(factory, "_engine", None), "dialect", None), "name", "") == "sqlite"
+            ttl_seconds = 30 if sqlite else 300
         self._ttl = ttl_seconds
         self._clock = clock
         self._pending: dict[str, tuple] = {}  # token -> (uow, caller_id, expires_at)
@@ -101,6 +107,15 @@ class StagingService(SimpleService):
         """Remove expired entries and return their UoWs. Caller holds self._lock."""
         stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
         return [self._pending.pop(t)[0] for t in stale]
+
+    def _sweep(self) -> None:
+        with self._lock:
+            expired = self._pop_expired(self._clock())
+        for uow in expired:
+            try:
+                self._release(uow)
+            except Exception:
+                logging.getLogger(__name__).exception("releasing expired stage failed")
 
     def _claim(self, data: dict):
         """Atomically remove and return the caller's live UoW; None if unknown/expired.
@@ -139,6 +154,10 @@ class StagingService(SimpleService):
             self._pending[token] = (uow, caller_id, now + self._ttl)
         for stale_uow in expired:  # DB work outside the lock
             self._release(stale_uow)
+        # Nobody may call again: free the write lock on our own once the TTL passes.
+        timer = threading.Timer(self._ttl + 0.01, self._sweep)
+        timer.daemon = True
+        timer.start()
         return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:

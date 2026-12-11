@@ -7,6 +7,7 @@ GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer J
 import logging
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
@@ -40,6 +41,7 @@ def _get_service() -> UserService:
     return UserService(ConnectionRegistry.get(), email_sender=_email_sender)
 
 
+@lru_cache(maxsize=1)
 def _get_config() -> FrameworkConfig:
     return FrameworkConfig()
 

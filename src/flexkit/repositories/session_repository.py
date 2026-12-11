@@ -28,6 +28,7 @@ class SessionRepository(AbstractRepository[UserSession]):
                 is_revoked=False,
                 client_ip=client_ip,
                 meta=meta,
+                refresh_jti=(meta or {}).get("refresh_jti"),
             )
             s.add(session)
             s.flush()
@@ -116,6 +117,7 @@ class SessionRepository(AbstractRepository[UserSession]):
                         UserSession.jti: new_jti,
                         UserSession.expires_at: new_expires_at,
                         UserSession.refresh_expires_at: new_refresh_expires_at,
+                        UserSession.refresh_jti: new_refresh_jti,
                         UserSession.meta: {
                             **meta,
                             "refresh_jti": new_refresh_jti,
@@ -173,20 +175,17 @@ class SessionRepository(AbstractRepository[UserSession]):
                 s.delete(row)
             return count
 
-    # Python-side meta filters: SQLAlchemy JSON subscript (.astext) has SQLite dialect edge cases.
-    # shortcut: scans all candidate rows, move refresh_jti to an indexed column if sessions grow large.
     @staticmethod
     def _live_by_refresh(s, refresh_jti: str):
-        now = datetime.now(timezone.utc)
-        sessions = (
+        return (
             s.query(UserSession)
-            .filter(UserSession.is_revoked.is_(False), _session_end() > now)
-            .all()
+            .filter(
+                UserSession.refresh_jti == refresh_jti,
+                UserSession.is_revoked.is_(False),
+                _session_end() > datetime.now(timezone.utc),
+            )
+            .first()
         )
-        for session in sessions:
-            if session.meta and session.meta.get("refresh_jti") == refresh_jti:
-                return session
-        return None
 
     @staticmethod
     def _revoke_if_rotated(s, refresh_jti: str, user_id=None) -> bool:
