@@ -88,3 +88,36 @@ def test_deactivated_user_token_rejected(client, http_factory):
         s.get(User, __import__("uuid").UUID(uid)).is_active = False
     token = create_token({"sub": uid, "jti": jti})
     assert _me(client, token).status_code == 401
+
+
+def _live_state(factory, user_id, jti):
+    from flexkit.repositories.session_repository import SessionRepository
+    return SessionRepository(factory).live_auth_state(jti, user_id)
+
+
+def test_live_auth_state_cases(client, http_factory):
+    from flexkit.models.user import User
+    from flexkit.repositories.session_repository import SessionRepository
+    uid, other = _user(http_factory, "carol"), _user(http_factory, "dave")
+    jti = _session_jti(client, "carol")
+    state = _live_state(http_factory, uid, jti)
+    assert state["is_active"] and state["roles"] == [] and state["is_superuser"] is False
+    assert _live_state(http_factory, other, jti) is None  # session owned by another user
+    assert _live_state(http_factory, uid, "no-such-jti") is None
+    with http_factory.session() as s:
+        s.get(User, __import__("uuid").UUID(uid)).is_active = False
+    assert _live_state(http_factory, uid, jti)["is_active"] is False
+    SessionRepository(http_factory).revoke(jti)
+    assert _live_state(http_factory, uid, jti) is None  # revoked
+
+
+def test_build_caller_runs_one_session_scope(client, http_factory, monkeypatch):
+    from flexkit.auth.caller import _build_caller
+    from flexkit.factory.config import FrameworkConfig
+    uid = _user(http_factory, "erin")
+    jti = _session_jti(client, "erin")
+    calls = []
+    real = http_factory.session
+    monkeypatch.setattr(http_factory, "session", lambda: (calls.append(1), real())[1])
+    _build_caller({"sub": uid, "type": "access", "jti": jti}, FrameworkConfig(session_enforcement=True))
+    assert len(calls) == 1

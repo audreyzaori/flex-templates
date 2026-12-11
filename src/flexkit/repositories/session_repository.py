@@ -2,8 +2,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 
 from flexkit.models.session import UserSession
+from flexkit.models.user import User
 from flexkit.repositories.base import AbstractRepository
 
 
@@ -50,6 +52,24 @@ class SessionRepository(AbstractRepository[UserSession]):
             if expires_utc < datetime.now(timezone.utc):
                 return None
             return str(session.user_id)
+
+    def live_auth_state(self, jti: str, user_id: str) -> dict | None:
+        """One DB scope: None if the jti is unknown/revoked/expired or owned by another user; else the
+        user's live {is_active, is_superuser, roles} (is_active False if the user row is gone)."""
+        with self._factory.session() as s:
+            session = s.query(UserSession).filter(UserSession.jti == jti).first()
+            if session is None or session.is_revoked or str(session.user_id) != str(user_id):
+                return None
+            expires_utc = session.expires_at
+            if expires_utc.tzinfo is None:
+                expires_utc = expires_utc.replace(tzinfo=timezone.utc)
+            if expires_utc < datetime.now(timezone.utc):
+                return None
+            user = s.get(User, uuid.UUID(str(user_id)), options=[selectinload(User.roles)])
+            if user is None:
+                return {"is_active": False, "is_superuser": False, "roles": []}
+            return {"is_active": user.is_active, "is_superuser": user.is_superuser,
+                    "roles": [r.name for r in user.roles]}
 
     def revoke(self, jti: str) -> bool:
         with self._factory.session() as s:
