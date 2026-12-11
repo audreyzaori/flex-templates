@@ -4,6 +4,8 @@ Mirrors ConnectionRegistry but for non-SQL services (Redis, Memcached, etc.).
 Adapters are registered by name at startup and retrieved later by views,
 services, and HTTP routes.
 """
+from __future__ import annotations
+
 from flexkit.core.interfaces import SimpleService
 
 
