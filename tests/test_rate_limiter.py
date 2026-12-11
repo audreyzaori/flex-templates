@@ -149,3 +149,14 @@ def test_redis_outage_falls_back_to_local(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         limiter(req)
     assert exc.value.status_code == 429
+
+
+def test_redis_outage_is_not_retried_every_request(monkeypatch):
+    from flexkit.services.cache_registry import CacheRegistry
+    adapter = MagicMock(spec=["hit_window"])
+    adapter.hit_window.side_effect = ConnectionError("redis down")
+    monkeypatch.setattr(CacheRegistry, "get", staticmethod(lambda name: adapter))
+    limiter = RateLimiter(limit=10)
+    for _ in range(3):
+        limiter(_req("10.0.0.8"))
+    assert adapter.hit_window.call_count == 1

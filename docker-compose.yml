@@ -8,6 +8,7 @@ services:
       API_ONLY: "true"
       API_HOST: "0.0.0.0"
       DATABASE_POSTGRES: "postgresql://postgres:postgres@db:5432/flexdb"
+      REDIS_URL: "redis://redis:6379"
       APP_ENV: production
       JWT_SECRET_KEY: "${JWT_SECRET_KEY:?set JWT_SECRET_KEY (python -c \"import secrets; print(secrets.token_hex(32))\")}"
       VAULT_MASTER_KEY: "${VAULT_MASTER_KEY:-}"
@@ -15,6 +16,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     volumes:
       - .secrets:/app/.secrets
     restart: unless-stopped

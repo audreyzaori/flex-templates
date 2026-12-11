@@ -38,7 +38,7 @@ docker compose up --build
 |---|---|
 | `app` | FlexTemplates API (Python 3.12-slim, API_ONLY=true) |
 | `db` | PostgreSQL 16 (registered as `"postgres"` in `ConnectionRegistry`) |
-| `redis` | Redis 7 (registered as `"redis"` in `CacheRegistry`) |
+| `redis` | Redis 7 (registered as `"redis"` in `CacheRegistry`) | Rate limiting shares counters through it; if Redis is down the limiter falls back to per-process counts.
 
 ---
 

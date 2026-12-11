@@ -48,11 +48,12 @@ class RateLimiter:
         self._clock = clock
         self._local: dict[str, list[float]] = {}
         self._next_prune = 0.0
+        self._redis_retry_at = 0.0  # after an outage, stay local until this time
 
     def __call__(self, request: Request) -> None:
         # limiter identity in the key: login and general limiters share one Redis
         key = f"rl:{self._limit}:{self._window}:{client_key(request, self._trusted_proxy)}"
-        if self._redis_available():
+        if self._clock() >= self._redis_retry_at and self._redis_available():
             self._check_redis(key)
         else:
             self._check_local(key)
@@ -71,6 +72,7 @@ class RateLimiter:
         try:
             count = redis.hit_window({"key": key, "window": self._window})["count"]
         except Exception:  # outage: degrade to per-process limiting rather than 500
+            self._redis_retry_at = self._clock() + 30
             return self._check_local(key)
         if count > self._limit:
             raise HTTPException(status_code=429, detail="Too many requests")

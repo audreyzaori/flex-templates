@@ -84,6 +84,9 @@ def main():
         except Exception as e:
             print(f"Warning: Failed to register database '{db_name}': {e}")
 
+    # Headless/container deploys have no unlocked vault: REDIS_URL[_ID] from the environment works too.
+    _register_caches_from_vault(os.environ)
+
     event_bus = EventBus()
     nav_service = NavigationService(event_bus)
     nav_adapter = FletNavigationAdapter(nav_service)

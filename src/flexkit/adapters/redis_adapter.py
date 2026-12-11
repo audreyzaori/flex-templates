@@ -37,6 +37,8 @@ class RedisAdapter(SimpleService):
     def __init__(self, host: str, port: int = 6379, password: str = "", db: int = 0):
         try:
             import redis
+            from redis.backoff import NoBackoff
+            from redis.retry import Retry
         except ImportError as exc:
             raise ImportError(
                 "RedisAdapter requires redis-py — install flex-templates[redis]"
@@ -46,6 +48,7 @@ class RedisAdapter(SimpleService):
             decode_responses=True,
             socket_connect_timeout=5,
             socket_timeout=5,
+            retry=Retry(NoBackoff(), 0),  # default retries turned a Redis outage into ~48s per call
         )
 
     def get(self, data: dict) -> dict:
