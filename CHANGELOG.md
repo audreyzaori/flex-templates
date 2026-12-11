@@ -5,7 +5,7 @@ Versioning: `MAJOR.MINOR.PATCH` — MAJOR for breaking changes, MINOR for additi
 
 ---
 
-## [Unreleased]
+## [3.0.0] — 2026-12-11
 
 ### Breaking
 - **Admin gates** — `roles`, `users` (list/staging), `caches`, `products` writes
@@ -29,6 +29,17 @@ Versioning: `MAJOR.MINOR.PATCH` — MAJOR for breaking changes, MINOR for additi
 ### Added
 - `TRUSTED_PROXY` setting — honor the right-most `X-Forwarded-For` hop for rate limiting.
 - `APP_ENV` setting — `production` makes dev fallbacks (SQLite, `ALLOW_DEV_SECRET`) fatal.
+- `AUTO_MIGRATE` and `REDIS_RETRY_SECONDS` settings; Redis wired into `docker-compose.yml` via `REDIS_URL`.
+- Login attempts are limited per username as well as per IP; WebSockets are limited to
+  20 messages/second; at most 20 staged operations may be pending (`StagingService(max_pending)`).
+- `docs/guides/SCAFFOLDING.md`; `docs/examples/PONG_EXAMPLE.md` rewritten against the real `games/` files.
+
+### Fixed
+- Python 3.10/3.11 collection error (`list[...]` annotations shadowed by a `list` method).
+- Rate limiter falls back to a local, thread-safe store when Redis is down, and probes Redis again later.
+- Docker image builds and the compose stack runs end to end.
+- Refresh tokens are only issued when session enforcement is on; admins cannot delete themselves.
+- Session checks use one query; expired sessions are deleted in bulk.
 
 ---
 
