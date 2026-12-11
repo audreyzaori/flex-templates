@@ -7,7 +7,7 @@ from flexkit.database.session import ConnectionRegistry, SessionFactory
 from flexkit.database.uow import UnitOfWork
 from flexkit.repositories.base import AbstractRepository
 
-__version__ = "3.0.0"
+__version__ = "3.0.1"
 
 __all__ = [
     "__version__",

@@ -5,7 +5,10 @@ Versioning: `MAJOR.MINOR.PATCH` — MAJOR for breaking changes, MINOR for additi
 
 ---
 
-## [3.0.0] — 2026-12-11
+## [3.0.1] — 2026-12-11
+
+First release meant for use: supersedes 3.0.0 (published before the changes below; same breaking-change list applies).
+
 
 ### Breaking
 - **Admin gates** — `roles`, `users` (list/staging), `caches`, `products` writes

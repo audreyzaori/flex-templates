@@ -14,7 +14,7 @@ def test_all_declared_exports_are_present():
 
 
 def test_version_is_the_expected_string():
-    assert flexkit.__version__ == "3.0.0"
+    assert flexkit.__version__ == "3.0.1"
 
 
 def test_contracts_are_exported():
