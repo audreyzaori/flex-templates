@@ -1,7 +1,7 @@
 """REDIS_URL[_ID] / REDIS_PASSWORD[_ID] registration from a mapping (os.environ in containers)."""
+import main
 import pytest
 
-import main
 from flexkit.services.cache_registry import CacheRegistry
 
 
