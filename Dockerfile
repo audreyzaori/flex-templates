@@ -2,13 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install dependencies before copying source (layer cache)
-COPY pyproject.toml .
-RUN pip install --no-cache-dir . \
-    && pip install --no-cache-dir psycopg2-binary
-
-# Copy source
+# The package is built from src/, so the source must be present before pip install
 COPY . .
+RUN pip install --no-cache-dir ".[scheduler,redis]" \
+    && pip install --no-cache-dir "psycopg[binary]"
 
 ENV PYTHONPATH=/app
 ENV API_ONLY=true

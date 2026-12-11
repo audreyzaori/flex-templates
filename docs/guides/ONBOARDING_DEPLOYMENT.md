@@ -120,9 +120,8 @@ flex-encrypt
 ```dockerfile
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml .
-RUN pip install --no-cache-dir . && pip install --no-cache-dir psycopg2-binary
 COPY . .
+RUN pip install --no-cache-dir ".[scheduler,redis]" && pip install --no-cache-dir "psycopg[binary]"
 ENV PYTHONPATH=/app
 ENV API_ONLY=true
 RUN useradd -m appuser
@@ -132,6 +131,13 @@ CMD ["python", "main.py"]
 ```
 
 Key decisions:
+- **Source before install** — the package builds from `src/`, so `COPY . .` must come first.
+- **Extras** — `main.py` starts the scheduler, so the image needs `[scheduler]` (and `[redis]` for the cache).
+- **`psycopg[binary]`** — SQLAlchemy 2.1 maps `postgresql://` to psycopg v3, not psycopg2.
+- **`API_HOST=0.0.0.0`** (set in `docker-compose.yml`) — the default `127.0.0.1` is unreachable through a published port.
+- **Migrations are manual on Postgres** — after first `up`, run
+  `docker compose exec -e DATABASE_URL=postgresql://postgres:postgres@db:5432/flexdb app alembic upgrade head`.
+  Only the SQLite fallback migrates itself at startup.
 - **Non-editable install** (`pip install .`) — appropriate for immutable containers.
 - **Non-root user** — `appuser` runs the process; no root privileges at runtime.
 - **`.dockerignore`** — excludes `.secrets/`, `.env`, `*.db`, `.git`, `tests/`,
