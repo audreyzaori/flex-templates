@@ -110,9 +110,17 @@ class StagingService(SimpleService):
         stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
         return [self._pending.pop(t)[0] for t in stale]
 
+    def _arm_timer(self) -> None:
+        timer = threading.Timer(self._ttl + 0.01, self._sweep)
+        timer.daemon = True
+        timer.start()
+
     def _sweep(self) -> None:
         with self._lock:
             expired = self._pop_expired(self._clock())
+            pending = bool(self._pending)
+        if pending:  # timer may fire just before expiry on coarse clocks (Windows): check again
+            self._arm_timer()
         for uow in expired:
             try:
                 self._release(uow)
@@ -161,9 +169,7 @@ class StagingService(SimpleService):
         for stale_uow in expired:  # DB work outside the lock
             self._release(stale_uow)
         # Nobody may call again: free the write lock on our own once the TTL passes.
-        timer = threading.Timer(self._ttl + 0.01, self._sweep)
-        timer.daemon = True
-        timer.start()
+        self._arm_timer()
         return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:

@@ -240,7 +240,9 @@ def test_abandoned_stage_is_released_without_another_call():
     factory = _FakeFactory()
     service = _NoopStager(factory, ttl_seconds=0.05)
     _stage(service, "ghost", "alice")
-    _t.sleep(0.4)
+    deadline = _t.monotonic() + 5
+    while factory.uows[0].state != "rolled_back" and _t.monotonic() < deadline:
+        _t.sleep(0.05)
     assert factory.uows[0].state == "rolled_back"
 
 
