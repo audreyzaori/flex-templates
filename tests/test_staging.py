@@ -242,3 +242,21 @@ def test_abandoned_stage_is_released_without_another_call():
     _stage(service, "ghost", "alice")
     _t.sleep(0.4)
     assert factory.uows[0].state == "rolled_back"
+
+
+def test_stage_refused_when_pending_cap_reached():
+    factory = _FakeFactory()
+    service = _NoopStager(factory, max_pending=2)
+    t1, _ = _stage(service, "a", ALICE), _stage(service, "b", ALICE)
+    result = service.execute(ActionRequest(action="stage", data={"_caller_id": ALICE}))
+    assert not result.success and "Too many pending" in result.error
+    assert len(factory.uows) == 2  # refused before opening a transaction
+    assert service.execute(ActionRequest(action="confirm", data={"token": t1, "_caller_id": ALICE})).success
+
+
+def test_expired_stage_frees_slot_for_cap():
+    now = [1000.0]
+    service = _NoopStager(_FakeFactory(), ttl_seconds=30, clock=lambda: now[0], max_pending=1)
+    _stage(service, "a", ALICE)
+    now[0] += 31
+    _stage(service, "b", ALICE)  # the expired entry is swept before the cap check

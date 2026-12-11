@@ -81,8 +81,10 @@ class StagingService(SimpleService):
     ActionResult(success=False, error=...) automatically.
     """
 
-    def __init__(self, factory, ttl_seconds: float | None = None, clock=time.monotonic):
+    def __init__(self, factory, ttl_seconds: float | None = None, clock=time.monotonic,
+                 max_pending: int = 20):
         self._factory = factory
+        self._max_pending = max_pending  # each pending stage holds an open DB transaction
         if ttl_seconds is None:
             # shortcut: a stage holds a write transaction; SQLite has one writer, so keep it short.
             # Upgrade: stage in memory and write on confirm if Postgres lock contention shows up.
@@ -140,6 +142,10 @@ class StagingService(SimpleService):
     def stage(self, data: dict) -> dict:
         caller_id = data.get("_caller_id")
         payload = {k: v for k, v in data.items() if k != "_caller_id"}
+        self._sweep()
+        with self._lock:
+            if len(self._pending) >= self._max_pending:
+                raise RuntimeError("Too many pending staged operations")
         uow = self._factory.unit_of_work()
         try:
             result = self._stage_impl(uow, payload)
