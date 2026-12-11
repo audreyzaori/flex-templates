@@ -63,7 +63,7 @@ def _register_caches_from_vault(vault) -> None:
         )
         try:
             parsed = urlparse(vault.get(key))
-            adapter = builder(parsed.hostname, parsed.port, vault.get(password_key, ""))
+            adapter = builder(parsed.hostname, parsed.port, vault.get(password_key, "") or parsed.password or "")
             CacheRegistry.register(registry_name, adapter)
         except Exception as e:
             print(f"Warning: Failed to register cache '{registry_name}': {e}")
