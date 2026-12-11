@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from decimal import Decimal
 
 from flexkit.core.interfaces import SimpleService
@@ -5,6 +7,9 @@ from flexkit.database.session import SessionFactory
 from flexkit.repositories.product_repository import ProductRepository
 
 _PRODUCT_LIST_FIELDS = frozenset({"id", "name", "price", "stock_qty", "is_active"})
+
+
+_UPDATABLE = frozenset({"name", "price", "stock_qty", "is_active"})
 
 
 class ProductService(SimpleService):
@@ -49,7 +54,7 @@ class ProductService(SimpleService):
     def update(self, data: dict) -> dict:
         repo = ProductRepository(self._factory)
         product_id = data["id"]
-        update_data = {k: v for k, v in data.items() if k != "id"}
+        update_data = {k: v for k, v in data.items() if k in _UPDATABLE}
         if "price" in update_data:
             update_data["price"] = Decimal(str(update_data["price"]))
         product = repo.update(product_id, update_data)
