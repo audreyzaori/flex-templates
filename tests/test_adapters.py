@@ -164,3 +164,10 @@ def test_file_unsupported_format(file_adapter, tmp_path):
     ))
     assert not result.success
     assert "unsupported" in result.error.lower()
+
+
+def test_redis_adapter_fails_fast_on_outage():
+    pytest.importorskip("redis")
+    adapter = RedisAdapter(host="127.0.0.1", port=6379)
+    assert adapter._r.connection_pool.connection_kwargs["socket_connect_timeout"] == 2
+    assert adapter._r.get_retry().get_retries() == 0

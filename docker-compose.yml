@@ -41,8 +41,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    # internal only: the app reaches it as redis:6379; publishing it would expose an unauthenticated store
     restart: unless-stopped
 
 volumes:

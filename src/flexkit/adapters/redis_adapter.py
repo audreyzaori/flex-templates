@@ -46,7 +46,7 @@ class RedisAdapter(SimpleService):
         self._r = redis.Redis(
             host=host, port=port, password=password or None, db=db,
             decode_responses=True,
-            socket_connect_timeout=5,
+            socket_connect_timeout=2,
             socket_timeout=5,
             retry=Retry(NoBackoff(), 0),  # default retries turned a Redis outage into ~48s per call
         )
