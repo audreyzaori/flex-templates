@@ -57,6 +57,7 @@ class FrameworkConfig(BaseSettings):
     # ── Rate limiting ──────────────────────────────────────────────────────
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 5
+    redis_retry_seconds: int = 30  # limiter stays in-process this long after a Redis failure
     trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     # ── Session ─────────────────────────────────────────────────────────────

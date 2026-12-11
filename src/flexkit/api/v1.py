@@ -31,8 +31,8 @@ def make_v1_router(config) -> tuple[APIRouter, APIRouter, APIRouter]:
     protected, include both into v1_router, then include v1_router into the app.
     """
     trusted = config.trusted_proxy
-    general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted)
-    login_limiter = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted)
+    general_limiter = RateLimiter(limit=config.rate_limit_per_minute, trusted_proxy=trusted, redis_retry_seconds=config.redis_retry_seconds)
+    login_limiter = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted, redis_retry_seconds=config.redis_retry_seconds)
 
     v1_router = APIRouter(prefix="/v1")
     public = APIRouter(dependencies=[Depends(login_limiter)])

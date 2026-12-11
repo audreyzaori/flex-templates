@@ -146,6 +146,9 @@ def main():
     user_repo = None
     try:
         _primary_factory = ConnectionRegistry.get(config.primary_database)
+        if config.auto_migrate:  # off by default: replicas can race and a bad migration blocks boot
+            from flexkit.database.migrations import run_migrations
+            run_migrations()
         user_repo = UserRepository(_primary_factory)
         _ctx["backend"] = _make_backend(_primary_factory)
         _ctx["product_service"] = ProductService(_primary_factory)

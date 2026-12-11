@@ -160,3 +160,16 @@ def test_redis_outage_is_not_retried_every_request(monkeypatch):
     for _ in range(3):
         limiter(_req("10.0.0.8"))
     assert adapter.hit_window.call_count == 1
+
+
+def test_redis_retry_seconds_is_configurable(monkeypatch):
+    from flexkit.services.cache_registry import CacheRegistry
+    adapter = MagicMock(spec=["hit_window"])
+    adapter.hit_window.side_effect = ConnectionError("redis down")
+    monkeypatch.setattr(CacheRegistry, "get", staticmethod(lambda name: adapter))
+    now = [0.0]
+    limiter = RateLimiter(limit=10, clock=lambda: now[0], redis_retry_seconds=5)
+    limiter(_req("10.0.0.7"))
+    now[0] = 6
+    limiter(_req("10.0.0.7"))  # past the cooldown: Redis is tried again
+    assert adapter.hit_window.call_count == 2

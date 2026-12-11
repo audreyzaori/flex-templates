@@ -71,6 +71,8 @@ class AppConfig(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://localhost:8080"
     rate_limit_per_minute: int = 60
     rate_limit_login_per_minute: int = 5
+    redis_retry_seconds: int = 30  # rate limiter stays in-process this long after a Redis failure
+    auto_migrate: bool = False  # AUTO_MIGRATE=true runs `alembic upgrade head` at startup (manual by default)
     trusted_proxy: bool = False  # true only behind a proxy that sets X-Forwarded-For
 
     model_config = SettingsConfigDict(

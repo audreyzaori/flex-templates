@@ -41,7 +41,9 @@ class RateLimiter:
         window: int = 60,
         trusted_proxy: bool = False,
         clock: Callable[[], float] = time.time,
+        redis_retry_seconds: int = 30,
     ):
+        self._redis_retry_seconds = redis_retry_seconds
         self._limit = limit
         self._window = window
         self._trusted_proxy = trusted_proxy
@@ -72,7 +74,7 @@ class RateLimiter:
         try:
             count = redis.hit_window({"key": key, "window": self._window})["count"]
         except Exception:  # outage: degrade to per-process limiting rather than 500
-            self._redis_retry_at = self._clock() + 30
+            self._redis_retry_at = self._clock() + self._redis_retry_seconds
             return self._check_local(key)
         if count > self._limit:
             raise HTTPException(status_code=429, detail="Too many requests")

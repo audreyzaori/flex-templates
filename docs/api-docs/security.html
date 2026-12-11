@@ -125,6 +125,16 @@ def stripe_webhook(payload: dict):
                     <td>Max login attempts/min per IP</td>
                 </tr>
                 <tr>
+                    <td><code>REDIS_RETRY_SECONDS</code></td>
+                    <td><code>30</code></td>
+                    <td>After a Redis failure the rate limiter counts in-process for this long before trying Redis again</td>
+                </tr>
+                <tr>
+                    <td><code>AUTO_MIGRATE</code></td>
+                    <td><code>false</code></td>
+                    <td>Run <code>alembic upgrade head</code> at startup against the primary database. Off by default: replicas can race and a bad migration blocks boot</td>
+                </tr>
+                <tr>
                     <td><code>SESSION_ENFORCEMENT</code></td>
                     <td><code>true</code></td>
                     <td><code>false</code> &rarr; skip revocation check on every request (dev/migration only)</td>
