@@ -135,3 +135,17 @@ def test_limiters_with_different_limits_do_not_share_redis_counts(monkeypatch):
         login(_req("10.0.0.9"))  # general traffic must not eat the login budget
     with pytest.raises(HTTPException):
         login(_req("10.0.0.9"))
+
+
+def test_redis_outage_falls_back_to_local(monkeypatch):
+    """A registered but unreachable Redis must not turn into a 500."""
+    from flexkit.services.cache_registry import CacheRegistry
+    adapter = MagicMock(spec=["hit_window"])
+    adapter.hit_window.side_effect = ConnectionError("redis down")
+    monkeypatch.setattr(CacheRegistry, "get", staticmethod(lambda name: adapter))
+    limiter = RateLimiter(limit=1)
+    req = _req("10.0.0.9")
+    limiter(req)  # falls back to the local store instead of raising
+    with pytest.raises(HTTPException) as exc:
+        limiter(req)
+    assert exc.value.status_code == 429

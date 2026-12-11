@@ -68,7 +68,10 @@ class RateLimiter:
     def _check_redis(self, key: str) -> None:
         from flexkit.services.cache_registry import CacheRegistry
         redis = CacheRegistry.get("redis")
-        count = redis.hit_window({"key": key, "window": self._window})["count"]
+        try:
+            count = redis.hit_window({"key": key, "window": self._window})["count"]
+        except Exception:  # outage: degrade to per-process limiting rather than 500
+            return self._check_local(key)
         if count > self._limit:
             raise HTTPException(status_code=429, detail="Too many requests")
 
