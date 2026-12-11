@@ -206,3 +206,24 @@ def test_redis_recovers_after_successful_probe(monkeypatch):
     limiter(_req())  # probe succeeds
     limiter(_req())  # same instant: must use Redis again, not stay local
     assert adapter.hit_window.call_count == 3
+
+
+def test_local_limiter_counts_exactly_under_threads():
+    import threading
+    limiter = RateLimiter(limit=100)
+    request = MagicMock()
+    request.client.host = "1.1.1.1"
+    request.headers = {}
+    blocked = []
+
+    def worker():
+        for _ in range(50):
+            try:
+                limiter(request)
+            except HTTPException:
+                blocked.append(1)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(blocked) == 300

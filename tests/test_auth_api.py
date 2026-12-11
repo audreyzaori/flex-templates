@@ -92,3 +92,65 @@ def test_successful_login_is_not_delayed(auth_client):
     elapsed = time.monotonic() - start
     assert response.status_code == 200
     assert elapsed < 1.0, f"Successful login too slow: {elapsed:.3f}s"
+
+
+def _limited_client(monkeypatch):
+    from fastapi import FastAPI
+
+    import flexkit.models  # noqa: F401
+    from flexkit.api.routes.auth import router as auth_router
+    from flexkit.api.v1 import make_v1_router
+    from flexkit.factory.config import FrameworkConfig
+    factory = _shared_memory_factory()
+    factory.create_tables(Base)
+    monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": factory})
+    v1, public, _ = make_v1_router(FrameworkConfig(trusted_proxy=True, rate_limit_login_per_minute=5))
+    public.include_router(auth_router)
+    v1.include_router(public)
+    app = FastAPI()
+    app.include_router(v1)
+    return TestClient(app), factory
+
+
+def _attempt(client, username, ip):
+    return client.post("/v1/auth/login", data={"username": username, "password": "x"},
+                       headers={"X-Forwarded-For": ip})
+
+
+def test_login_limit_counts_per_username_across_ips(monkeypatch):
+    client, _ = _limited_client(monkeypatch)
+    codes = [_attempt(client, "alice", f"10.0.0.{i}").status_code for i in range(6)]
+    assert codes == [401] * 5 + [429]
+
+
+def test_login_limit_normalises_username(monkeypatch):
+    client, _ = _limited_client(monkeypatch)
+    names = ["Alice", " alice ", "ALICE", "alice", "aLiCe"]
+    for i, n in enumerate(names):
+        _attempt(client, n, f"10.0.1.{i}")
+    assert _attempt(client, "alice", "10.0.1.99").status_code == 429
+
+
+def test_unknown_and_known_username_both_429(monkeypatch):
+    client, factory = _limited_client(monkeypatch)
+    _create_user(factory, "bob", "bob@test.com", "correct-longpass")
+    bodies = []
+    for name in ("bob", "ghost"):
+        for i in range(6):
+            r = _attempt(client, name, f"10.0.2.{i}")
+        bodies.append((r.status_code, r.json()))
+    assert bodies[0] == bodies[1] and bodies[0][0] == 429
+
+
+def test_no_refresh_token_when_session_enforcement_off(monkeypatch):
+    monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    from flexkit.api.routes import auth as auth_routes
+    auth_routes._get_config.cache_clear()
+    try:
+        client, factory = _limited_client(monkeypatch)
+        _create_user(factory, "norefresh", "nr@test.com", "correct-longpass")
+        r = client.post("/v1/auth/login", data={"username": "norefresh", "password": "correct-longpass"})
+        assert r.status_code == 200 and "refresh_token" not in r.json()
+    finally:
+        auth_routes._get_config.cache_clear()

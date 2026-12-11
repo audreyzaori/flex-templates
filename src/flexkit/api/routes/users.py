@@ -94,8 +94,12 @@ def get_user(
 
 @router.delete("/{user_id}", tags=["immediate"])
 @roles("admin")
-def delete_user(user_id: str, service: UserService = Depends(get_service)):
+def delete_user(
+    user_id: str, service: UserService = Depends(get_service), caller: Caller = Depends(get_caller),
+):
     """Delete a user by id. Requires admin role."""
+    if user_id == str(caller.id):
+        raise HTTPException(400, detail="Cannot delete your own account")
     result = service.execute(ActionRequest(action="delete", data={"id": user_id}))
     if not result.success:
         raise HTTPException(404, detail=result.error)

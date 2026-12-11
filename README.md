@@ -140,7 +140,7 @@ ws_router = APIRouter()
 @ws_router.websocket("/{room_id}")
 async def game_endpoint(room_id: str, ws: WebSocket):
     # Browsers can't send Authorization on WS upgrade, so the client offers the JWT as
-    # `Sec-WebSocket-Protocol: bearer, <jwt>` (?token=<jwt> still works but is deprecated).
+    # `Sec-WebSocket-Protocol: bearer, <jwt>`.
     # flexkit/api/routes/ws.py shows the full validation (close 4001 on a bad token).
     _, token = [p.strip() for p in ws.headers.get("sec-websocket-protocol", "").split(",")]
     claims = decode_token(token)

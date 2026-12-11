@@ -97,3 +97,15 @@ def test_apply_role_dependencies_is_idempotent():
     for _ in range(3):
         _apply_role_dependencies(router, mod)
     assert len(router.routes[0].dependencies) == 1
+
+
+def test_admin_cannot_delete_self_but_can_delete_others(client, http_factory):
+    from flexkit.services.user_service import UserService
+    svc = UserService(http_factory)
+    boss = svc.create_user("boss", "boss@x.com", "pw-longpass")
+    other = svc.create_user("victim", "v@x.com", "pw-longpass")
+    hdr = _bearer(boss["id"], ["admin"])
+    r = client.delete(f"/v1/users/{boss['id']}", headers=hdr)
+    assert r.status_code == 400 and "own account" in r.json()["detail"]
+    assert client.get(f"/v1/users/{boss['id']}", headers=hdr).status_code == 200
+    assert client.delete(f"/v1/users/{other['id']}", headers=hdr).status_code == 200

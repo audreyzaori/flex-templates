@@ -116,18 +116,16 @@ def _build_caller(payload: dict, config) -> Caller:
         try:
             from flexkit.database.session import ConnectionRegistry
             from flexkit.repositories.session_repository import SessionRepository
-            repo = SessionRepository(ConnectionRegistry.get())
-            # Bind the token to its session's owner: a valid jti alone must not let sub name another user.
-            if repo.live_user_id(jti) != str(user_id):
+            # Bind the token to its session's owner and read authorization from the DB (one scope):
+            # a valid jti alone must not let sub name another user, and a leaked secret can't mint admin claims.
+            state = SessionRepository(ConnectionRegistry.get()).live_auth_state(jti, str(user_id))
+            if state is None:
                 raise HTTPException(
                     status_code=401,
                     detail="Session revoked or expired",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
-            # Authorization comes from the DB, not the token: a leaked secret can't mint admin claims.
-            from flexkit.repositories.user_repository import UserRepository
-            state = UserRepository(ConnectionRegistry.get()).auth_state(user_id)
-            if state is None or not state["is_active"]:
+            if not state["is_active"]:
                 raise HTTPException(
                     status_code=401,
                     detail="User inactive or not found",
