@@ -13,7 +13,6 @@ from flexkit.config.settings import AppConfig as _AppConfig
 
 _DEV_SECRET = "dev-secret-change-me"
 _ALGORITHM = "HS256"
-_EXPIRY_MINUTES = int(os.environ.get("JWT_EXPIRY_MINUTES", "60"))
 
 
 def _is_weak(key: str) -> bool:
@@ -51,7 +50,7 @@ def get_secret() -> str:
     )
 
 
-def create_token(data: dict, expire_minutes: int = _EXPIRY_MINUTES, token_type: str = "access") -> str:
+def create_token(data: dict, expire_minutes: int = 60, token_type: str = "access") -> str:
     """Return a signed JWT. data must include 'sub' (user id string).
 
     token_type ("access" | "refresh") lands in the "type" claim so a refresh

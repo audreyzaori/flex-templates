@@ -5,6 +5,7 @@ POST /v1/auth/login  accepts application/x-www-form-urlencoded (OAuth2PasswordRe
 GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer JWT).
 """
 import logging
+from functools import lru_cache
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
 
@@ -40,6 +41,7 @@ def _get_service() -> UserService:
     return UserService(ConnectionRegistry.get(), email_sender=_email_sender)
 
 
+@lru_cache(maxsize=1)
 def _get_config() -> FrameworkConfig:
     return FrameworkConfig()
 

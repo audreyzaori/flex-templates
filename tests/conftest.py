@@ -202,3 +202,15 @@ def admin_token():
     """Bearer headers for an authenticated admin caller."""
     import uuid
     return _bearer(str(uuid.uuid4()), ["admin"])
+
+
+@pytest.fixture(autouse=True)
+def _fresh_auth_config():
+    """_get_config is cached per process; tests that set env vars need a fresh read."""
+    from flexkit.api.routes import auth as auth_routes
+    from flexkit.auth import caller
+    caller._get_config.cache_clear()
+    auth_routes._get_config.cache_clear()
+    yield
+    caller._get_config.cache_clear()
+    auth_routes._get_config.cache_clear()
