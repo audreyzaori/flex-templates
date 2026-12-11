@@ -37,3 +37,8 @@ def test_url_without_port_or_password(calls):
 def test_unrelated_url_keys_ignored(calls):
     main._register_caches_from_vault({"DATABASE_URL": "postgresql://x", "REDIS_URL_B": "redis://b:6379"})
     assert list(calls[1]) == ["redis_b"]
+
+
+def test_url_password_is_percent_decoded(calls):
+    main._register_caches_from_vault({"REDIS_URL": "redis://:p%40ss@cache:6379"})
+    assert calls[0] == [("cache", 6379, "p@ss")]

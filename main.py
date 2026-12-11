@@ -1,5 +1,5 @@
 import os
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import flet as ft
 from fastapi import FastAPI
@@ -63,7 +63,7 @@ def _register_caches_from_vault(vault) -> None:
         )
         try:
             parsed = urlparse(vault.get(key))
-            adapter = builder(parsed.hostname, parsed.port, vault.get(password_key, "") or parsed.password or "")
+            adapter = builder(parsed.hostname, parsed.port, vault.get(password_key, "") or unquote(parsed.password or ""))
             CacheRegistry.register(registry_name, adapter)
         except Exception as e:
             print(f"Warning: Failed to register cache '{registry_name}': {e}")

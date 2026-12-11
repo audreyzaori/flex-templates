@@ -192,3 +192,17 @@ def test_only_one_request_probes_redis_after_outage(monkeypatch):
     now[0] = 1200.0
     limiter(_req("10.0.0.9"))  # the probe; the nested request must stay local
     assert adapter.hit_window.call_count == 2
+
+
+def test_redis_recovers_after_successful_probe(monkeypatch):
+    from flexkit.services.cache_registry import CacheRegistry
+    now = [1000.0]
+    limiter = RateLimiter(limit=10, clock=lambda: now[0])
+    adapter = MagicMock(spec=["hit_window"])
+    adapter.hit_window.side_effect = [ConnectionError("down"), {"count": 1}, {"count": 1}]
+    monkeypatch.setattr(CacheRegistry, "get", staticmethod(lambda name: adapter))
+    limiter(_req())  # outage
+    now[0] = 1200.0
+    limiter(_req())  # probe succeeds
+    limiter(_req())  # same instant: must use Redis again, not stay local
+    assert adapter.hit_window.call_count == 3
