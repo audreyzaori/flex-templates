@@ -80,8 +80,13 @@ class StagingService(SimpleService):
     ActionResult(success=False, error=...) automatically.
     """
 
-    def __init__(self, factory, ttl_seconds: float = 300, clock=time.monotonic):
+    def __init__(self, factory, ttl_seconds: float | None = None, clock=time.monotonic):
         self._factory = factory
+        if ttl_seconds is None:
+            # shortcut: a stage holds a write transaction; SQLite has one writer, so keep it short.
+            # Upgrade: stage in memory and write on confirm if Postgres lock contention shows up.
+            sqlite = getattr(getattr(getattr(factory, "_engine", None), "dialect", None), "name", "") == "sqlite"
+            ttl_seconds = 30 if sqlite else 300
         self._ttl = ttl_seconds
         self._clock = clock
         self._pending: dict[str, tuple] = {}  # token -> (uow, caller_id, expires_at)

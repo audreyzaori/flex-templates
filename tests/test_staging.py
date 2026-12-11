@@ -226,3 +226,9 @@ def test_route_unknown_token_is_404(factory, monkeypatch):
     monkeypatch.setattr(users_routes, "_service_cache", {})
     alice = TestClient(_v1_app(users_routes.router), headers=_bearer(ALICE, ["admin"]))
     assert alice.post("/v1/users/with-roles/confirm", json={"token": "nope"}).status_code == 404
+
+
+def test_staging_ttl_is_short_on_sqlite(factory):
+    # SQLite allows one writer: a long-lived stage would lock out logins.
+    assert _NoopStager(factory)._ttl == 30
+    assert _NoopStager(_FakeFactory())._ttl == 300  # non-sqlite default
