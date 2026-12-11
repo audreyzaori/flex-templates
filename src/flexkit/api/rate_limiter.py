@@ -56,6 +56,8 @@ class RateLimiter:
         # limiter identity in the key: login and general limiters share one Redis
         key = f"rl:{self._limit}:{self._window}:{client_key(request, self._trusted_proxy)}"
         if self._clock() >= self._redis_retry_at and self._redis_available():
+            if self._redis_retry_at:  # recovering: claim the probe so concurrent requests stay local
+                self._redis_retry_at = self._clock() + self._redis_retry_seconds
             self._check_redis(key)
         else:
             self._check_local(key)
@@ -76,6 +78,7 @@ class RateLimiter:
         except Exception:  # outage: degrade to per-process limiting rather than 500
             self._redis_retry_at = self._clock() + self._redis_retry_seconds
             return self._check_local(key)
+        self._redis_retry_at = 0.0
         if count > self._limit:
             raise HTTPException(status_code=429, detail="Too many requests")
 
