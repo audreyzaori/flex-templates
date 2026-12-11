@@ -179,7 +179,7 @@ class SessionRepository(AbstractRepository[UserSession]):
             now = datetime.now(timezone.utc)
             cutoff_expired = now - timedelta(days=expired_grace_days)
             cutoff_revoked = now - timedelta(days=revoked_grace_days)
-            rows = (
+            return (
                 s.query(UserSession)
                 .filter(
                     (_session_end() < cutoff_expired)
@@ -188,12 +188,8 @@ class SessionRepository(AbstractRepository[UserSession]):
                         & (UserSession.updated_at < cutoff_revoked)
                     )
                 )
-                .all()
+                .delete(synchronize_session=False)
             )
-            count = len(rows)
-            for row in rows:
-                s.delete(row)
-            return count
 
     @staticmethod
     def _live_by_refresh(s, refresh_jti: str):

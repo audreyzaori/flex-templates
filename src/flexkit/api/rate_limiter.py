@@ -13,6 +13,7 @@ Usage:
 """
 from __future__ import annotations
 
+import threading
 import time
 from typing import Callable
 
@@ -51,6 +52,7 @@ class RateLimiter:
         self._local: dict[str, list[float]] = {}
         self._next_prune = 0.0
         self._redis_retry_at = 0.0  # after an outage, stay local until this time
+        self._lock = threading.Lock()  # sync routes run in a thread pool
 
     def __call__(self, request: Request) -> None:
         # limiter identity in the key: login and general limiters share one Redis
@@ -87,14 +89,15 @@ class RateLimiter:
             raise HTTPException(status_code=429, detail="Too many requests")
 
     def _check_local(self, key: str) -> None:
-        now = self._clock()
-        cutoff = now - self._window
-        if now >= self._next_prune:  # sweep idle clients at most once per window
-            self._local = {k: ts for k, ts in self._local.items() if ts[-1] > cutoff}
-            self._next_prune = now + self._window
-        timestamps = self._local.get(key, [])
-        timestamps = [t for t in timestamps if t > cutoff]
-        timestamps.append(now)
-        self._local[key] = timestamps
-        if len(timestamps) > self._limit:
-            raise HTTPException(status_code=429, detail="Too many requests")
+        with self._lock:
+            now = self._clock()
+            cutoff = now - self._window
+            if now >= self._next_prune:  # sweep idle clients at most once per window
+                self._local = {k: ts for k, ts in self._local.items() if ts[-1] > cutoff}
+                self._next_prune = now + self._window
+            timestamps = self._local.get(key, [])
+            timestamps = [t for t in timestamps if t > cutoff]
+            timestamps.append(now)
+            self._local[key] = timestamps
+            if len(timestamps) > self._limit:
+                raise HTTPException(status_code=429, detail="Too many requests")
