@@ -17,7 +17,7 @@ Usage (in router_registry.py):
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from flexkit.api.rate_limiter import RateLimiter
 from flexkit.auth.dependencies import get_current_user
@@ -35,7 +35,10 @@ def make_v1_router(config) -> tuple[APIRouter, APIRouter, APIRouter]:
     login_limiter = RateLimiter(limit=config.rate_limit_login_per_minute, trusted_proxy=trusted, redis_retry_seconds=config.redis_retry_seconds)
 
     v1_router = APIRouter(prefix="/v1")
-    public = APIRouter(dependencies=[Depends(login_limiter)])
+    def _expose_login_limiter(request: Request) -> None:
+        request.state.login_limiter = login_limiter  # login also counts per username
+
+    public = APIRouter(dependencies=[Depends(login_limiter), Depends(_expose_login_limiter)])
     protected = APIRouter(
         dependencies=[Depends(general_limiter), Depends(get_current_user)]
     )

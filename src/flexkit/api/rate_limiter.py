@@ -54,7 +54,11 @@ class RateLimiter:
 
     def __call__(self, request: Request) -> None:
         # limiter identity in the key: login and general limiters share one Redis
-        key = f"rl:{self._limit}:{self._window}:{client_key(request, self._trusted_proxy)}"
+        self.hit(f"{client_key(request, self._trusted_proxy)}")
+
+    def hit(self, subject: str) -> None:
+        """Count one hit for `subject` (an IP, a username...); raise 429 past the limit."""
+        key = f"rl:{self._limit}:{self._window}:{subject}"
         if self._clock() >= self._redis_retry_at and self._redis_available():
             if self._redis_retry_at:  # recovering: claim the probe so concurrent requests stay local
                 self._redis_retry_at = self._clock() + self._redis_retry_seconds

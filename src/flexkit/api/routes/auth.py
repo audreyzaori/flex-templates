@@ -54,6 +54,9 @@ def login(
     request: Request = None,
 ):
     """Authenticate with username/email + password. Returns Bearer JWT (+ refresh token when enabled)."""
+    limiter = getattr(request.state, "login_limiter", None)
+    if limiter:  # a botnet rotating IPs still hits one counter per account
+        limiter.hit(f"login:{form.username.strip().casefold()}")
     result = service.execute(ActionRequest(
         action="authenticate",
         data={"username": form.username, "password": form.password},
