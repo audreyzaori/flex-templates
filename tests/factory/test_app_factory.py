@@ -67,3 +67,21 @@ def test_cleanup_scheduler_not_registered_without_database(monkeypatch):
     TestClient(app)
     # Just verify app creation does not raise
     assert app is not None
+
+
+def test_cleanup_job_scheduled_without_postgres(monkeypatch):
+    """cleanup runs on any DB (SQLite desktop mode too), not only database_postgres."""
+    from flexkit.factory import app_factory
+    jobs = []
+
+    class FakeScheduler:
+        def add_job(self, fn, *a, **k):
+            jobs.append(fn)
+
+        def start(self): ...
+        def stop(self): ...
+
+    monkeypatch.setattr(app_factory, "TaskScheduler", FakeScheduler)
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    create_app(FrameworkConfig(app_env="test", jwt_secret_key="test-key", database_postgres=""))
+    assert len(jobs) == 1

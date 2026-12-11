@@ -16,6 +16,8 @@ Usage:
     app = create_app(config)
     # Pass to uvicorn or BackendServer
 """
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,26 +29,25 @@ from flexkit.security.bootstrap import run as bootstrap_run
 from flexkit.security.headers import SecurityHeadersMiddleware
 from flexkit.tasks.scheduler import TaskScheduler
 
+logger = logging.getLogger(__name__)
+
 
 def _register_cleanup_scheduler(app, config: FrameworkConfig) -> None:
-    """Register a nightly UserSession cleanup job if a database is configured.
+    """Register a nightly UserSession cleanup job (runs on whichever DB is registered).
 
-    Skipped when database_postgres is empty (Flet desktop mode, test environments).
     Uses FastAPI startup/shutdown events to manage the scheduler lifecycle.
     """
-    if not config.database_postgres:
-        return
-
     scheduler = TaskScheduler()
 
     def _cleanup_job():
         from flexkit.database.session import ConnectionRegistry
         from flexkit.repositories.session_repository import SessionRepository
+        if not ConnectionRegistry.list():
+            return
         try:
-            repo = SessionRepository(ConnectionRegistry.get())
-            repo.cleanup_expired()
+            SessionRepository(ConnectionRegistry.get()).cleanup_expired()
         except Exception:
-            pass  # non-fatal — will retry on next scheduled run
+            logger.exception("session cleanup failed; will retry on next run")
 
     scheduler.add_job(_cleanup_job, "cron", hour=config.session_cleanup_hour, minute=0)
 
