@@ -13,6 +13,8 @@ agent_priority: medium
 
 This is the cheat sheet for everyday tasks. No theory, just copy/paste recipes.
 
+New CRUD entity? `flex new entity <Name>` generates the layers: see [SCAFFOLDING.md](SCAFFOLDING.md).
+
 ---
 
 ## 1. Add a new page
