@@ -24,6 +24,7 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket
 from starlette.websockets import WebSocketDisconnect
 
 from flexkit.api.websocket.manager import ConnectionManager
+from flexkit.api.websocket.message_rate import MessageRate
 from flexkit.auth.caller import Caller, _build_caller, _get_config
 from flexkit.auth.jwt_handler import JWTError, decode_token
 
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 _manager: ConnectionManager | None = None
 FIRST_MESSAGE_AUTH_SECONDS = 5
 MAX_FRAME_BYTES = 64 * 1024  # larger client frames close the socket with 1009
+MAX_MESSAGES_PER_SECOND = 20  # per socket; more closes it with 1008
 SESSION_RECHECK_SECONDS = 30  # how soon a logout/revocation closes an open socket
 
 
@@ -125,11 +127,15 @@ async def ws_endpoint(
     # 3. Join room — accept() happens inside manager.connect()
     await _manager.connect(room_id, ws, subprotocol, accepted=accepted)
     watchdog = asyncio.create_task(_close_when_revoked(ws, token))
+    rate = MessageRate(MAX_MESSAGES_PER_SECOND)
     try:
         await _manager.broadcast(room_id, {"type": "room.joined", "payload": {"user": user}})
         # 4. Relay loop — re-broadcasts every client message to the room with sender identity
         while True:
             raw = await ws.receive_text()
+            if not rate.allow():
+                await ws.close(code=1008)  # 1008 = policy violation
+                return
             if len(raw) > MAX_FRAME_BYTES:
                 await ws.close(code=1009)  # 1009 = message too big
                 return

@@ -220,3 +220,26 @@ def test_auth_check_runs_off_event_loop(client, monkeypatch):
     with client.websocket_connect(f"/ws/room1?token={token}") as ws:
         ws.receive_json()
     assert seen["check"] != seen["loop"]
+
+
+def test_message_flood_closes_1008(client, monkeypatch):
+    import flexkit.api.routes.ws as ws_module
+    monkeypatch.setattr(ws_module, "MAX_MESSAGES_PER_SECOND", 5)
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect("/ws/flood", subprotocols=["bearer", token]) as ws:
+        ws.receive_json()
+        for _ in range(30):
+            ws.send_json({"type": "m", "payload": {}})
+        with pytest.raises(WebSocketDisconnect) as exc:
+            while True:
+                ws.receive_json()
+        assert exc.value.code == 1008
+
+
+def test_message_under_limit_not_closed(client):
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect("/ws/calm", subprotocols=["bearer", token]) as ws:
+        ws.receive_json()
+        for _ in range(5):
+            ws.send_json({"type": "m", "payload": {}})
+        assert ws.receive_json()["type"] == "m"
