@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -237,16 +238,20 @@ class UserService(StagingService):
         user_id = users[0]["id"]   # uuid.UUID directly from _serialize — do NOT wrap in uuid.UUID()
         token_str = token_repo.create_for_user(user_id)
 
-        self._email_sender.send(
-            to=email,
-            subject="Password reset request",
-            body=(
-                f"You requested a password reset.\n\n"
-                f"Your reset token: {token_str}\n\n"
-                f"This token expires in 15 minutes.\n"
-                f"If you did not request this, ignore this message."
-            ),
-        )
+        # shortcut: DB-write timing still differs for known emails; pad/queue if timing attacks matter
+        try:
+            self._email_sender.send(
+                to=email,
+                subject="Password reset request",
+                body=(
+                    f"You requested a password reset.\n\n"
+                    f"Your reset token: {token_str}\n\n"
+                    f"This token expires in 15 minutes.\n"
+                    f"If you did not request this, ignore this message."
+                ),
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("password reset email failed")
 
         return {
             "message": "If that email is registered, a reset email has been sent",

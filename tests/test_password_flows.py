@@ -140,3 +140,20 @@ def test_logout_db_failure_returns_500(client, service, monkeypatch):
     monkeypatch.setattr(SessionRepository, "revoke", boom)
     r = client.post("/v1/auth/logout", headers={"Authorization": f"Bearer {access}"})
     assert r.status_code == 500
+
+
+def test_forgot_password_sender_error_same_response(client, service, http_factory, monkeypatch):
+    from flexkit.api.routes import auth as auth_routes
+    from flexkit.database.session import ConnectionRegistry
+
+    class Boom:
+        def send(self, **kw):
+            raise RuntimeError("smtp down")
+
+    monkeypatch.setattr(ConnectionRegistry, "_factories", {"postgres": http_factory})
+    monkeypatch.setattr(auth_routes, "_email_sender", Boom())
+    _user_id(service)
+    known = client.post("/v1/auth/forgot-password", json={"email": "pw@t.com"})
+    unknown = client.post("/v1/auth/forgot-password", json={"email": "nobody@t.com"})
+    assert known.status_code == unknown.status_code
+    assert known.json() == unknown.json()
