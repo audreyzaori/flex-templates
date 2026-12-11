@@ -58,7 +58,7 @@ All security variables live in `.secrets/.env` — `AppConfig` and `FrameworkCon
 | `DEV_NAV` | `false` | `true` → show the orange dev-navigation FAB |
 | `ALLOW_DEV_SECRET` | `false` | `true` → permit the public dev secret (developer machine only; warns) |
 | `JWT_EXPIRE_MINUTES` | `30` | Access token lifetime |
-| `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token; `/refresh` endpoint active |
+| `JWT_REFRESH_ENABLED` | `false` | `true` → login returns a refresh token (needs `SESSION_ENFORCEMENT=true`); `/refresh` endpoint active |
 | `JWT_REFRESH_EXPIRE_MINUTES` | `10080` | Refresh token lifetime (7 days) |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Max requests/min per IP on protected routes |

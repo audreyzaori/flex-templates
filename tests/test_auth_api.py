@@ -140,3 +140,17 @@ def test_unknown_and_known_username_both_429(monkeypatch):
             r = _attempt(client, name, f"10.0.2.{i}")
         bodies.append((r.status_code, r.json()))
     assert bodies[0] == bodies[1] and bodies[0][0] == 429
+
+
+def test_no_refresh_token_when_session_enforcement_off(monkeypatch):
+    monkeypatch.setenv("JWT_REFRESH_ENABLED", "true")
+    monkeypatch.setenv("SESSION_ENFORCEMENT", "false")
+    from flexkit.api.routes import auth as auth_routes
+    auth_routes._get_config.cache_clear()
+    try:
+        client, factory = _limited_client(monkeypatch)
+        _create_user(factory, "norefresh", "nr@test.com", "correct-longpass")
+        r = client.post("/v1/auth/login", data={"username": "norefresh", "password": "correct-longpass"})
+        assert r.status_code == 200 and "refresh_token" not in r.json()
+    finally:
+        auth_routes._get_config.cache_clear()

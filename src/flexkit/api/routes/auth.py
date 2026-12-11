@@ -7,14 +7,13 @@ GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer J
 import logging
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
-from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
-from flexkit.auth.caller import Caller, get_caller
+from flexkit.auth.caller import Caller, _get_config, get_caller
 from flexkit.auth.jwt_handler import JWTError, create_token, decode_token
 from flexkit.contracts.base import ActionRequest
 from flexkit.database.session import ConnectionRegistry
@@ -39,11 +38,6 @@ def set_email_sender(sender) -> None:
 
 def _get_service() -> UserService:
     return UserService(ConnectionRegistry.get(), email_sender=_email_sender)
-
-
-@lru_cache(maxsize=1)
-def _get_config() -> FrameworkConfig:
-    return FrameworkConfig()
 
 
 @router.post("/login")
@@ -82,7 +76,7 @@ def login(
     refresh_token = None
     refresh_expires = None
     session_meta = None
-    if config.jwt_refresh_enabled:
+    if config.jwt_refresh_enabled and config.session_enforcement:  # refresh rotation needs a session row
         refresh_jti = str(_uuid.uuid4())
         refresh_expires = datetime.now(timezone.utc) + timedelta(minutes=config.jwt_refresh_expire_minutes)
         refresh_token = create_token(
