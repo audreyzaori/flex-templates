@@ -59,6 +59,21 @@ missing extra — nothing crashes silently at package-import time.
 
 ---
 
+## Demo: Pong (the LEGO proof)
+
+`games/` is a tiny Flet app that shows the plug idea: a pure `PongEngine` steps the game, an adapter
+supplies input, and the view renders state. Swap `KeyboardAdapter()` for `MockNeuralAdapter()` in
+`games/view.py` and the AI plays; the engine and view never change.
+
+```bash
+PYTHONPATH=. python games/view.py     # use `set PYTHONPATH=.` on Windows cmd
+```
+
+![Pong running](docs/images/pong-1.png)
+![Pong a moment later](docs/images/pong-2.png)
+
+---
+
 ## Architecture
 
 ```
