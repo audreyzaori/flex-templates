@@ -62,7 +62,7 @@ All security variables live in `.secrets/.env` — `AppConfig` and `FrameworkCon
 | `JWT_REFRESH_EXPIRE_MINUTES` | `10080` | Refresh token lifetime (7 days) |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8080` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Max requests/min per IP on protected routes |
-| `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Max login attempts/min per IP |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Max login attempts/min per IP, and separately per username (so rotating IPs does not help) |
 | `TRUSTED_PROXY` | `false` | Key rate limits on the last `X-Forwarded-For` hop (only behind your own proxy) |
 | `SESSION_ENFORCEMENT` | `true` | `false` → skip revocation check on every request (dev/migration only) |
 | `SINGLE_SESSION_MODE` | `false` | `true` → each login revokes all prior sessions for that user |
@@ -157,6 +157,8 @@ Enable it only when every request passes through exactly one proxy you control.
   `?token=` query form was removed: URLs end up in logs). Without it, the socket is accepted and the first message
   must be `{"type": "auth", "payload": {"token": "<JWT>"}}` within `FIRST_MESSAGE_AUTH_SECONDS`
   (5s); anything else closes it with 4001.
+- **Limits.** At most 20 staged operations may be pending at once (`StagingService(max_pending=20)`);
+  a WebSocket may send at most 20 messages/second (`MAX_MESSAGES_PER_SECOND`), else it is closed with 1008.
 - **A stage holds a database write transaction.** SQLite allows one writer, so the default TTL is
   30s there (300s on other databases) and a timer releases abandoned stages; confirm or cancel promptly.
 - **WebSocket frames over 64 KiB** (`MAX_FRAME_BYTES`) close the socket with code 1009. Token checks
