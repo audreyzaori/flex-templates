@@ -1,7 +1,7 @@
 """WebSocket endpoint — JWT auth + room lifecycle + generic relay.
 
 Authentication: JWT is sent via `Sec-WebSocket-Protocol: bearer, <JWT>` (browsers cannot
-send Authorization headers on upgrade). ?token=<JWT> still works but is deprecated.
+send Authorization headers on upgrade). (The old ?token= query form was removed: URLs leak into logs.)
 If neither is sent, the socket is accepted and the first message must be
 {"type": "auth", "payload": {"token": "<JWT>"}} within FIRST_MESSAGE_AUTH_SECONDS.
 Invalid or missing tokens are rejected with close code 4001 before the
@@ -20,7 +20,7 @@ import asyncio
 import json
 import logging
 
-from fastapi import APIRouter, HTTPException, Query, WebSocket
+from fastapi import APIRouter, HTTPException, WebSocket
 from starlette.websockets import WebSocketDisconnect
 
 from flexkit.api.websocket.manager import ConnectionManager
@@ -84,7 +84,6 @@ ws_router = APIRouter()
 async def ws_endpoint(
     room_id: str,
     ws: WebSocket,
-    token: str | None = Query(default=None),
 ) -> None:
     # 0. Guard — ensure manager is initialized
     if _manager is None:
@@ -93,10 +92,7 @@ async def ws_endpoint(
 
     # 1. Authenticate — reject before accepting to avoid unnecessary resource use
     subprotocol = None
-    if not token:
-        token, subprotocol = _token_from_subprotocol(ws)
-    else:
-        logger.warning("WebSocket ?token= query auth is deprecated; use Sec-WebSocket-Protocol: bearer, <jwt>")
+    token, subprotocol = _token_from_subprotocol(ws)
     accepted = False
     if not token:
         # First-message auth: accept, then require an auth frame before joining any room.

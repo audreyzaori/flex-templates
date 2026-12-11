@@ -117,7 +117,7 @@ def test_ws_rejects_missing_token(ws_app):
 def test_ws_rejects_invalid_token(ws_app):
     client = TestClient(ws_app)
     with pytest.raises(WebSocketDisconnect) as exc_info:
-        with client.websocket_connect("/ws/room1?token=not.a.valid.jwt") as ws:
+        with client.websocket_connect("/ws/room1", subprotocols=["bearer", "not.a.valid.jwt"]) as ws:
             ws.receive_json()
     assert exc_info.value.code == 4001
 
@@ -126,7 +126,7 @@ def test_ws_rejects_refresh_token(ws_app):
     client = TestClient(ws_app)
     token = create_token({"sub": "user-123"}, token_type="refresh")
     with pytest.raises(WebSocketDisconnect) as exc_info:
-        with client.websocket_connect(f"/ws/room1?token={token}") as ws:
+        with client.websocket_connect("/ws/room1", subprotocols=["bearer", token]) as ws:
             ws.receive_json()
     assert exc_info.value.code == 4001
 
@@ -135,7 +135,7 @@ def test_ws_connect_joins_room(ws_app):
     client = TestClient(ws_app)
     token = create_token({"sub": "user-123", "roles": ["player"]})
 
-    with client.websocket_connect(f"/ws/lobby?token={token}") as ws:
+    with client.websocket_connect("/ws/lobby", subprotocols=["bearer", token]) as ws:
         msg = ws.receive_json()
 
     assert msg["type"] == "room.joined"
@@ -148,9 +148,9 @@ def test_ws_broadcast_reaches_all_clients(ws_app):
     token_a = create_token({"sub": "user-a", "roles": []})
     token_b = create_token({"sub": "user-b", "roles": []})
 
-    with client.websocket_connect(f"/ws/room1?token={token_a}") as ws_a:
+    with client.websocket_connect("/ws/room1", subprotocols=["bearer", token_a]) as ws_a:
         ws_a.receive_json()  # ws_a's own room.joined
-        with client.websocket_connect(f"/ws/room1?token={token_b}") as ws_b:
+        with client.websocket_connect("/ws/room1", subprotocols=["bearer", token_b]) as ws_b:
             ws_a.receive_json()  # ws_b's room.joined broadcast to room (ws_a receives)
             ws_b.receive_json()  # ws_b's own room.joined
 
@@ -170,10 +170,10 @@ def test_ws_disconnect_broadcasts_room_left(ws_app):
     token_a = create_token({"sub": "user-a", "roles": []})
     token_b = create_token({"sub": "user-b", "roles": []})
 
-    with client.websocket_connect(f"/ws/room1?token={token_a}") as ws_a:
+    with client.websocket_connect("/ws/room1", subprotocols=["bearer", token_a]) as ws_a:
         ws_a.receive_json()  # ws_a's room.joined
 
-        with client.websocket_connect(f"/ws/room1?token={token_b}") as ws_b:
+        with client.websocket_connect("/ws/room1", subprotocols=["bearer", token_b]) as ws_b:
             ws_a.receive_json()  # ws_b's room.joined (broadcast; ws_a receives)
             ws_b.receive_json()  # ws_b's own room.joined
         # ws_b context exited — connection closed
@@ -189,9 +189,9 @@ def test_ws_clients_in_different_rooms_isolated(ws_app):
     token_a = create_token({"sub": "user-a", "roles": []})
     token_b = create_token({"sub": "user-b", "roles": []})
 
-    with client.websocket_connect(f"/ws/room-a?token={token_a}") as ws_a:
+    with client.websocket_connect("/ws/room-a", subprotocols=["bearer", token_a]) as ws_a:
         ws_a.receive_json()  # ws_a's room.joined in room-a
-        with client.websocket_connect(f"/ws/room-b?token={token_b}") as ws_b:
+        with client.websocket_connect("/ws/room-b", subprotocols=["bearer", token_b]) as ws_b:
             ws_b.receive_json()  # ws_b's room.joined in room-b
             # ws_b joining room-b does NOT broadcast to room-a, so ws_a has nothing new
 
@@ -214,7 +214,7 @@ def test_ws_rejects_when_manager_uninitialized(ws_app):
         token = create_token({"sub": str(uuid.uuid4()), "roles": []})
         with pytest.raises(WebSocketDisconnect) as exc_info:
             with TestClient(ws_app) as client:
-                with client.websocket_connect(f"/ws/room1?token={token}") as ws:
+                with client.websocket_connect("/ws/room1", subprotocols=["bearer", token]) as ws:
                     ws.receive_json()
         assert exc_info.value.code == 1011
     finally:

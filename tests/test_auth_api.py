@@ -95,9 +95,9 @@ def test_successful_login_is_not_delayed(auth_client):
 
 
 def _limited_client(monkeypatch):
-    import flexkit.models  # noqa: F401
     from fastapi import FastAPI
 
+    import flexkit.models  # noqa: F401
     from flexkit.api.routes.auth import router as auth_router
     from flexkit.api.v1 import make_v1_router
     from flexkit.factory.config import FrameworkConfig

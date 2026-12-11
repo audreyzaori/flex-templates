@@ -153,8 +153,8 @@ Enable it only when every request passes through exactly one proxy you control.
 - **Non-`user:` WebSocket rooms are open to any authenticated user by default.** Only
   `user:<id>[:...]` rooms are restricted (owner, superuser or admin). Replace the rule with
   `flexkit.api.routes.ws.set_room_policy(fn)` where `fn(room_id, caller) -> bool`.
-- **WebSocket token delivery.** Send the JWT in the `Sec-WebSocket-Protocol` header or the
-  (deprecated) `?token=` query. With neither, the socket is accepted and the first message
+- **WebSocket token delivery.** Send the JWT in the `Sec-WebSocket-Protocol` header (the
+  `?token=` query form was removed: URLs end up in logs). Without it, the socket is accepted and the first message
   must be `{"type": "auth", "payload": {"token": "<JWT>"}}` within `FIRST_MESSAGE_AUTH_SECONDS`
   (5s); anything else closes it with 4001.
 - **A stage holds a database write transaction.** SQLite allows one writer, so the default TTL is

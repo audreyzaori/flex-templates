@@ -67,7 +67,7 @@ def test_ws_forged_sub_rejected(client, http_factory):
     jti = _session_jti(client, "victim")
     forged = create_token({"sub": admin_id, "roles": ["admin"], "jti": jti})
     with pytest.raises(WebSocketDisconnect) as exc:
-        with client.websocket_connect(f"/ws/user:{admin_id}?token={forged}") as ws:
+        with client.websocket_connect(f"/ws/user:{admin_id}", subprotocols=["bearer", forged]) as ws:
             ws.receive_json()
     assert exc.value.code == 4001
 
