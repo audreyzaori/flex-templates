@@ -731,8 +731,11 @@ preview → confirm-or-cancel flow:
 
 - `stage` opens a unit-of-work, returns `{"token": ..., "preview": diff, ...}`.
 - `confirm` / `cancel` must send `{"token": ...}`. A missing token, an unknown or
-  expired token (TTL, default 300s, `StagingService(factory, ttl_seconds=...)`), or a
-  token staged by **another caller** gives `ActionResult(success=False)` → HTTP 400.
+  expired token (TTL, default 300s, `StagingService(factory, ttl_seconds=...)`) gives
+  `ActionResult(success=False, error_code="not_found")` → HTTP 404; a token staged by
+  **another caller** gives `error_code="forbidden"` → HTTP 403. Any other failure
+  has `error_code=None` → HTTP 400. Raise `PermissionError` / `LookupError` in your own
+  `SimpleService` methods to get the same 403 / 404 mapping.
 - Each `stage` gets its own token, so concurrent callers never clobber each other.
 - The route binds the token to the caller by setting `data["_caller_id"]` from the
   JWT, overwriting any client-supplied value. Never trust `_caller_id` from a body.

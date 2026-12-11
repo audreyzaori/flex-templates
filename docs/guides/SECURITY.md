@@ -49,7 +49,7 @@ signature verification, health checks, etc.).
 
 ## Environment variables
 
-All security variables live in `.secrets/.env` — never in the project root `.env`.
+All security variables live in `.secrets/.env` — `AppConfig` and `FrameworkConfig` both read `[".env", ".secrets/.env"]` (later wins), but keep secrets in `.secrets/.env`, not the project root.
 
 | Variable | Default | Effect |
 |---|---|---|
@@ -147,10 +147,16 @@ Enable it only when every request passes through exactly one proxy you control.
 
 ### Known limits
 
-- **Open WebSockets survive revocation.** The JWT is checked only when the socket connects;
-  logout, password reset and token expiry do not close sockets that are already open.
-- **Non-`user:` WebSocket rooms are open to any authenticated user.** Only `user:<id>[:...]`
-  rooms are restricted (owner, superuser or admin); gate other rooms in your own route.
+- **Open WebSockets close within `SESSION_RECHECK_SECONDS` (30s) of revocation, not instantly.**
+  A watchdog re-validates the token and closes the socket with code 4001 after logout,
+  password reset, expiry or deactivation. A revoked client can still send for up to that long.
+- **Non-`user:` WebSocket rooms are open to any authenticated user by default.** Only
+  `user:<id>[:...]` rooms are restricted (owner, superuser or admin). Replace the rule with
+  `flexkit.api.routes.ws.set_room_policy(fn)` where `fn(room_id, caller) -> bool`.
+- **WebSocket token delivery.** Send the JWT in the `Sec-WebSocket-Protocol` header or the
+  (deprecated) `?token=` query. With neither, the socket is accepted and the first message
+  must be `{"type": "auth", "payload": {"token": "<JWT>"}}` within `FIRST_MESSAGE_AUTH_SECONDS`
+  (5s); anything else closes it with 4001.
 - **Staged operations are in-process only.** Staging tokens and their units of work live in
   the `StagingService` instance, so they are lost on restart and not shared across workers.
 Idle clients are pruned from the in-memory store once per window.
@@ -359,6 +365,9 @@ SESSION_IDLE_TIMEOUT_MINUTES=30
 JWT_REFRESH_ENABLED=true
 JWT_REFRESH_EXPIRE_MINUTES=10080   # 7 days
 
+# Absolute session age cap — refresh cannot extend a session past this (default 720 = 30 days)
+SESSION_ABSOLUTE_MAX_HOURS=720
+
 # Nightly cleanup (UTC hour — 3 AM default)
 SESSION_CLEANUP_HOUR=3
 ```
@@ -379,6 +388,14 @@ SINGLE_SESSION_MODE=true
 When this is on, every successful login calls `revoke_all_for_user(user_id)` before creating
 the new session. All other devices are immediately locked out. The user's next request on any
 other device gets 401 and must log in again.
+
+### Token claims and legacy tokens
+
+Roles, `is_superuser` and `is_active` are read from the database on every request, never from
+the token. Access tokens without a `"type": "access"` claim (minted before typed tokens
+existed) are rejected with 401, so users holding one must log in again. `/auth/refresh` also
+requires the refresh token's `sub` to match the session's user and rejects sessions older than
+`SESSION_ABSOLUTE_MAX_HOURS`.
 
 ### Refresh tokens and idle timeout
 

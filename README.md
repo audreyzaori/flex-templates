@@ -32,7 +32,8 @@ The base install only needs SQLite and the console email sender. Enable optional
 | `redis` | `RedisAdapter` cache backend | `pip install -e ".[redis]"` |
 | `files` | `FileAdapter` (pandas-backed CSV/Excel import-export) | `pip install -e ".[files]"` |
 | `scheduler` | `TaskScheduler` (APScheduler-backed background jobs) | `pip install -e ".[scheduler]"` |
-| `all` | all three of the above | `pip install -e ".[all]"` |
+| `mcp` | `serve_mcp` agent tool server (pinned `mcp>=1.0,<2`; 2.x changed the server API) | `pip install -e ".[mcp]"` |
+| `all` | all of the above | `pip install -e ".[all]"` |
 | `dev` | pytest, ruff, fakeredis, build — everything needed to run this repo's own test suite | `pip install -e ".[dev,all]"` |
 
 Importing a module that needs an extra you didn't install raises an `ImportError` naming the
@@ -127,6 +128,8 @@ See `docs/reference/DECISION_TREES.md` for the full decision logic.
 ---
 
 ## WebSocket Rooms
+
+Auth: JWT via `Sec-WebSocket-Protocol`, or as a first `{"type":"auth","payload":{"token":...}}` message. Revoked sessions are closed within 30s; override room access with `set_room_policy(fn)`. See `docs/guides/SECURITY.md`.
 
 Any route module that defines `ws_router` gets auto-mounted at `/ws`:
 
@@ -240,7 +243,7 @@ FletRouter(nav_service, views_packages=["flexkit.views", "myapp.views"])
 
 ## Configuration
 
-All config lives in `.secrets/.env` (never project-root `.env`):
+Config is read from `.env` then `.secrets/.env` (later wins); keep secrets in `.secrets/.env`:
 
 ```ini
 # .secrets/.env
