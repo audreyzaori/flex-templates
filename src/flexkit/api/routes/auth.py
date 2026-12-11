@@ -5,9 +5,9 @@ POST /v1/auth/login  accepts application/x-www-form-urlencoded (OAuth2PasswordRe
 GET  /v1/auth/me     returns the authenticated user's profile (requires Bearer JWT).
 """
 import logging
-from functools import lru_cache
 import uuid as _uuid
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm

@@ -1,4 +1,3 @@
-import os
 import uuid as _uuid
 import warnings
 from datetime import datetime, timedelta, timezone
