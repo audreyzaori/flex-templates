@@ -731,7 +731,7 @@ preview → confirm-or-cancel flow:
 
 - `stage` opens a unit-of-work, returns `{"token": ..., "preview": diff, ...}`.
 - `confirm` / `cancel` must send `{"token": ...}`. A missing token, an unknown or
-  expired token (TTL, default 300s, `StagingService(factory, ttl_seconds=...)`) gives
+  expired token (TTL, default 30s on SQLite and 300s elsewhere, `StagingService(factory, ttl_seconds=...)`; a background timer releases expired stages) gives
   `ActionResult(success=False, error_code="not_found")` → HTTP 404; a token staged by
   **another caller** gives `error_code="forbidden"` → HTTP 403. Any other failure
   has `error_code=None` → HTTP 400. Raise `PermissionError` / `LookupError` in your own
@@ -1035,7 +1035,7 @@ def get_service() -> ProductService:
 # ── Public endpoints ──────────────────────────────────────────────────────────
 
 @public_router.get("")
-def list_products(page: int = 1, page_size: int = 20,
+def list_products(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=200),
                   service: ProductService = Depends(get_service)):
     result = service.execute(ActionRequest(action="list", data={"page": page, "page_size": page_size}))
     if not result.success:

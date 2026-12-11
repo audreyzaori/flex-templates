@@ -157,6 +157,12 @@ Enable it only when every request passes through exactly one proxy you control.
   (deprecated) `?token=` query. With neither, the socket is accepted and the first message
   must be `{"type": "auth", "payload": {"token": "<JWT>"}}` within `FIRST_MESSAGE_AUTH_SECONDS`
   (5s); anything else closes it with 4001.
+- **A stage holds a database write transaction.** SQLite allows one writer, so the default TTL is
+  30s there (300s on other databases) and a timer releases abandoned stages; confirm or cancel promptly.
+- **WebSocket frames over 64 KiB** (`MAX_FRAME_BYTES`) close the socket with code 1009. Token checks
+  run in a worker thread so they never block the event loop.
+- **Forgot-password never reveals whether an email is registered.** A failing mail sender is logged,
+  not returned. DB-write timing still differs for known emails.
 - **Staged operations are in-process only.** Staging tokens and their units of work live in
   the `StagingService` instance, so they are lost on restart and not shared across workers.
 Idle clients are pruned from the in-memory store once per window.
