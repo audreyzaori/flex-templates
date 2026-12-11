@@ -180,3 +180,43 @@ def test_first_message_auth_timeout(client, monkeypatch):
         with pytest.raises(WebSocketDisconnect) as exc:
             ws.receive_json()
     assert exc.value.code == 4001
+
+
+def test_oversized_frame_closes_1009(client):
+    import flexkit.api.routes.ws as ws_module
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/room1?token={token}") as a, \
+            client.websocket_connect(f"/ws/room1?token={token}") as b:
+        assert a.receive_json()["type"] == "room.joined"
+        assert a.receive_json()["type"] == "room.joined"  # b's join
+        assert b.receive_json()["type"] == "room.joined"
+        a.send_text("x" * (ws_module.MAX_FRAME_BYTES + 1))
+        with pytest.raises(WebSocketDisconnect) as exc:
+            a.receive_json()
+        assert exc.value.code == 1009
+        assert b.receive_json()["type"] == "room.left"  # nothing was relayed
+
+
+def test_auth_check_runs_off_event_loop(client, monkeypatch):
+    import threading
+
+    import flexkit.api.routes.ws as ws_module
+    real = ws_module._build_caller
+    seen = {}
+
+    def spy(*a, **k):
+        seen["check"] = threading.get_ident()
+        return real(*a, **k)
+
+    real_broadcast = ws_module._manager.broadcast
+
+    async def loop_spy(*a, **k):
+        seen["loop"] = threading.get_ident()
+        return await real_broadcast(*a, **k)
+
+    monkeypatch.setattr(ws_module, "_build_caller", spy)
+    monkeypatch.setattr(ws_module._manager, "broadcast", loop_spy)
+    token = create_token({"sub": "u1", "roles": []})
+    with client.websocket_connect(f"/ws/room1?token={token}") as ws:
+        ws.receive_json()
+    assert seen["check"] != seen["loop"]
