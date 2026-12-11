@@ -220,3 +220,15 @@ def test_update_nonexistent_product_returns_404(product_client, auth_token):
         headers={"Authorization": f"Bearer {auth_token}"},
     )
     assert resp.status_code == 404
+
+
+def test_list_products_rejects_page_size_over_200(api_client):
+    assert api_client.get("/v1/products?page_size=201").status_code == 422
+
+
+def test_list_products_rejects_page_zero(api_client):
+    assert api_client.get("/v1/products?page=0").status_code == 422
+
+
+def test_list_products_accepts_page_size_200(api_client):
+    assert api_client.get("/v1/products?page_size=200").status_code == 200
