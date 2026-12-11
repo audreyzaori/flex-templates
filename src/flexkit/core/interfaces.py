@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import secrets
 import threading
 import time
@@ -107,6 +108,15 @@ class StagingService(SimpleService):
         stale = [t for t, (_, _, exp) in self._pending.items() if exp <= now]
         return [self._pending.pop(t)[0] for t in stale]
 
+    def _sweep(self) -> None:
+        with self._lock:
+            expired = self._pop_expired(self._clock())
+        for uow in expired:
+            try:
+                self._release(uow)
+            except Exception:
+                logging.getLogger(__name__).exception("releasing expired stage failed")
+
     def _claim(self, data: dict):
         """Atomically remove and return the caller's live UoW; None if unknown/expired.
 
@@ -144,6 +154,10 @@ class StagingService(SimpleService):
             self._pending[token] = (uow, caller_id, now + self._ttl)
         for stale_uow in expired:  # DB work outside the lock
             self._release(stale_uow)
+        # Nobody may call again: free the write lock on our own once the TTL passes.
+        timer = threading.Timer(self._ttl + 0.01, self._sweep)
+        timer.daemon = True
+        timer.start()
         return {"token": token, "preview": diff, **result}
 
     def confirm(self, data: dict) -> dict:

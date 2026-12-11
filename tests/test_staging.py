@@ -232,3 +232,13 @@ def test_staging_ttl_is_short_on_sqlite(factory):
     # SQLite allows one writer: a long-lived stage would lock out logins.
     assert _NoopStager(factory)._ttl == 30
     assert _NoopStager(_FakeFactory())._ttl == 300  # non-sqlite default
+
+
+def test_abandoned_stage_is_released_without_another_call():
+    # Nobody calls stage/confirm again: the lock must still be freed on its own.
+    import time as _t
+    factory = _FakeFactory()
+    service = _NoopStager(factory, ttl_seconds=0.05)
+    _stage(service, "ghost", "alice")
+    _t.sleep(0.4)
+    assert factory.uows[0].state == "rolled_back"
